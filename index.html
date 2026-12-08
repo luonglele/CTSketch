@@ -2231,7 +2231,7 @@ function rememberAiKey() {
   try {
     if (key) localStorage.setItem(aiKeyStorageName,key);
     else localStorage.removeItem(aiKeyStorageName);
-    $("ai-key-note").textContent="API key được lưu trong trình duyệt này. Xóa nội dung ô để quên key.";
+    $("ai-key-note").textContent="API key được lưu trong trình duyệt này.";
   } catch {
     $("ai-key-note").textContent="Trình duyệt đang chặn lưu API key. Key chỉ dùng trong tab đang mở.";
   }
