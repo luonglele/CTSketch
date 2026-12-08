@@ -1,0 +1,3520 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CT Sketch · Hình học động</title>
+<style>
+:root{font-family:Inter,system-ui,"Segoe UI",sans-serif;color:#192941;background:#f2f5f9;font-synthesis:none;--blue:#2457cd;--muted:#576881;--line:#dce4ee;--paper:#fff}*{box-sizing:border-box}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #2457cd;outline-offset:2px}button:disabled{opacity:.4;cursor:default}header{height:68px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px;gap:14px}.brand{display:flex;align-items:center;gap:11px;white-space:nowrap;font-weight:800;font-size:20px;letter-spacing:-.65px}.mark{display:grid;place-items:center;border-radius:11px;background:#193e98;color:white;width:38px;height:38px;font-size:24px;letter-spacing:0}.actions,.canvas-top,.zoom{display:flex;align-items:center;gap:6px}.btn{background:white;color:#233755;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-weight:650;font-size:13px;white-space:nowrap}.btn:hover:not(:disabled){background:#eef3fd}.primary{background:#2457cd;color:white;border-color:#2457cd}.primary:hover:not(:disabled){background:#1946af}.shell{height:calc(100dvh - 68px);min-height:540px;display:grid;grid-template-columns:200px minmax(0,1fr) 246px;gap:14px;padding:14px}.panel,.work{background:white;border:1px solid var(--line);border-radius:13px;min-height:0;min-width:0}.tools,.inspect{overflow:auto;padding:12px}.group{margin:0 0 14px}.group h2,.inspect h2{color:var(--muted);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;margin:8px 7px 7px}.tool{display:flex;align-items:center;width:100%;gap:8px;text-align:left;border:0;border-radius:7px;background:white;color:#273952;font-size:13px;padding:6px 7px;min-height:32px}.tool:hover{background:#f2f5fa}.tool.active{background:#e8efff;color:#1644ae;font-weight:750}.ico{display:inline-grid;place-items:center;min-width:20px;font-size:16px;line-height:1}.tool kbd{margin-left:auto;color:#606f86;font:11px system-ui}.work{display:flex;flex-direction:column;overflow:hidden}.canvas-top{min-height:51px;padding:7px 11px;border-bottom:1px solid var(--line);justify-content:space-between;flex-wrap:wrap}.title{font-size:14px;font-weight:750;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:48%}.canvas-wrap{flex:1;min-height:250px;position:relative;overflow:hidden}.canvas-wrap canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.zoom{position:absolute;bottom:12px;right:12px;background:white;border:1px solid var(--line);border-radius:9px;padding:3px;box-shadow:0 2px 8px #18305210}.zoom .btn{padding:4px 8px;border:0}.zoom output{font-size:11px;min-width:38px;text-align:center;color:var(--muted)}.hint{background:#f8faff;border-top:1px solid var(--line);color:#304769;font-size:13px;padding:10px 12px;margin:0;min-height:40px}.inspect h2{margin-left:2px}.stack{display:grid;gap:7px}.row{width:100%;display:flex;text-align:left;align-items:center;gap:8px;border:1px solid var(--line);border-radius:8px;color:#213550;background:white;padding:7px;min-height:37px}.row:hover,.row.on{background:#edf3ff}.row.dim{opacity:.6}.row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row small{display:block;color:var(--muted);font-size:10px}.row strong{font-size:12px}.row .val{margin-left:auto;font-size:11px;font-weight:750;flex:none}.empty{font-size:12px;color:var(--muted);margin:8px 2px;line-height:1.45}.props{border-top:1px solid var(--line);margin-top:13px;padding-top:6px}.props label{display:block;font-size:12px;color:var(--muted);margin:5px 0}.props input[type=text]{width:100%;border:1px solid var(--line);padding:6px 8px;border-radius:7px;color:#192941}.prop-actions{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}.prop-actions .btn{font-size:12px;padding:5px 8px}.danger{color:#a52236}.toggle{display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px;white-space:nowrap}.measure-group{margin-bottom:12px}.object-list{margin-top:6px}.count{font-weight:600;letter-spacing:0;color:#647690;margin-left:4px}#file{display:none}[hidden]{display:none!important}
+@media(max-width:1000px){.shell{grid-template-columns:165px minmax(0,1fr) 196px;gap:9px;padding:9px}.inspect,.tools{padding:8px}}
+@media(max-width:730px){header{height:auto;min-height:62px;padding:8px 10px;flex-wrap:wrap}.actions{flex-wrap:wrap}.shell{height:auto;min-height:0;grid-template-columns:minmax(0,1fr);padding:7px}.tools{max-height:154px;display:flex;gap:12px;padding:5px 8px}.group{min-width:132px;margin:0}.tool{padding:4px 6px;min-height:28px}.tool kbd{display:none}.canvas-wrap{height:54dvh;flex:auto}.inspect{max-height:400px}.btn{padding:6px 8px;font-size:12px}}
+.angle-settings{display:grid;gap:5px;margin-top:9px}.angle-size-line{display:flex;align-items:center;justify-content:space-between;gap:5px}.angle-size-line output{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}.angle-settings input[type=range]{width:100%;margin:0;accent-color:var(--blue)}.angle-settings .toggle{display:flex}
+.ai-dialog{width:min(580px,calc(100% - 28px));max-height:calc(100% - 30px);border:1px solid var(--line);border-radius:14px;padding:0;background:var(--paper);color:#192941;box-shadow:0 18px 60px #12234838}
+.ai-dialog::backdrop{background:#17274775}.ai-form{padding:20px;display:grid;gap:12px}.ai-form h2{margin:0;font-size:20px}.ai-form label{display:block;font-size:13px;font-weight:650}.ai-form textarea,.ai-form input{display:block;width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-top:5px;font:inherit;color:inherit;background:#fff}.ai-form textarea{min-height:135px;resize:vertical;font-size:14px}.ai-form details{border:1px solid var(--line);border-radius:8px;padding:9px 10px}.ai-form summary{cursor:pointer;font-size:13px;font-weight:650}.ai-form details>label{margin-top:10px}.ai-note,.ai-status{margin:0;color:#425574;font-size:13px;line-height:1.45}.ai-form details .ai-note{margin-top:8px}.ai-status:empty{display:none}.ai-actions{display:flex;gap:8px;justify-content:flex-end}.ai-actions .primary{min-width:84px}
+.ai-attachment,.ai-preview-header{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.ai-preview{margin:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:#f8faff}.ai-preview-header{justify-content:space-between;margin:0 0 6px}.ai-preview-name{min-width:0;flex:1;overflow-wrap:anywhere;color:#425574;font-size:12px}.ai-preview img{display:block;max-width:100%;max-height:155px;object-fit:contain;margin:auto;border-radius:4px}
+.color-dialog{width:min(390px,calc(100% - 28px));border:1px solid var(--line);border-radius:14px;padding:0;background:var(--paper);color:#192941;box-shadow:0 18px 60px #12234838}
+.color-dialog::backdrop{background:#17274775}.color-form{padding:20px;display:grid;gap:14px}.color-form h2{margin:0 0 4px;font-size:20px}.color-form label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:650}.color-form input[type=color]{width:52px;height:32px;padding:2px;border:1px solid var(--line);border-radius:6px;background:white;cursor:pointer}.color-actions{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.settings-section{margin:0;padding:12px;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px}.settings-section legend{padding:0 4px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.settings-choice{justify-content:flex-start!important;font-weight:550!important;gap:8px!important;cursor:pointer}.settings-choice input{width:auto;accent-color:var(--blue)}.settings-section .btn{justify-self:start;margin-top:4px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true">△</span>CT Sketch</div>
+  <div class="actions" aria-label="Tệp bài dựng">
+    <button type="button" class="btn" id="ai-open" aria-haspopup="dialog">Vẽ từ đề bài</button>
+    <button type="button" class="btn" id="new">Bài mới</button>
+    <button type="button" class="btn" id="open">Mở bài</button>
+    <button type="button" class="btn" id="save">Lưu bài</button>
+    <button type="button" class="btn" id="copy-selection" title="Sao chép hình đã chọn (Ctrl+C)" aria-keyshortcuts="Control+C Meta+C" disabled>Sao chép hình</button>
+    <button type="button" class="btn" id="settings-open" aria-haspopup="dialog">Cài đặt</button>
+    <button type="button" class="btn primary" id="export">Xuất PNG</button>
+    <input id="file" type="file" accept=".json,application/json">
+  </div>
+</header>
+<main class="shell">
+  <nav class="panel tools" id="tools" aria-label="Công cụ dựng hình"></nav>
+  <section class="work" aria-label="Bảng dựng hình">
+    <div class="canvas-top">
+      <span class="title" id="title"></span>
+      <div class="actions">
+        <button type="button" class="btn" id="undo" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác">↶</button>
+        <button type="button" class="btn" id="redo" title="Làm lại (Ctrl+Y)" aria-label="Làm lại">↷</button>
+        <label class="toggle"><input id="grid" type="checkbox"> Lưới</label>
+        <button type="button" class="btn" id="demo">Bài mẫu</button>
+        <button type="button" class="btn danger" id="clear-canvas" title="Xóa tất cả đối tượng trên trang hiện tại. Có thể hoàn tác." disabled>Xóa trang vẽ</button>
+      </div>
+    </div>
+    <div class="canvas-wrap">
+      <canvas id="canvas" aria-label="Bảng vẽ hình học tương tác"></canvas>
+      <div class="zoom">
+        <button type="button" class="btn" id="minus" aria-label="Thu nhỏ">−</button>
+        <output id="scale">100%</output>
+        <button type="button" class="btn" id="plus" aria-label="Phóng to">+</button>
+        <button type="button" class="btn" id="fit" title="Căn hình trong bảng">Vừa khung</button>
+      </div>
+    </div>
+    <p class="hint" id="hint" role="status"></p>
+  </section>
+  <aside class="panel inspect" aria-label="Thông tin bài dựng">
+    <section class="measure-group"><h2>Số đo</h2><div class="stack" id="measures"></div></section>
+    <section><h2>Đối tượng <span class="count" id="count"></span></h2><div id="props" class="props" hidden></div><div class="stack object-list" id="objects"></div></section>
+  </aside>
+</main>
+<dialog id="settings-dialog" class="color-dialog" aria-labelledby="settings-title">
+  <form method="dialog" class="color-form">
+    <h2 id="settings-title">Cài đặt</h2>
+    <fieldset class="settings-section">
+      <legend>Tên mặc định</legend>
+      <label class="settings-choice"><input type="radio" name="auto-names" id="auto-names-on" value="on"> Hiện tên điểm và đoạn thẳng khi vẽ</label>
+      <label class="settings-choice"><input type="radio" name="auto-names" id="auto-names-off" value="off"> Ẩn tên (chỉ vẽ hình, không gán tên)</label>
+    </fieldset>
+    <fieldset class="settings-section">
+      <legend>Cỡ chữ tên</legend>
+      <label for="label-font-size">Cỡ chữ trên bảng vẽ (px)
+        <input type="number" id="label-font-size" min="12" max="28" step="1" value="16" inputmode="numeric">
+      </label>
+    </fieldset>
+    <fieldset class="settings-section">
+      <legend>Màu mặc định</legend>
+      <label for="default-line-color">Đường thẳng, đoạn thẳng và tia <input type="color" id="default-line-color"></label>
+      <label for="default-circle-color">Đường tròn <input type="color" id="default-circle-color"></label>
+      <label for="default-point-color">Điểm (tự do và dựng) <input type="color" id="default-point-color"></label>
+      <input type="hidden" id="default-derived-color">
+      <button type="button" class="btn" id="colors-reset">Về màu ban đầu</button>
+    </fieldset>
+    <p id="colors-status" class="ai-status" role="status"></p>
+    <div class="color-actions">
+      <span></span>
+      <button type="submit" class="btn primary">Xong</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="ai-dialog" class="ai-dialog" aria-labelledby="ai-title">
+  <form id="ai-form" class="ai-form" autocomplete="off">
+    <h2 id="ai-title">Vẽ từ đề bài</h2>
+    <label for="ai-prompt">Đề bài hình học
+      <textarea id="ai-prompt" rows="6" maxlength="8000" placeholder="Cho tam giác ABC. Gọi M là trung điểm BC. Kẻ AH vuông góc với BC tại H."></textarea>
+    </label>
+    <div class="ai-attachment">
+      <input id="ai-image-file" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" hidden>
+      <button type="button" class="btn" id="ai-image-pick" aria-describedby="ai-image-help">Chọn ảnh</button>
+      <p id="ai-image-help" class="ai-note">Hoặc dán ảnh bằng Ctrl+V. PNG, JPG, WebP · tối đa 10 MB.</p>
+    </div>
+    <figure id="ai-image-preview" class="ai-preview" hidden>
+      <figcaption class="ai-preview-header">
+        <span id="ai-image-name" class="ai-preview-name" aria-live="polite"></span>
+        <button type="button" class="btn" id="ai-image-remove">Bỏ ảnh</button>
+      </figcaption>
+      <img id="ai-image" alt="Ảnh đề bài đã chọn">
+    </figure>
+    <details id="ai-settings">
+      <summary>Cấu hình Gemini</summary>
+      <label for="ai-key">Gemini API key
+        <input id="ai-key" type="password" autocomplete="off" spellcheck="false" placeholder="Nhập API key từ Google AI Studio">
+      </label>
+      <label for="ai-model">Mã model
+        <input id="ai-model" type="text" value="gemini-3.6-flash" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="ai-note"><span id="ai-key-note">API key được lưu trong trình duyệt này.</span> <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Lấy API key</a></p>
+    </details>
+    <p id="ai-status" class="ai-status" role="status" aria-live="polite"></p>
+    <div class="ai-actions">
+      <button type="button" class="btn" id="ai-close">Đóng</button>
+      <button type="submit" class="btn primary" id="ai-draw">Vẽ</button>
+    </div>
+  </form>
+</dialog>
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const canvas = $("canvas");
+let context = canvas.getContext("2d");
+const groups = [
+  ["Thao tác", [
+    ["select","↖","Chọn & kéo","V",[]],["box","▣","Chọn vùng","B",[]]
+  ]],
+  ["Dựng hình", [
+    ["point","•","Điểm","P",[]],["segment","╱","Đoạn thẳng","D",["điểm đầu","điểm cuối"]],
+    ["ray","↗","Tia","",["gốc tia","điểm chỉ hướng"]],
+    ["line","⟷","Đường thẳng","L",["điểm thứ nhất","điểm thứ hai"]],
+    ["circle","○","Đường tròn","C",[]],
+    ["arc","⌒","Cung tròn","",["điểm đầu cung","điểm trên cung","điểm cuối cung"]],
+    ["intersection","×","Giao điểm","I",["đường thứ nhất","đường thứ hai"]],
+    ["midpoint","⊙","Trung điểm","M",["điểm thứ nhất hoặc một đoạn thẳng","điểm thứ hai"]],
+    ["perpendicularBisector","⟂","Đường trung trực","",["một đoạn thẳng hoặc điểm thứ nhất","điểm thứ hai"]],
+    ["parallel","∥","Song song","",["đoạn, tia hoặc đường thẳng","điểm đường mới đi qua"]],
+    ["perpendicular","⟂","Vuông góc","",["đoạn, tia hoặc đường thẳng","điểm đường mới đi qua"]],
+    ["tangent","⟋","Tiếp tuyến","T",["đường tròn","điểm trên hoặc ngoài đường tròn"]],
+    ["bisector","∠","Tia phân giác","",["điểm trên cạnh thứ nhất","đỉnh góc","điểm trên cạnh thứ hai"]],
+    ["angleMark","⌝","Ký hiệu","G",["điểm trên cạnh thứ nhất","đỉnh góc","điểm trên cạnh thứ hai"]]
+  ]],
+  ["Đo đạc", [
+    ["distance","↔","Độ dài","",["điểm thứ nhất hoặc một đoạn thẳng","điểm thứ hai"]],
+    ["angle","∠","Góc","",["điểm đầu của góc","đỉnh góc","điểm cuối của góc"]]
+  ]]
+];
+const tools = Object.fromEntries(groups.flatMap(([, items]) => items.map(item => [item[0], item])));
+const types = {
+  point:"Điểm tự do", on:"Điểm trên đường", segment:"Đoạn thẳng", ray:"Tia", line:"Đường thẳng",
+  circle:"Đường tròn", arc:"Cung tròn", intersection:"Giao điểm", midpoint:"Trung điểm", parallel:"Song song",
+  perpendicular:"Vuông góc", tangent:"Tiếp tuyến", tangentPoint:"Tiếp điểm", bisector:"Tia phân giác",
+  tangentPointOffLine:"Tiếp điểm ngoài đường thẳng", tangentPointMinorArc:"Tiếp điểm theo cung nhỏ", perpendicularBisector:"Đường trung trực",
+  secant:"Cát tuyến", secantInAngle:"Cát tuyến trong góc", secantPoint:"Giao điểm cát tuyến",
+  secondCircleIntersection:"Giao điểm thứ hai", otherIntersection:"Giao điểm còn lại",
+  oppositeSideIntersection:"Giao điểm khác phía",
+  footOnLine:"Chân đường vuông góc",
+  circumcenter:"Tâm ngoại tiếp", reflectPoint:"Điểm đối xứng tâm", foot:"Chân đường vuông góc",
+  pointAlong:"Điểm theo tỉ lệ", pointAtDistance:"Điểm cách một độ dài", rotatePoint:"Điểm quay quanh tâm",
+  reflectAcrossLine:"Điểm đối xứng trục", radiusPoint:"Điểm xác định bán kính",
+  angleMark:"Ký hiệu góc", segmentMark:"Ký hiệu đoạn thẳng", distance:"Độ dài", angle:"Góc"
+};
+const lines = new Set(["segment","ray","line","parallel","perpendicular","tangent","bisector","perpendicularBisector","secant","secantInAngle"]);
+const pointTypes = new Set(["point","on","midpoint","intersection","secantPoint","secondCircleIntersection","otherIntersection","oppositeSideIntersection",
+  "tangentPoint","tangentPointOffLine","tangentPointMinorArc","circumcenter","reflectPoint","foot","footOnLine",
+  "pointAlong","pointAtDistance","rotatePoint","reflectAcrossLine","radiusPoint"]);
+const measurements = new Set(["distance","angle"]);
+const drawable = new Set([...lines,"circle","arc"]);
+const circleTypes = new Set(["circle","arc"]);
+const segmentTypes = new Set(["segment"]);
+const tau = 2*Math.PI;
+const angleTools = new Set(["angle","angleMark"]);
+const maxMarkCount = 4;
+const minAngleSize = 40;
+const maxAngleSize = 250;
+const defaultLabelFontSize = 16;
+const minLabelFontSize = 12;
+const maxLabelFontSize = 28;
+const defaultLabelOffset = {x:10,y:-9};
+const minScale = .08;
+const maxScale = 10;
+const eps = 1e-8;
+const colors = {ink:"#253b60",blue:"#2457cd",mint:"#17816f",accent:"#ad4c1f",select:"#b45c0c",grid:"#eaf0f8"};
+const strokeColors = {red:"#b3263b",blue:"#2457cd",green:"#16805b",purple:"#7347b0"};
+const defaultDrawingColors={line:colors.ink,circle:colors.ink,point:colors.blue,derived:colors.blue};
+const drawingColors={...defaultDrawingColors};
+const drawingColorsKey="bang-hinh.drawing-colors";
+const autoNamesKey="bang-hinh.auto-names";
+const labelFontSizeKey="bang-hinh.label-font-size";
+const drawingColorFields={
+  line:$("default-line-color"),circle:$("default-circle-color"),
+  point:$("default-point-color"),derived:$("default-derived-color")
+};
+const settingsDialog=$("settings-dialog");
+const validDrawingColor=value=>typeof value==="string" && /^#[0-9a-f]{6}$/i.test(value);
+let autoNames=true;
+let labelFontSize=defaultLabelFontSize;
+const labelFont = () => `italic 700 ${labelFontSize}px Georgia,serif`;
+
+try {
+  const savedColors=JSON.parse(localStorage.getItem(drawingColorsKey) ?? "null");
+  for (const key of Object.keys(defaultDrawingColors)) {
+    if (validDrawingColor(savedColors?.[key])) drawingColors[key]=savedColors[key];
+  }
+  // Điểm dựng luôn cùng màu điểm tự do.
+  drawingColors.derived=drawingColors.point;
+} catch {
+  // Ignore unavailable storage and invalid saved preferences.
+}
+
+try {
+  const savedAutoNames=localStorage.getItem(autoNamesKey);
+  if (savedAutoNames==="0" || savedAutoNames==="false") autoNames=false;
+  else if (savedAutoNames==="1" || savedAutoNames==="true") autoNames=true;
+} catch {
+  // Ignore unavailable storage.
+}
+
+try {
+  const savedSize=Number(localStorage.getItem(labelFontSizeKey));
+  if (Number.isFinite(savedSize) && savedSize>=minLabelFontSize && savedSize<=maxLabelFontSize) {
+    labelFontSize=Math.round(savedSize);
+  }
+} catch {
+  // Ignore unavailable storage.
+}
+
+const distFormat = new Intl.NumberFormat("vi-VN",{maximumFractionDigits:2});
+const add = (a,b) => ({x:a.x+b.x,y:a.y+b.y});
+const sub = (a,b) => ({x:a.x-b.x,y:a.y-b.y});
+const mul = (a,t) => ({x:a.x*t,y:a.y*t});
+const dot = (a,b) => a.x*b.x+a.y*b.y;
+const cross = (a,b) => a.x*b.y-a.y*b.x;
+const norm = a => Math.hypot(a.x,a.y);
+const clamp = (v,min,max) => Math.max(min,Math.min(max,v));
+const distance = (a,b) => norm(sub(a,b));
+const point = (x,y) => ({x,y});
+const coordinate = p => Number.isFinite(p.x) && Number.isFinite(p.y);
+const isPoint = g => g?.kind === "point";
+const view = {scale:1,x:0,y:0};
+let width = 1, height = 1, ratio = 1;
+let scene, active = "select", picks = [], selection = new Set(), hovered = null, drag = null;
+let undo = [], redo = [], geometry = new Map(), displayStrokes = new Map(), message = "", nextFit = true;
+let circleCenter = null, circleEdge = null, circlePointer = null;
+let segmentStart = null, segmentEnd = null;
+let angleCursor = null, angleSizePreview = null;
+let savedSnapshot = "";
+const examples = [
+  {id:1,type:"point",name:"A",x:-24,y:-154},{id:2,type:"point",name:"B",x:-216,y:119},{id:3,type:"point",name:"C",x:214,y:119},
+  {id:4,type:"segment",refs:[1,2],name:"AB"},{id:5,type:"segment",refs:[2,3],name:"BC"},{id:6,type:"segment",refs:[3,1],name:"CA"},
+  {id:7,type:"midpoint",refs:[2,3],name:"M"},{id:8,type:"midpoint",refs:[3,1],name:"N"},{id:9,type:"midpoint",refs:[1,2],name:"P"},
+  {id:10,type:"segment",refs:[1,7],name:"AM",style:"median"},{id:11,type:"segment",refs:[2,8],name:"BN",style:"median"},
+  {id:12,type:"segment",refs:[3,9],name:"CP",style:"median"},{id:13,type:"intersection",refs:[10,11],name:"G",branch:0},
+  {id:14,type:"distance",refs:[1,13],name:"AG"},{id:15,type:"distance",refs:[13,7],name:"GM"}
+];
+
+function projected(p,g) {
+  if (g.kind === "circle") {
+    const v = sub(p,g.c);
+    return Math.atan2(v.y,v.x);
+  }
+  return clamp(dot(sub(p,g.a),g.v),g.min,g.max);
+}
+function evaluateOn(g,t) {
+  if (g.kind === "circle") return add(g.c,mul(point(Math.cos(t),Math.sin(t)),g.r));
+  return add(g.a,mul(g.v,clamp(t,g.min,g.max)));
+}
+function straight(a,b,type) {
+  const delta = sub(b,a);
+  const length = norm(delta);
+  if (!Number.isFinite(length) || length < eps) return null;
+  return {kind:"straight",a,v:mul(delta,1/length),min:type === "line" ? -Infinity : 0,max:type === "segment" ? length : Infinity};
+}
+function within(t,g) {
+  return t >= g.min-eps && t <= g.max+eps;
+}
+function intersections(a,b) {
+  if (!a || !b) return [];
+  if (a.kind === "straight" && b.kind === "straight") {
+    const determinant = cross(a.v,b.v);
+    if (Math.abs(determinant) < eps) return [];
+    const delta = sub(b.a,a.a);
+    const t = cross(delta,b.v)/determinant, u = cross(delta,a.v)/determinant;
+    return within(t,a) && within(u,b) ? [add(a.a,mul(a.v,t))] : [];
+  }
+  if (a.kind === "circle" && b.kind === "circle") {
+    const delta = sub(b.c,a.c), d = norm(delta);
+    if (d < eps || d > a.r+b.r+eps || d < Math.abs(a.r-b.r)-eps) return [];
+    const along = (d*d+a.r*a.r-b.r*b.r)/(2*d);
+    const h = intersectionOffset(a.r**2,along**2);
+    if (!Number.isFinite(h)) return [];
+    const dir = mul(delta,1/d), base = add(a.c,mul(dir,along));
+    const offset = mul(point(-dir.y,dir.x),h);
+    return [sub(base,offset),add(base,offset)];
+  }
+  const line = a.kind === "straight" ? a : b;
+  const circle = a.kind === "circle" ? a : b;
+  const delta = sub(circle.c,line.a), middle = dot(delta,line.v);
+  const offset = intersectionOffset(circle.r**2,cross(delta,line.v)**2);
+  if (!Number.isFinite(offset)) return [];
+  return [middle-offset,middle+offset].map(t => within(t,line) ? add(line.a,mul(line.v,t)) : null);
+}
+function intersectionOffset(radiusSquared,offsetSquared) {
+  const difference=radiusSquared-offsetSquared;
+  const tolerance=64*Number.EPSILON*Math.max(1,radiusSquared,offsetSquared);
+  return Math.abs(difference)<=tolerance ? 0 : Math.sqrt(difference);
+}
+function pointOnGeometry(p,g) {
+  if (g.kind==="circle") return Math.abs(distance(p,g.c)-g.r)<=eps*Math.max(1,g.r);
+  const delta=sub(p,g.a), t=dot(delta,g.v);
+  return within(t,g) && Math.abs(cross(delta,g.v))<=eps*Math.max(1,norm(delta));
+}
+function exteriorSecantPoints(circle,line,origin) {
+  const tolerance=eps*Math.max(1,circle.r);
+  if (distance(origin,circle.c)<=circle.r+tolerance || !pointOnGeometry(origin,line)) return [];
+  const hits=intersections(line,circle).filter(Boolean);
+  if (hits.length!==2 || distance(...hits)<=tolerance ||
+      dot(sub(hits[0],origin),sub(hits[1],origin))<=0) return [];
+  return hits.sort((a,b)=>distance(a,origin)-distance(b,origin));
+}
+function minorArcSide(circle,point,first,last) {
+  if (![point,first,last].every(p=>pointOnGeometry(p,circle))) return 0;
+  const u=sub(first,circle.c), v=sub(last,circle.c), w=sub(point,circle.c);
+  const sweep=Math.atan2(cross(u,v),dot(u,v));
+  if (Math.abs(sweep)<=eps || Math.abs(sweep)>=Math.PI-eps ||
+      Math.min(distance(point,first),distance(point,last))<=eps*Math.max(1,circle.r)) return 0;
+  const angle=Math.atan2(cross(u,w),dot(u,w));
+  return Math.sign(angle)===Math.sign(sweep) && Math.abs(angle)<Math.abs(sweep) ? 1 : -1;
+}
+function tangentContacts(circle,p) {
+  const v=sub(p,circle.c), d=norm(v);
+  if (d<eps || d<circle.r-eps*Math.max(1,circle.r)) return [];
+  const u=mul(v,1/d);
+  if (Math.abs(d-circle.r)<=eps*Math.max(1,circle.r)) return [add(circle.c,mul(u,circle.r))];
+  const along=circle.r/d;
+  const side=Math.sqrt(Math.max(0,1-along*along));
+  const base=add(circle.c,mul(u,circle.r*along));
+  const offset=mul(point(-u.y,u.x),circle.r*side);
+  return [add(base,offset),sub(base,offset)];
+}
+function evaluate(o, lookup) {
+  const refs = (o.refs || []).map(id => lookup.get(id));
+  if (refs.some(g => !g)) return null;
+  const [a,b,c,d] = refs;
+  let p;
+  switch(o.type) {
+    case "point": p = point(o.x,o.y); break;
+    case "on": p = evaluateOn(a,o.t); break;
+    case "intersection": {
+      const candidates=intersections(a,b);
+      p=o.branch==="auto" ? candidates.find(Boolean) : candidates[o.branch];
+      break;
+    }
+    case "oppositeSideIntersection": {
+      const side=q=>cross(sub(q,c.a),c.v);
+      const reference=side(d.p);
+      if (Math.abs(reference)<eps) break;
+      const candidates=intersections(a,b).filter(q=>q && side(q)*Math.sign(reference)<-eps);
+      if (candidates.length===1) p=candidates[0];
+      break;
+    }
+    case "secondCircleIntersection": case "otherIntersection": {
+      const crossings=intersections(a,b).filter(Boolean);
+      const tolerance=eps*Math.max(1,a.r??0,b.r??0);
+      const known=crossings.findIndex(position=>distance(position,c.p)<=tolerance);
+      if (crossings.length===2 && known!==-1 && distance(crossings[0],crossings[1])>tolerance) {
+        p=crossings[1-known];
+      }
+      break;
+    }
+    case "secant": case "secantInAngle": {
+      const towardCenter=sub(a.c,b.p), distanceToCenter=norm(towardCenter);
+      if (distanceToCenter<=a.r+eps*Math.max(1,a.r)) return null;
+      const limit=Math.asin(a.r/distanceToCenter);
+      let angle=o.t*limit;
+      if (o.type==="secantInAngle") {
+        const first=sub(c.p,b.p), second=sub(d.p,b.p);
+        if (norm(first)<=eps || norm(second)<=eps) return null;
+        const start=Math.atan2(cross(towardCenter,first),dot(towardCenter,first));
+        const sweep=Math.atan2(cross(first,second),dot(first,second));
+        if (Math.abs(sweep)<=eps || Math.abs(sweep)>=Math.PI-eps) return null;
+        const intervals=[-tau,0,tau].map(turn=>[
+          Math.max(-limit,start+Math.min(0,sweep)+turn),
+          Math.min(limit,start+Math.max(0,sweep)+turn)
+        ]);
+        const interval=intervals.find(([left,right])=>right-left>eps);
+        if (!interval) return null;
+        angle=interval[0]+(interval[1]-interval[0])*(o.t+1)/2;
+      }
+      const unit=mul(towardCenter,1/distanceToCenter);
+      const v=add(mul(unit,Math.cos(angle)),mul(point(-unit.y,unit.x),Math.sin(angle)));
+      return {kind:"straight",a:b.p,v,min:-Infinity,max:Infinity};
+    }
+    case "secantPoint":
+      p=exteriorSecantPoints(a,b,c.p)[o.branch];
+      break;
+    case "tangentPoint": p = tangentContacts(a,b.p)[o.branch]; break;
+    case "tangentPointMinorArc": {
+      const contacts=tangentContacts(a,b.p);
+      if (contacts.length!==2) break;
+      const matches=contacts.filter(contact=>minorArcSide(a,contact,c.p,d.p)===(o.branch===1 ? -1 : 1));
+      if (matches.length===1) p=matches[0];
+      break;
+    }
+    case "tangentPointOffLine":
+      p=tangentContacts(a,b.p).find(t=>{
+        const offset=sub(t,c.a);
+        return Math.abs(cross(offset,c.v))>eps*Math.max(1,a.r,norm(offset));
+      });
+      break;
+    case "midpoint": p = mul(add(a.p,b.p),.5); break;
+    case "reflectPoint": p = sub(mul(b.p,2),a.p); break;
+    case "pointAlong": p=add(a.p,mul(sub(b.p,a.p),o.value)); break;
+    case "pointAtDistance": {
+      const direction=sub(b.p,a.p), length=norm(direction);
+      if (length>=eps) p=add(a.p,mul(direction,40*o.value/length));
+      break;
+    }
+    case "rotatePoint": {
+      const delta=sub(b.p,a.p), angle=-o.value*Math.PI/180;
+      const c=Math.cos(angle), s=Math.sin(angle);
+      p=add(a.p,point(c*delta.x-s*delta.y,s*delta.x+c*delta.y));
+      break;
+    }
+    case "reflectAcrossLine": {
+      const foot=add(b.a,mul(b.v,dot(sub(a.p,b.a),b.v)));
+      p=sub(mul(foot,2),a.p);
+      break;
+    }
+    case "radiusPoint": p=add(a.p,point(o.value*40,0)); break;
+    case "footOnLine":
+      p=add(b.a,mul(b.v,dot(sub(a.p,b.a),b.v)));
+      break;
+    case "foot": {
+      const line=straight(b.p,c.p,"line");
+      if (line) p=evaluateOn(line,projected(a.p,line));
+      break;
+    }
+    case "circumcenter": {
+      const u=sub(b.p,a.p), v=sub(c.p,a.p);
+      const determinant=cross(u,v);
+      if (Math.abs(determinant)<=eps*norm(u)*norm(v)) return null;
+      const uu=dot(u,u), vv=dot(v,v);
+      p=add(a.p,point((uu*v.y-vv*u.y)/(2*determinant),(vv*u.x-uu*v.x)/(2*determinant)));
+      break;
+    }
+    case "segment": case "line": case "ray": return straight(a.p,b.p,o.type);
+    case "perpendicularBisector": {
+      const base=straight(a.p,b.p,"line");
+      if (!base) return null;
+      return {...base,a:mul(add(a.p,b.p),.5),v:point(-base.v.y,base.v.x)};
+    }
+    case "bisector": {
+      const u=sub(a.p,b.p), v=sub(c.p,b.p), nu=norm(u), nv=norm(v);
+      if (nu<eps || nv<eps || Math.abs(cross(u,v))<=eps*nu*nv) return null;
+      return straight(b.p,add(b.p,add(mul(u,1/nu),mul(v,1/nv))),"ray");
+    }
+    case "circle": {
+      const r = distance(a.p,b.p);
+      return Number.isFinite(r) && r >= eps ? {kind:"circle",c:a.p,r} : null;
+    }
+    case "arc": {
+      // Cung tròn từ A qua B đến C (đường tròn ngoại tiếp ABC).
+      const u=sub(b.p,a.p), v=sub(c.p,a.p);
+      const determinant=cross(u,v);
+      if (Math.abs(determinant)<=eps*norm(u)*norm(v)) return null;
+      const uu=dot(u,u), vv=dot(v,v);
+      const center=add(a.p,point((uu*v.y-vv*u.y)/(2*determinant),(vv*u.x-uu*v.x)/(2*determinant)));
+      const r=distance(center,a.p);
+      if (!Number.isFinite(r) || r<eps) return null;
+      const angA=Math.atan2(a.p.y-center.y,a.p.x-center.x);
+      const angB=Math.atan2(b.p.y-center.y,b.p.x-center.x);
+      const angC=Math.atan2(c.p.y-center.y,c.p.x-center.x);
+      const normAngle=t=>((t+Math.PI)%tau+tau)%tau-Math.PI;
+      let sweep=normAngle(angC-angA);
+      if (Math.abs(sweep)<eps) sweep=sweep<=0 ? -tau : tau;
+      const through=normAngle(angB-angA);
+      const onSweep=sweep>0 ? through>eps && through<sweep-eps : through< -eps && through>sweep+eps;
+      if (!onSweep) sweep=sweep>0 ? sweep-tau : sweep+tau;
+      return {kind:"circle",c:center,r,arcStart:angA,arcSweep:sweep};
+    }
+    case "parallel": case "perpendicular": {
+      const v = o.type === "parallel" ? a.v : point(-a.v.y,a.v.x);
+      return {kind:"straight",a:b.p,v,min:-Infinity,max:Infinity};
+    }
+    case "tangent": {
+      if (o.atContact && !pointOnGeometry(b.p,a)) return null;
+      const touch=tangentContacts(a,b.p)[o.branch];
+      if (!touch) return null;
+      const n=mul(sub(touch,a.c),1/a.r);
+      return {kind:"straight",a:touch,v:point(-n.y,n.x),min:-Infinity,max:Infinity};
+    }
+    case "segmentMark": return {kind:"segmentMark",center:evaluateOn(a,o.t*a.max),v:a.v,length:a.max};
+    case "distance": return {kind:"measure",value:distance(a.p,b.p)/40};
+    case "angleMark": {
+      if (o.directions) {
+        const u=sideVector(a.p,b,o.directions[0]), v=sideVector(a.p,c,o.directions[1]);
+        return u && v ? markGeometry(a.p,u,v) : null;
+      }
+      return markGeometry(b.p,sub(a.p,b.p),sub(c.p,b.p));
+    }
+    case "angle": {
+      const u = sub(a.p,b.p), v = sub(c.p,b.p);
+      return norm(u) > eps && norm(v) > eps ? {kind:"measure",value:Math.atan2(Math.abs(cross(u,v)),dot(u,v))*180/Math.PI} : null;
+    }
+  }
+  return p && coordinate(p) ? {kind:"point",p} : null;
+}
+function calculate() {
+  geometry = new Map();
+  for (const o of scene.objects) geometry.set(o.id,evaluate(o,geometry));
+  displayStrokes = new Map();
+  const tangentDirections=new Map(), points=[];
+  for (const o of scene.objects) {
+    const g=geometry.get(o.id);
+    if (!o.hidden && isPoint(g)) points.push(g.p);
+    if (o.type==="tangent" && g && distance(g.a,geometry.get(o.refs[1]).p)<eps) {
+      const list=tangentDirections.get(o.refs[1])??[];
+      list.push(g.v);
+      tangentDirections.set(o.refs[1],list);
+    }
+  }
+  for (const o of scene.objects) {
+    const g=geometry.get(o.id);
+    if (o.hidden || g?.kind!=="straight") continue;
+    if (["tangent","secant","secantInAngle"].includes(o.type)) {
+      const ring=geometry.get(o.refs[0]), source=geometry.get(o.refs[1]).p;
+      displayStrokes.set(o.id,shortStroke(g,points,ring.r,source));
+    } else if (["ray","line"].includes(o.type) &&
+        (o.short || (o.type==="ray" && tangentDirections.get(o.refs[0])?.some(v=>Math.abs(cross(v,g.v))<eps)))) {
+      const through=geometry.get(o.refs[1]).p;
+      const span=distance(g.a,through);
+      displayStrokes.set(o.id,shortStroke(g,points,span>eps ? span : 120,through));
+    }
+  }
+}
+function shortStroke(g,points,base,required) {
+  let min=Math.min(0,dot(sub(required,g.a),g.v)), max=Math.max(0,dot(sub(required,g.a),g.v));
+  for (const p of points) {
+    const delta=sub(p,g.a), t=dot(delta,g.v);
+    if (within(t,g) && Math.abs(cross(delta,g.v))<=eps*Math.max(1,base,norm(delta))) {
+      min=Math.min(min,t);
+      max=Math.max(max,t);
+    }
+  }
+  if (max-min<eps) {
+    min=-base*.4;
+    max=base*.4;
+  }
+  const margin=clamp((max-min)*.08,base*.04,base*.14);
+  return {...g,min:Math.max(g.min,min-margin),max:Math.min(g.max,max+margin)};
+}
+function drawGeometry(o) {
+  return displayStrokes.get(o.id)??geometry.get(o.id);
+}
+function radiusAlreadyDrawn(objects,center,contact) {
+  const midpoint=objects.find(o=>o.id===center && o.type==="midpoint" && o.refs.includes(contact));
+  return objects.some(o=>o.type==="segment" && !o.hidden && o.refs.includes(contact) &&
+    (o.refs.includes(center) || midpoint?.refs.every(id=>o.refs.includes(id))));
+}
+function get(id) {
+  return scene.objects.find(o => o.id === id);
+}
+function snapshot() {
+  return JSON.stringify(scene);
+}
+function record(before) {
+  if (before === snapshot()) return;
+  undo.push(before);
+  if (undo.length > 100) undo.shift();
+  redo = [];
+}
+function restore(history,other) {
+  if (!history.length) return;
+  clearConstruction();
+  drag=null;
+  other.push(snapshot());
+  scene = JSON.parse(history.pop());
+  picks = [];
+  selection.clear();
+  hovered = null;
+  message = "";
+  refresh();
+}
+function loadScene(title,objects) {
+  clearConstruction();
+  drag=null;
+  scene = {format:"bang-hinh",version:1,title,objects:structuredClone(objects)};
+  undo = [];
+  redo = [];
+  selection.clear();
+  hovered = null;
+  picks = [];
+  active = "select";
+  message = "";
+  savedSnapshot = snapshot();
+  refresh();
+  if (width > 1 && height > 1) fit();
+  else nextFit = true;
+}
+
+function toScreen(p) {
+  return point(width/2+view.x+p.x*view.scale,height/2+view.y+p.y*view.scale);
+}
+function toWorld(p) {
+  return point((p.x-width/2-view.x)/view.scale,(p.y-height/2-view.y)/view.scale);
+}
+function local(e) {
+  const rect = canvas.getBoundingClientRect();
+  return point(e.clientX-rect.left,e.clientY-rect.top);
+}
+function fit() {
+  const bounds = [];
+  for (const o of scene.objects) {
+    const g = drawGeometry(o);
+    if (o.hidden || !g) continue;
+    if (g.kind === "point") bounds.push(g.p);
+    if (g.kind === "circle") bounds.push(add(g.c,point(g.r,g.r)),sub(g.c,point(g.r,g.r)));
+    if (g.kind === "straight") {
+      bounds.push(Number.isFinite(g.min) ? evaluateOn(g,g.min) : g.a);
+      if (Number.isFinite(g.max)) bounds.push(evaluateOn(g,g.max));
+    }
+  }
+  let x1=Infinity,x2=-Infinity,y1=Infinity,y2=-Infinity;
+  for (const p of bounds) {
+    x1=Math.min(x1,p.x); x2=Math.max(x2,p.x);
+    y1=Math.min(y1,p.y); y2=Math.max(y2,p.y);
+  }
+  view.scale = bounds.length ? clamp(Math.min(width*.79/Math.max(1,x2-x1),height*.73/Math.max(1,y2-y1),1.4),minScale,maxScale) : 1;
+  view.x = bounds.length ? -(x1+x2)/2*view.scale : 0;
+  view.y = bounds.length ? -(y1+y2)/2*view.scale : 0;
+  draw();
+}
+function zoom(factor, at=point(width/2,height/2)) {
+  const center = toWorld(at);
+  view.scale = clamp(view.scale*factor,minScale,maxScale);
+  view.x = at.x-width/2-center.x*view.scale;
+  view.y = at.y-height/2-center.y*view.scale;
+  draw();
+}
+function stroke(a,b,color,size=1) {
+  context.beginPath();
+  context.moveTo(a.x,a.y);
+  context.lineTo(b.x,b.y);
+  context.strokeStyle = color;
+  context.lineWidth = size;
+  context.stroke();
+}
+function sideVector(vertex,line,sign,tolerance=eps) {
+  const delta=sub(vertex,line.a), t=dot(delta,line.v);
+  if (Math.abs(cross(delta,line.v))>tolerance || !within(t,line)) return null;
+  const reach=sign>0?line.max-t:t-line.min;
+  return reach>eps?mul(line.v,sign*Math.min(reach,1e6)):null;
+}
+function markGeometry(vertex,u,v) {
+  const len=Math.min(norm(u),norm(v));
+  const sweep=Math.atan2(cross(u,v),dot(u,v));
+  if (len<eps || Math.abs(sweep)<eps) return null;
+  return {kind:"angleMark",vertex,u:mul(u,1/norm(u)),v:mul(v,1/norm(v)),sweep,len};
+}
+function angleSize(o) {
+  return (angleSizePreview?.id===o.id ? angleSizePreview.value : o.angleSize??100)/100;
+}
+function showAngleValue(o) {
+  return o.showAngleValue??(o.type==="angle");
+}
+function markCount(o) {
+  return o.markCount??1;
+}
+function markShape(g,size=1,layer=0) {
+  const center=toScreen(g.vertex);
+  const right=Math.abs(Math.abs(g.sweep)-Math.PI/2)<1e-6;
+  const base=Math.min(right?13:21,g.len*view.scale*.72)*size;
+  const r=base+layer*Math.min(5,base*.35);
+  if (right) {
+    const a=add(center,mul(g.u,r)), b=add(center,mul(g.v,r));
+    return [a,add(add(a,b),mul(center,-1)),b];
+  }
+  return arcPath({center,radius:r,start:Math.atan2(g.u.y,g.u.x),sweep:g.sweep});
+}
+function arcPath({center,radius,start,sweep}) {
+  const parts=Math.max(2,Math.ceil(Math.abs(sweep)*8));
+  return Array.from({length:parts+1},(_,i)=>{
+    const a=start+i*sweep/parts;
+    return add(center,mul(point(Math.cos(a),Math.sin(a)),radius));
+  });
+}
+function segmentTickPaths(g,count) {
+  const center=toScreen(g.center), length=g.length*view.scale;
+  const normal=point(-g.v.y,g.v.x);
+  const spacing=Math.min(5,length/(count+1)), half=Math.min(6,length*.35);
+  return Array.from({length:count},(_,i)=>{
+    const at=add(center,mul(g.v,(i-(count-1)/2)*spacing));
+    const edge=mul(normal,half);
+    return [sub(at,edge),add(at,edge)];
+  });
+}
+function pathStroke(vertices,color,size) {
+  context.beginPath();
+  context.moveTo(vertices[0].x,vertices[0].y);
+  for (const p of vertices.slice(1)) context.lineTo(p.x,p.y);
+  context.lineWidth=size;
+  context.strokeStyle=color;
+  context.stroke();
+}
+function labelPosition(o,g) {
+  return add(toScreen(g.p),o.labelOffset??defaultLabelOffset);
+}
+function labelAt(p) {
+  context.font=labelFont();
+  for (let i=scene.objects.length-1;i>=0;i--) {
+    const o=scene.objects[i], g=geometry.get(o.id);
+    if (o.hidden || !o.name || !isPoint(g)) continue;
+    const anchor=labelPosition(o,g), w=context.measureText(o.name).width;
+    const top=Math.max(12,labelFontSize*.9);
+    if (p.x>=anchor.x-2 && p.x<=anchor.x+w+2 && p.y>=anchor.y-top && p.y<=anchor.y+3) return o;
+  }
+  return null;
+}
+function drawGrid() {
+  if (!$("grid").checked) return;
+  let step = 40*view.scale;
+  while (step < 18) step *= 2;
+  while (step > 90) step /= 2;
+  const origin = toScreen(point(0,0));
+  for(let x=((origin.x%step)+step)%step;x<width;x+=step) stroke(point(x,0),point(x,height),colors.grid);
+  for(let y=((origin.y%step)+step)%step;y<height;y+=step) stroke(point(0,y),point(width,y),colors.grid);
+}
+function clip(g) {
+  const lo = toWorld(point(-12,-12)), hi = toWorld(point(width+12,height+12));
+  let min=g.min,max=g.max;
+  for (const axis of ["x","y"]) {
+    if (Math.abs(g.v[axis]) < Number.EPSILON) {
+      if (g.a[axis] < lo[axis] || g.a[axis] > hi[axis]) return null;
+      continue;
+    }
+    const a = (lo[axis]-g.a[axis])/g.v[axis], b = (hi[axis]-g.a[axis])/g.v[axis];
+    min=Math.max(min,Math.min(a,b)); max=Math.min(max,Math.max(a,b));
+  }
+  return min <= max ? [toScreen(evaluateOn(g,min)),toScreen(evaluateOn(g,max))] : null;
+}
+function lineEnds(g,wholeSegments) {
+  if (wholeSegments && Number.isFinite(g.min) && Number.isFinite(g.max)) {
+    return [toScreen(evaluateOn(g,g.min)),toScreen(evaluateOn(g,g.max))];
+  }
+  return clip(g);
+}
+function measureLabel(o) {
+  const g = geometry.get(o.id);
+  if (!g) return "—";
+  return angleTools.has(o.type)
+    ? formatAngle(g.kind==="angleMark"?g.sweep:g.value*Math.PI/180)
+    : distFormat.format(g.value)+" đv";
+}
+function formatAngle(sweep) {
+  return distFormat.format(Math.abs(sweep)*180/Math.PI)+"°";
+}
+function angleValuePosition(center,start,sweep,radius) {
+  const middle=start+sweep/2;
+  return add(center,mul(point(Math.cos(middle),Math.sin(middle)),radius+15));
+}
+function anglePlacement(a,b,c,size=1) {
+  const u=sub(a,b), v=sub(c,b);
+  if (norm(u)<eps || norm(v)<eps) return null;
+  const radius=Math.min(29,norm(u)*.56,norm(v)*.56)*size;
+  const start=Math.atan2(u.y,u.x), sweep=Math.atan2(cross(u,v),dot(u,v));
+  return {pos:angleValuePosition(b,start,sweep,radius),arc:{center:b,radius,start,sweep}};
+}
+function markValuePosition(g,path) {
+  const center=toScreen(g.vertex);
+  const radius=Math.max(...path.map(p=>distance(center,p)));
+  return angleValuePosition(center,Math.atan2(g.u.y,g.u.x),g.sweep,radius);
+}
+function measurePlacement(o) {
+  const g = geometry.get(o.id);
+  if (!g) return null;
+  const [a,b] = o.refs.map(id => toScreen(geometry.get(id).p));
+  if (o.type === "angle") {
+    const c = toScreen(geometry.get(o.refs[2]).p);
+    const placement=anglePlacement(a,b,c,angleSize(o));
+    if (!placement) return null;
+    const {center,radius,start,sweep}=placement.arc;
+    const step=Math.min(5,radius*.35);
+    return {
+      pos:angleValuePosition(center,start,sweep,radius+(markCount(o)-1)*step),
+      arcs:Array.from({length:markCount(o)},(_,i)=>({...placement.arc,radius:radius+i*step}))
+    };
+  }
+  const v = sub(b,a), length = norm(v);
+  if (length < eps) return null;
+  return {pos:add(mul(add(a,b),.5),mul(point(-v.y,v.x),13/length))};
+}
+function drawMeasurement(o,exporting) {
+  const placement=measurePlacement(o);
+  if (!placement) return;
+  const {pos,arcs}=placement;
+  const hot = !exporting && (selection.has(o.id) || hovered === o.id);
+  const color = hot ? colors.select : colors.accent;
+  for (const arc of arcs??[]) drawAngleArc(arc,color);
+  if (!arcs || showAngleValue(o)) drawValue(measureLabel(o),pos,color);
+}
+function drawAngleArc({center,radius,start,sweep},color) {
+  context.beginPath();
+  context.arc(center.x,center.y,radius,start,start+sweep,sweep<0);
+  context.strokeStyle=color;
+  context.lineWidth=1.6;
+  context.stroke();
+}
+function measureWidth(label) {
+  context.font="600 11px system-ui";
+  return context.measureText(label).width+10;
+}
+function measureBounds(o) {
+  if (!measurements.has(o.type) && o.type!=="angleMark") return null;
+  if (angleTools.has(o.type) && !showAngleValue(o)) return null;
+  const g=geometry.get(o.id);
+  const pos=g?.kind==="angleMark"
+    ? markValuePosition(g,markShape(g,angleSize(o),markCount(o)-1))
+    : measurePlacement(o)?.pos;
+  if (!pos) return null;
+  const offset=point(measureWidth(measureLabel(o))/2,8);
+  return [sub(pos,offset),add(pos,offset)];
+}
+function drawValue(label,p,color) {
+  context.save();
+  const w=measureWidth(label);
+  context.textAlign="center";
+  context.textBaseline="middle";
+  context.fillStyle="#fff9eb";
+  context.fillRect(p.x-w/2,p.y-8,w,16);
+  context.fillStyle=color;
+  context.fillText(label,p.x,p.y);
+  context.restore();
+}
+function semicircleSideFor(o,g,ends) {
+  if (o.semicircleSide===1 || o.semicircleSide===-1) return o.semicircleSide;
+  const [a,b]=ends;
+  const va=sub(a.p,g.c);
+  // Phía +1: quay va +90°; phía -1: quay va -90°. Canvas arc theo chiều kim đồng hồ khi side>0.
+  const midPlus=add(g.c,point(-va.y,va.x));
+  const midMinus=add(g.c,point(va.y,-va.x));
+  let scorePlus=0, scoreMinus=0, counted=0;
+  for (const item of scene.objects) {
+    if (item.hidden || item.id===o.id || !pointTypes.has(item.type)) continue;
+    const pointGeometry=geometry.get(item.id);
+    if (!isPoint(pointGeometry) || !pointOnGeometry(pointGeometry.p,g)) continue;
+    if (distance(pointGeometry.p,a.p)<=eps*Math.max(1,g.r) || distance(pointGeometry.p,b.p)<=eps*Math.max(1,g.r)) continue;
+    scorePlus-=distance(pointGeometry.p,midPlus);
+    scoreMinus-=distance(pointGeometry.p,midMinus);
+    counted++;
+  }
+  if (counted && Math.abs(scorePlus-scoreMinus)>eps) return scorePlus>scoreMinus ? 1 : -1;
+  // Không có điểm trên cung: chọn nửa phía trên màn hình (y nhỏ hơn).
+  return midPlus.y<=midMinus.y ? 1 : -1;
+}
+function paintObjects(objects,exporting,wholeSegments=false) {
+  for (const o of objects) {
+    const g = drawGeometry(o);
+    if (o.hidden || !g || !drawable.has(o.type)) continue;
+    const focus = !exporting && (selection.has(o.id) || picks.includes(o.id) || hovered===o.id);
+    const color = focus ? colors.select : strokeColors[o.color] ?? (g.kind==="circle" ? drawingColors.circle : drawingColors.line);
+    const size = focus ? Math.max(2.7,o.lineWidth??0) : o.lineWidth??1.8;
+    if (o.style==="median") context.setLineDash([6,5]);
+    if (g.kind==="straight") {
+      // Đoạn thẳng chỉ nối đúng hai đầu mút; đường thẳng/tia mới được vẽ thừa/cắt theo khung.
+      const ends = lineEnds(g,wholeSegments || o.type==="segment");
+      if (ends) stroke(...ends,color,size);
+    } else {
+      const c=toScreen(g.c), r=g.r*view.scale;
+      context.beginPath();
+      if (Number.isFinite(g.arcStart) && Number.isFinite(g.arcSweep) && Math.abs(g.arcSweep)>eps) {
+        context.arc(c.x,c.y,r,g.arcStart,g.arcStart+g.arcSweep,g.arcSweep<0);
+      } else if (o.semicircle && Array.isArray(o.diameter) && o.diameter.length===2) {
+        const ends=o.diameter.map(id=>geometry.get(id)).filter(item=>isPoint(item));
+        if (ends.length===2) {
+          const start=Math.atan2(ends[0].p.y-g.c.y,ends[0].p.x-g.c.x);
+          const side=semicircleSideFor(o,g,ends);
+          context.arc(c.x,c.y,r,start,start+side*Math.PI,side<0);
+        } else {
+          context.arc(c.x,c.y,r,0,Math.PI*2);
+        }
+      } else {
+        context.arc(c.x,c.y,r,0,Math.PI*2);
+      }
+      context.lineWidth=size;
+      context.strokeStyle=color;
+      context.stroke();
+    }
+    context.setLineDash([]);
+  }
+  for (const o of objects) {
+    const g=geometry.get(o.id);
+    if (o.hidden || !g || !["angleMark","segmentMark"].includes(g.kind)) continue;
+    const hot=!exporting && (selection.has(o.id) || hovered===o.id);
+    const paths=objectMarkPaths(o,g);
+    for (const path of paths) pathStroke(path,hot?colors.select:colors.ink,hot?2.4:1.7);
+    if (g.kind==="angleMark" && showAngleValue(o)) {
+      drawValue(measureLabel(o),markValuePosition(g,paths.at(-1)),hot?colors.select:colors.accent);
+    }
+  }
+  for (const o of objects) {
+    const g = geometry.get(o.id);
+    if (o.hidden || !isPoint(g)) continue;
+    const p = toScreen(g.p);
+    const hot = !exporting && (selection.has(o.id) || picks.includes(o.id) || hovered===o.id);
+    const color = hot ? colors.select : o.type==="point" ? drawingColors.point : drawingColors.derived;
+    context.beginPath();
+    context.arc(p.x,p.y,hot?7:5,0,Math.PI*2);
+    context.fillStyle = color;
+    context.fill();
+    context.strokeStyle = "white";
+    context.lineWidth = 1.5;
+    context.stroke();
+    if (!o.name) continue;
+    const label=labelPosition(o,g);
+    context.font = labelFont();
+    context.lineWidth = 3;
+    context.strokeText(o.name,label.x,label.y);
+    context.fillText(o.name,label.x,label.y);
+  }
+  for (const o of objects) if (measurements.has(o.type) && !o.hidden) drawMeasurement(o,exporting);
+}
+function draw(exporting=false) {
+  context.setTransform(ratio,0,0,ratio,0,0);
+  context.fillStyle="#ffffff";
+  context.fillRect(0,0,width,height);
+  drawGrid();
+  paintObjects(scene.objects,exporting);
+  if (!exporting && circleCenter) drawCirclePreview();
+  if (!exporting && segmentStart) {
+    const a=toScreen(segmentStart.p), b=segmentEnd?toScreen(segmentEnd.p):null;
+    if (b) stroke(a,b,drawingColors.line,1.8);
+    drawAnchorPreview(a,b);
+  }
+  if (!exporting && drag?.kind==="angle" && drag.preview) pathStroke(markShape(drag.preview.geometry),colors.mint,1.8);
+  if (!exporting && angleCursor && angleTools.has(active)) drawAnglePreview();
+  if (!exporting) {
+    if (drag?.kind==="box" && drag.moved) drawSelectionFrame(drag.start,drag.last);
+    $("copy-selection").disabled=!hasCopyableSelection();
+  }
+  $("scale").textContent = Math.round(view.scale*100)+"%";
+}
+function syncDrawingColorFields() {
+  for (const [key,field] of Object.entries(drawingColorFields)) field.value=drawingColors[key];
+}
+function syncAutoNamesFields() {
+  $("auto-names-on").checked=autoNames;
+  $("auto-names-off").checked=!autoNames;
+}
+function syncLabelFontSizeField() {
+  $("label-font-size").value=String(labelFontSize);
+}
+function updateDrawingColors() {
+  try {
+    localStorage.setItem(drawingColorsKey,JSON.stringify(drawingColors));
+    $("colors-status").textContent="";
+  } catch {
+    $("colors-status").textContent="Trình duyệt không cho lưu. Màu chỉ áp dụng trong tab này.";
+  }
+  draw();
+}
+function updateAutoNames(value) {
+  autoNames=value;
+  try {
+    localStorage.setItem(autoNamesKey,value ? "1" : "0");
+  } catch {
+    // Ignore unavailable storage.
+  }
+}
+function updateLabelFontSize(value) {
+  const size=clamp(Math.round(Number(value)),minLabelFontSize,maxLabelFontSize);
+  if (!Number.isFinite(Number(value))) {
+    $("label-font-size").value=String(labelFontSize);
+    return;
+  }
+  labelFontSize=size;
+  $("label-font-size").value=String(size);
+  try {
+    localStorage.setItem(labelFontSizeKey,String(size));
+  } catch {
+    // Ignore unavailable storage.
+  }
+  draw();
+}
+$("settings-open").addEventListener("click",()=>{
+  syncDrawingColorFields();
+  syncAutoNamesFields();
+  syncLabelFontSizeField();
+  settingsDialog.showModal();
+});
+$("colors-reset").addEventListener("click",()=>{
+  Object.assign(drawingColors,defaultDrawingColors);
+  drawingColors.derived=drawingColors.point;
+  syncDrawingColorFields();
+  updateDrawingColors();
+});
+$("auto-names-on").addEventListener("change",()=>{
+  if ($("auto-names-on").checked) updateAutoNames(true);
+});
+$("auto-names-off").addEventListener("change",()=>{
+  if ($("auto-names-off").checked) updateAutoNames(false);
+});
+$("label-font-size").addEventListener("change",()=>{
+  updateLabelFontSize($("label-font-size").value);
+});
+$("label-font-size").addEventListener("keydown",event=>{
+  if (event.key==="Enter") {
+    event.preventDefault();
+    updateLabelFontSize($("label-font-size").value);
+    $("label-font-size").blur();
+  }
+});
+for (const [key,field] of Object.entries(drawingColorFields)) {
+  field.addEventListener("input",()=>{
+    if (!validDrawingColor(field.value)) return;
+    drawingColors[key]=field.value;
+    if (key==="point") drawingColors.derived=field.value;
+    updateDrawingColors();
+  });
+}
+function drawSelectionFrame(a,b) {
+  context.fillStyle="#2457cd18";
+  context.fillRect(a.x,a.y,b.x-a.x,b.y-a.y);
+  context.strokeStyle=colors.blue;
+  context.lineWidth=1;
+  context.setLineDash([4,3]);
+  context.strokeRect(a.x,a.y,b.x-a.x,b.y-a.y);
+  context.setLineDash([]);
+}
+
+function setStatus(value) {
+  message = value;
+  updateHint();
+}
+function updateHint() {
+  if (message) $("hint").textContent=message;
+  else if (hasCopyableSelection() && ["select","box"].includes(active)) $("hint").textContent="Nhấn Ctrl+C để sao chép hình đã chọn, rồi nhấn Ctrl+V trong Word.";
+  else if (active==="select") $("hint").textContent="Kéo vùng trống để di chuyển bảng. Giữ Shift khi kéo vùng trống để chọn theo khung.";
+  else if (active==="box") $("hint").textContent="Kéo khung để chọn các đối tượng cần sao chép. Giữ Shift khi kéo để chọn thêm.";
+  else if (active==="point") $("hint").textContent="Bấm vào vùng trống để tạo điểm tự do, hoặc bấm lên đường để tạo điểm di động trên đường.";
+  else if (active==="angleMark" && !picks.length) $("hint").textContent="Bấm lên đoạn để tạo vạch, hoặc kéo từ đỉnh vào trong góc. Bấm lại ký hiệu để đổi số vạch hoặc cung.";
+  else if (active==="circle") $("hint").textContent=circleCenter
+    ? "Đường tròn · Kéo rồi thả hoặc bấm tại vị trí điểm trên đường tròn. Esc để hủy."
+    : "Đường tròn · Bấm đặt tâm, rồi kéo hoặc bấm lần nữa để xác định bán kính.";
+  else if (active==="segment") $("hint").textContent=segmentStart
+    ? "Đoạn thẳng · Bấm để đặt điểm thứ hai. Esc để hủy."
+    : "Đoạn thẳng · Bấm vào vị trí điểm đầu hoặc chọn một điểm đã có.";
+  else if (active==="tangent") $("hint").textContent=!picks.length
+    ? "Tiếp tuyến · Chọn đường tròn và một điểm trên hoặc ngoài đường tròn."
+    : "Tiếp tuyến · Chọn "+(get(picks[0]).type==="circle"?"điểm trên hoặc ngoài đường tròn.":"đường tròn.");
+  else $("hint").textContent=tools[active][2]+" · Chọn "+tools[active][4][picks.length]+".";
+}
+function switchTool(key) {
+  clearConstruction();
+  drag=null;
+  active = key;
+  picks = [];
+  selection.clear();
+  hovered = null;
+  message = "";
+  refresh();
+}
+function pointName() {
+  const used = new Set(scene.objects.filter(o => pointTypes.has(o.type)).map(o => o.name));
+  for (let n=0;;n++) {
+    const name = String.fromCharCode(65+n%26)+(n>=26 ? Math.floor(n/26) : "");
+    if (!used.has(name)) return name;
+  }
+}
+function refsName(refs) {
+  if (!autoNames) return "";
+  return refs.map(id => get(id)?.name || "·").join("");
+}
+function hasRoom(count) {
+  if (scene.objects.length+count>5000) {
+    setStatus("Bài dựng đã đạt giới hạn 5.000 đối tượng.");
+    return false;
+  }
+  return true;
+}
+function appendObject(type,values,name) {
+  const id = (scene.objects.at(-1)?.id || 0)+1;
+  const resolvedName = name !== undefined
+    ? name
+    : (autoNames && pointTypes.has(type) ? pointName() : "");
+  scene.objects.push({id,type,name:resolvedName,...values});
+  return id;
+}
+function finishConstruction(before,id) {
+  angleCursor=null;
+  record(before);
+  picks = [];
+  selection=new Set([id]);
+  message = "";
+  hovered = null;
+  refresh();
+}
+function insert(type,values,name) {
+  if (!hasRoom(1)) return;
+  const before = snapshot();
+  finishConstruction(before,appendObject(type,values,name));
+}
+function hit(p,accept,radius=12) {
+  let found = null;
+  let score = Infinity;
+  for (const o of scene.objects) {
+    const g = drawGeometry(o);
+    if (o.hidden || !g || !accept(o)) continue;
+    let offset;
+    if (isPoint(g)) offset = distance(g.p,p)*view.scale;
+    else if (angleTools.has(o.type) || o.type==="segmentMark") {
+      const paths=objectMarkPaths(o,g), screen=toScreen(p), bounds=measureBounds(o);
+      offset=bounds && rectangleContains(screen,...bounds)?3:Infinity;
+      for (const path of paths) {
+        for (let i=1;i<path.length;i++) {
+          const segment=straight(path[i-1],path[i],"segment");
+          if (segment) offset=Math.min(offset,distance(evaluateOn(segment,projected(screen,segment)),screen)+1);
+        }
+      }
+    }
+    else if (drawable.has(o.type)) offset = distance(evaluateOn(g,projected(p,g)),p)*view.scale+3;
+    else if (g.kind==="measure") {
+      const bounds=measureBounds(o);
+      if (!bounds || !rectangleContains(toScreen(p),...bounds)) continue;
+      offset=3;
+    }
+    else continue;
+    if (offset <= radius && offset <= score) {
+      found = o;
+      score = offset;
+    }
+  }
+  return found;
+}
+function accepts(o) {
+  if (active==="intersection" || active==="point") return drawable.has(o.type);
+  if (active==="parallel" || active==="perpendicular") return picks.length ? pointTypes.has(o.type) : lines.has(o.type);
+  if (active==="tangent") {
+    if (!picks.length) return o.type==="circle" || pointTypes.has(o.type);
+    return get(picks[0]).type==="circle" ? pointTypes.has(o.type) : o.type==="circle";
+  }
+  if (!picks.length && ["midpoint","distance","perpendicularBisector"].includes(active)) {
+    return pointTypes.has(o.type) || o.type==="segment";
+  }
+  return active==="select" || pointTypes.has(o.type);
+}
+function angleInDirection(vertexId,world) {
+  const vertex=geometry.get(vertexId).p, delta=sub(world,vertex);
+  if (norm(delta)*view.scale<4) return null;
+  const bearing=v=>((Math.atan2(v.y,v.x)+tau)%tau);
+  const cursor=bearing(delta), arms=[];
+  for (const o of scene.objects) {
+    const g=geometry.get(o.id);
+    if (o.hidden || g?.kind!=="straight") continue;
+    for (const sign of [-1,1]) {
+      const v=sideVector(vertex,g,sign);
+      if (v) arms.push({id:o.id,sign,v,bearing:bearing(v)});
+    }
+  }
+  arms.sort((a,b)=>a.bearing-b.bearing);
+  for (let i=0;i<arms.length;i++) {
+    const a=arms[i], b=arms[(i+1)%arms.length];
+    const span=(b.bearing-a.bearing+tau)%tau;
+    const relative=(cursor-a.bearing+tau)%tau;
+    if (a.id===b.id || span<eps || span>Math.PI+eps || relative>span) continue;
+    return {
+      refs:[vertexId,a.id,b.id],directions:[a.sign,b.sign],
+      geometry:markGeometry(vertex,a.v,b.v)
+    };
+  }
+  return null;
+}
+function clearConstruction() {
+  circleCenter=null;
+  circleEdge=null;
+  circlePointer=null;
+  segmentStart=null;
+  segmentEnd=null;
+  angleCursor=null;
+  angleSizePreview=null;
+}
+function constructionAnchor(p) {
+  const existing=hit(p,o=>pointTypes.has(o.type));
+  return existing ? {id:existing.id,p:geometry.get(existing.id).p} : {p};
+}
+function drawCirclePreview() {
+  const center=toScreen(circleCenter.p);
+  const edge=circleEdge ? toScreen(circleEdge.p) : null;
+  if (edge && distance(center,edge)>eps) {
+    context.beginPath();
+    context.arc(center.x,center.y,distance(center,edge),0,Math.PI*2);
+    context.strokeStyle=drawingColors.circle;
+    context.lineWidth=1.8;
+    context.stroke();
+  }
+  drawAnchorPreview(center,edge);
+}
+function drawAnchorPreview(start,end) {
+  context.save();
+  context.fillStyle=drawingColors.point;
+  for (const p of end ? [start,end] : [start]) {
+    context.beginPath();
+    context.arc(p.x,p.y,4,0,Math.PI*2);
+    context.fill();
+  }
+  context.restore();
+}
+function drawAnglePreview() {
+  const anchors=picks.map(id=>geometry.get(id)?.p);
+  if (!anchors[0] || (picks.length>1 && !anchors[1])) return;
+  const [a,b,c]=[...anchors,angleCursor].map(toScreen);
+  context.save();
+  context.setLineDash([4,4]);
+  stroke(a,b,colors.mint,1);
+  if (c) stroke(b,c,colors.mint,1);
+  context.restore();
+  if (!c) return;
+  if (active==="angleMark") {
+    const g=markGeometry(anchors[1],sub(anchors[0],anchors[1]),sub(angleCursor,anchors[1]));
+    if (g) pathStroke(markShape(g),colors.mint,1.8);
+    return;
+  }
+  const placement=anglePlacement(a,b,c);
+  if (!placement) return;
+  drawAngleArc(placement.arc,colors.mint);
+  drawValue(formatAngle(placement.arc.sweep),placement.pos,colors.mint);
+}
+function finishCircle(edge) {
+  const radius=distance(circleCenter.p,edge.p);
+  const distinctPoints=circleCenter.id && edge.id && circleCenter.id!==edge.id;
+  if (radius<eps || (!distinctPoints && radius*view.scale<3)) {
+    setStatus("Hãy chọn điểm trên đường tròn cách tâm một khoảng khác 0.");
+    return;
+  }
+  completeTwoAnchors("circle",circleCenter,edge);
+}
+function completeTwoAnchors(type,start,end) {
+  if (!hasRoom(1+Number(!start.id)+Number(!end.id))) return;
+  const before=snapshot();
+  const refs=[start,end].map(anchor=>anchor.id ?? appendObject("point",{x:anchor.p.x,y:anchor.p.y}));
+  clearConstruction();
+  finishConstruction(before,appendObject(type,{refs},refsName(refs)));
+}
+function constructSegment(p) {
+  const anchor=constructionAnchor(p);
+  if (!segmentStart) {
+    segmentStart=anchor;
+    segmentEnd=null;
+    selection.clear();
+    hovered=null;
+    message="";
+    refresh();
+  } else if (distance(segmentStart.p,anchor.p)<eps) {
+    setStatus("Hãy chọn điểm thứ hai khác điểm đầu.");
+  } else {
+    completeTwoAnchors("segment",segmentStart,anchor);
+  }
+}
+function missingAngleSides([a,b,c]) {
+  return [[a,b],[b,c]].filter(([first,last])=>!scene.objects.some(o=>
+    !o.hidden && ["segment","ray","line"].includes(o.type) && o.refs.includes(first) && o.refs.includes(last)
+  ));
+}
+function appendAngleSides(sides) {
+  for (const refs of sides) appendObject("segment",{refs},refsName(refs));
+}
+function constructAngle(refs) {
+  const sides=missingAngleSides(refs);
+  if (!hasRoom(sides.length+1)) return;
+  const before=snapshot();
+  appendAngleSides(sides);
+  finishConstruction(before,appendObject("angle",{refs},refsName(refs)));
+}
+function constructTangents(refs) {
+  if (get(refs[0]).type!=="circle") refs.reverse();
+  const [circle,p]=refs.map(id=>geometry.get(id));
+  const contacts=tangentContacts(circle,p.p);
+  if (!contacts.length) {
+    setStatus("Điểm nằm trong đường tròn. Hãy chọn điểm trên hoặc ngoài đường tròn.");
+    picks=[refs[0]];
+    return;
+  }
+  const center=get(refs[0]).refs[0], contact=refs[1];
+  const radius=contacts.length===1 && !radiusAlreadyDrawn(scene.objects,center,contact);
+  if (!hasRoom(contacts.length===1 ? (radius ? 2 : 1) : 4)) return;
+  const before=snapshot(), ids=[];
+  if (radius) {
+    const endpoints=[center,contact];
+    appendObject("segment",{refs:endpoints},refsName(endpoints));
+  }
+  for (const branch of contacts.keys()) {
+    if (contacts.length===2) appendObject("tangentPoint",{refs,branch});
+    ids.push(appendObject("tangent",{refs,branch}));
+  }
+  finishConstruction(before,ids[0]);
+  if (ids.length===2) {
+    selection.add(ids[1]);
+    refresh();
+  }
+}
+function setMarkCount(o,count) {
+  if (markCount(o)===count) return;
+  const before=snapshot();
+  o.markCount=count;
+  record(before);
+  selection=new Set([o.id]);
+  message="";
+  refresh();
+}
+function markAt(p) {
+  const mark=hit(p,o=>angleTools.has(o.type) || o.type==="segmentMark",8);
+  if (mark) {
+    setMarkCount(mark,markCount(mark)%maxMarkCount+1);
+    return true;
+  }
+  const segment=hit(p,o=>o.type==="segment");
+  if (!segment) return false;
+  const g=geometry.get(segment.id);
+  insert("segmentMark",{refs:[segment.id],t:clamp(projected(p,g)/g.max,.08,.92)});
+  return true;
+}
+function construct(p) {
+  const target = hit(p,accepts);
+  if (active==="point") {
+    if (hit(p,o=>pointTypes.has(o.type))) {
+      setStatus("Vị trí này đã có điểm. Chọn vị trí khác để tạo điểm mới.");
+    } else if (target) {
+      insert("on",{refs:[target.id],t:projected(p,geometry.get(target.id))});
+    } else {
+      insert("point",{x:p.x,y:p.y});
+    }
+    return;
+  }
+  if (!target) {
+    setStatus("Hãy bấm vào "+tools[active][4][picks.length]+" trên bảng.");
+    return;
+  }
+  if (picks.includes(target.id)) {
+    setStatus("Hãy chọn một đối tượng khác.");
+    return;
+  }
+  if (!picks.length && target.type==="segment" && ["midpoint","distance","perpendicularBisector"].includes(active)) {
+    insert(active,{refs:[...target.refs]},active==="midpoint" ? undefined : refsName(target.refs));
+    return;
+  }
+  const refs = [...picks,target.id];
+  if (refs.length < tools[active][4].length) {
+    picks = refs;
+    angleCursor=null;
+    selection.clear();
+    message = "";
+    refresh();
+    return;
+  }
+  if (active==="intersection") {
+    const candidates = intersections(...refs.map(id=>geometry.get(id)));
+    const valid = candidates.map((q,branch)=>({q,branch})).filter(item=>item.q);
+    if (!valid.length) {
+      setStatus("Hai đường chưa có giao điểm xác định. Chọn đường thứ hai khác hoặc nhấn Esc.");
+      return;
+    }
+    const nearest = valid.reduce((best,item)=>distance(item.q,p)<distance(best.q,p)?item:best);
+    insert(active,{refs,branch:nearest.branch});
+    return;
+  }
+  if (active==="tangent") {
+    constructTangents(refs);
+    return;
+  }
+  const candidate = {type:active,refs};
+  if (!evaluate(candidate,geometry)) {
+    setStatus("Hình dựng chưa xác định tại các vị trí đã chọn. Hãy chọn đối tượng khác hoặc nhấn Esc.");
+    return;
+  }
+  if (active==="angle") {
+    constructAngle(refs);
+    return;
+  }
+  const name = pointTypes.has(active) ? undefined : ["parallel","perpendicular"].includes(active) ? "" : refsName(refs);
+  insert(active,{refs},name);
+}
+function kindIcon(o) {
+  if (o.type==="segmentMark") return "╪";
+  if (o.type==="tangentPoint") return "•";
+  return tools[o.type]?.[1] || "•";
+}
+function displayName(o) {
+  return o.name || types[o.type];
+}
+function makeRow(o) {
+  const button=document.createElement("button");
+  button.type="button";
+  button.dataset.id=String(o.id);
+  button.className="row"+(selection.has(o.id)?" on":"")+(o.hidden?" dim":"");
+  const icon=document.createElement("span");
+  icon.className="ico";
+  icon.setAttribute("aria-hidden","true");
+  icon.textContent=kindIcon(o);
+  const label=document.createElement("span");
+  const name=document.createElement("strong");
+  name.textContent=displayName(o);
+  const detail=document.createElement("small");
+  detail.textContent=types[o.type]+(o.hidden?" · Đã ẩn":!geometry.get(o.id)?" · Chưa xác định":"");
+  label.append(name,detail);
+  button.append(icon,label);
+  if (o.type==="distance" || (angleTools.has(o.type) && showAngleValue(o))) {
+    const value=document.createElement("span");
+    value.className="val";
+    value.textContent=measureLabel(o);
+    button.append(value);
+  }
+  button.setAttribute("aria-pressed",String(selection.has(o.id)));
+  button.addEventListener("click",event=>{
+    clearConstruction();
+    drag=null;
+    selectObject(o.id,additive(event));
+    picks=[];
+    active="select";
+    message="";
+    refresh();
+  });
+  return button;
+}
+function emptyLabel(value) {
+  const p=document.createElement("p");
+  p.className="empty";
+  p.textContent=value;
+  return p;
+}
+function additive(event) {
+  return event.shiftKey || event.ctrlKey || event.metaKey;
+}
+function selectObject(id,extend) {
+  if (!extend) selection.clear();
+  if (extend && selection.has(id)) selection.delete(id);
+  else selection.add(id);
+}
+function rectangleContains(p,lo,hi) {
+  return p.x>=lo.x && p.x<=hi.x && p.y>=lo.y && p.y<=hi.y;
+}
+function rectangleIntersectsLine(a,v,min,max,lo,hi) {
+  for (const axis of ["x","y"]) {
+    if (Math.abs(v[axis])<eps) {
+      if (a[axis]<lo[axis] || a[axis]>hi[axis]) return false;
+      continue;
+    }
+    const left=(lo[axis]-a[axis])/v[axis], right=(hi[axis]-a[axis])/v[axis];
+    min=Math.max(min,Math.min(left,right));
+    max=Math.min(max,Math.max(left,right));
+  }
+  return min<=max;
+}
+function objectMarkPaths(o,g) {
+  if (g.kind==="segmentMark") return segmentTickPaths(g,markCount(o));
+  if (g.kind==="angleMark") return Array.from({length:markCount(o)},(_,layer)=>markShape(g,angleSize(o),layer));
+  return (measurePlacement(o)?.arcs??[]).map(arcPath);
+}
+function inSelectionBox(o,g,lo,hi) {
+  if (isPoint(g)) return rectangleContains(toScreen(g.p),lo,hi);
+  if (g.kind==="straight") {
+    const drawn=displayStrokes.get(o.id)??g;
+    return rectangleIntersectsLine(toScreen(drawn.a),drawn.v,drawn.min*view.scale,drawn.max*view.scale,lo,hi);
+  }
+  if (g.kind==="circle") {
+    const c=toScreen(g.c), r=g.r*view.scale;
+    const near=point(clamp(c.x,lo.x,hi.x),clamp(c.y,lo.y,hi.y));
+    const far=point(
+      Math.max(Math.abs(c.x-lo.x),Math.abs(c.x-hi.x)),
+      Math.max(Math.abs(c.y-lo.y),Math.abs(c.y-hi.y))
+    );
+    return distance(c,near)<=r && norm(far)>=r;
+  }
+  if (angleTools.has(o.type) || o.type==="segmentMark") {
+    if (objectMarkPaths(o,g).some(path=>path.slice(1).some((p,i)=>rectangleIntersectsLine(path[i],sub(p,path[i]),0,1,lo,hi)))) return true;
+  }
+  if (g.kind==="measure" || g.kind==="angleMark") {
+    const bounds=measureBounds(o);
+    return bounds && bounds[0].x<=hi.x && bounds[1].x>=lo.x && bounds[0].y<=hi.y && bounds[1].y>=lo.y;
+  }
+  return false;
+}
+function selectBox(a,b) {
+  const lo=point(Math.min(a.x,b.x),Math.min(a.y,b.y));
+  const hi=point(Math.max(a.x,b.x),Math.max(a.y,b.y));
+  for (const o of scene.objects) {
+    const g=geometry.get(o.id);
+    if (!o.hidden && g && inSelectionBox(o,g,lo,hi)) selection.add(o.id);
+  }
+}
+function deleteSelected() {
+  if (!selection.size) return;
+  const removed=new Set(selection);
+  for (const item of scene.objects) {
+    if (item.refs?.some(id=>removed.has(id))) removed.add(item.id);
+  }
+  const before=snapshot();
+  scene.objects=scene.objects.filter(item=>!removed.has(item.id));
+  selection.clear();
+  picks=[];
+  hovered=null;
+  message="";
+  record(before);
+  refresh();
+}
+function setObjectsHidden(objects,hidden) {
+  const changed=objects.filter(o=>Boolean(o.hidden)!==hidden);
+  if (!changed.length) return;
+  const before=snapshot();
+  for (const o of changed) o.hidden=hidden;
+  record(before);
+  refresh();
+}
+function updateProps(objects) {
+  const props=$("props");
+  props.hidden=!objects.length;
+  props.replaceChildren();
+  if (!objects.length) return;
+  const [o]=objects;
+  if (objects.length===1) {
+    const label=document.createElement("label");
+    label.htmlFor="rename";
+    label.textContent="Tên đối tượng";
+    const name=document.createElement("input");
+    name.id="rename";
+    name.type="text";
+    name.maxLength=48;
+    name.value=o.name;
+    name.addEventListener("change",()=>{
+      const before=snapshot();
+      o.name=name.value.trim();
+      name.value=o.name;
+      record(before);
+      const row=document.querySelector('.row[data-id="'+o.id+'"] strong');
+      if (row) row.textContent=displayName(o);
+      $("undo").disabled=!undo.length;
+      $("redo").disabled=!redo.length;
+      draw();
+    });
+    name.addEventListener("keydown",event=>{
+      if (event.key==="Enter") name.blur();
+    });
+    props.append(label,name);
+    if (angleTools.has(o.type)) props.append(angleSettings(o));
+    if (angleTools.has(o.type) || o.type==="segmentMark") props.append(markOptions(o));
+  } else props.append(emptyLabel("Đã chọn "+objects.length+" đối tượng."));
+  const actions=document.createElement("div");
+  actions.className="prop-actions";
+  const hide=document.createElement("button");
+  hide.type="button";
+  hide.className="btn";
+  const allHidden=objects.every(item=>item.hidden);
+  hide.textContent=allHidden?"Hiện lại":"Ẩn";
+  if (!allHidden) {
+    hide.title="Ẩn (Ctrl+H hoặc H)";
+    hide.setAttribute("aria-keyshortcuts","Control+H H");
+  }
+  hide.addEventListener("click",()=>setObjectsHidden(objects,!allHidden));
+  const del=document.createElement("button");
+  del.type="button";
+  del.className="btn danger";
+  del.textContent="Xóa";
+  del.addEventListener("click",deleteSelected);
+  actions.append(hide,del);
+  if (objects.length===1 && angleTools.has(o.type) && !o.directions && missingAngleSides(o.refs).length) {
+    const build=document.createElement("button");
+    build.type="button";
+    build.className="btn";
+    build.textContent="Dựng hai cạnh";
+    build.addEventListener("click",()=>{
+      const sides=missingAngleSides(o.refs);
+      if (!hasRoom(sides.length)) return;
+      const before=snapshot();
+      appendAngleSides(sides);
+      record(before);
+      refresh();
+    });
+    actions.prepend(build);
+  }
+  props.append(actions);
+}
+function markOptions(o) {
+  const label=document.createElement("label");
+  label.className="angle-size-line";
+  const description=o.type==="segmentMark"?"Số vạch":"Số nét ký hiệu";
+  const count=document.createElement("select");
+  count.setAttribute("aria-label",description);
+  for (let n=1;n<=maxMarkCount;n++) {
+    const option=document.createElement("option");
+    option.value=String(n);
+    option.textContent=String(n);
+    count.append(option);
+  }
+  count.value=String(markCount(o));
+  count.addEventListener("change",()=>setMarkCount(o,Number(count.value)));
+  label.append(document.createTextNode(description),count);
+  return label;
+}
+function angleSettings(o) {
+  const settings=document.createElement("div");
+  settings.className="angle-settings";
+  const line=document.createElement("div");
+  line.className="angle-size-line";
+  const label=document.createElement("label");
+  label.htmlFor="angle-size";
+  label.textContent="Độ lớn ký hiệu";
+  const value=document.createElement("output");
+  value.setAttribute("for","angle-size");
+  const range=document.createElement("input");
+  range.id="angle-size";
+  range.type="range";
+  range.min=String(minAngleSize);
+  range.max=String(maxAngleSize);
+  range.step="1";
+  range.value=String(o.angleSize??100);
+  value.textContent=range.value+"%";
+  range.addEventListener("input",()=>{
+    angleSizePreview={id:o.id,value:Number(range.value)};
+    value.textContent=range.value+"%";
+    draw();
+  });
+  range.addEventListener("change",()=>{
+    const before=snapshot();
+    o.angleSize=Number(range.value);
+    angleSizePreview=null;
+    record(before);
+    $("undo").disabled=!undo.length;
+    $("redo").disabled=!redo.length;
+    draw();
+  });
+  const toggle=document.createElement("label");
+  toggle.className="toggle";
+  const visible=document.createElement("input");
+  visible.id="angle-show-value";
+  visible.type="checkbox";
+  visible.checked=showAngleValue(o);
+  visible.addEventListener("change",()=>{
+    const before=snapshot();
+    o.showAngleValue=visible.checked;
+    record(before);
+    refresh();
+    $("angle-show-value")?.focus();
+  });
+  toggle.append(visible,document.createTextNode("Hiện số đo góc"));
+  line.append(label,value);
+  settings.append(line,range,toggle);
+  return settings;
+}
+function refresh() {
+  angleSizePreview=null;
+  calculate();
+  draw();
+  updateHint();
+  $("title").textContent=scene.title;
+  $("undo").disabled=!undo.length;
+  $("redo").disabled=!redo.length;
+  $("clear-canvas").disabled=!scene.objects.length;
+  $("count").textContent=scene.objects.length;
+  for (const button of $("tools").querySelectorAll("button")) {
+    const current=button.dataset.tool===active;
+    button.classList.toggle("active",current);
+    button.setAttribute("aria-pressed",String(current));
+  }
+  const measures=scene.objects.filter(o=>measurements.has(o.type));
+  const objects=scene.objects.filter(o=>!measurements.has(o.type));
+  $("measures").replaceChildren(...(measures.length?measures.map(makeRow):[emptyLabel("Chưa có số đo")]));
+  $("objects").replaceChildren(...(objects.length?objects.map(makeRow):[emptyLabel("Chọn công cụ Điểm để bắt đầu.")]));
+  updateProps([...selection].map(get));
+}
+function makeTools() {
+  for (const [name,items] of groups) {
+    const group=document.createElement("section");
+    group.className="group";
+    const heading=document.createElement("h2");
+    heading.textContent=name;
+    group.append(heading);
+    for (const [key,symbol,label,shortcut] of items) {
+      const button=document.createElement("button");
+      button.className="tool";
+      button.type="button";
+      button.dataset.tool=key;
+      const icon=document.createElement("span");
+      icon.className="ico";
+      icon.setAttribute("aria-hidden","true");
+      icon.textContent=symbol;
+      button.append(icon,document.createTextNode(label));
+      if (shortcut) {
+        const keyboard=document.createElement("kbd");
+        keyboard.textContent=shortcut;
+        keyboard.setAttribute("aria-hidden","true");
+        button.setAttribute("aria-keyshortcuts",shortcut);
+        button.append(keyboard);
+      }
+      button.addEventListener("click",()=>switchTool(key));
+      group.append(button);
+    }
+    $("tools").append(group);
+  }
+}
+function startDrag(event,p,kind,data={}) {
+  drag={pointer:event.pointerId,start:p,last:p,moved:false,kind,...data};
+  canvas.setPointerCapture(event.pointerId);
+  canvas.style.cursor="grabbing";
+}
+function selectionTarget(p) {
+  const o=hit(toWorld(p),()=>true);
+  if (o && isPoint(geometry.get(o.id)) && distance(p,toScreen(geometry.get(o.id).p))<=6) return {o,label:false};
+  const label=labelAt(p);
+  return label ? {o:label,label:true} : {o,label:false};
+}
+function pointAtScreen(p) {
+  const world=toWorld(p);
+  const o=hit(world,obj=>pointTypes.has(obj.type),8);
+  if (o && isPoint(geometry.get(o.id))) return o;
+  return labelAt(p);
+}
+function revealPointName(o) {
+  if (!o || !pointTypes.has(o.type)) return false;
+  if (o.name) {
+    selection=new Set([o.id]);
+    message="";
+    refresh();
+    setStatus("Tên điểm: "+o.name);
+    return true;
+  }
+  const before=snapshot();
+  o.name=pointName();
+  record(before);
+  selection=new Set([o.id]);
+  message="";
+  refresh();
+  setStatus("Đã hiện tên điểm "+o.name+".");
+  return true;
+}
+function renamePoint(o) {
+  if (!o || !pointTypes.has(o.type)) return false;
+  const current=o.name || "";
+  const next=prompt("Đổi tên điểm:", current);
+  if (next===null) return true;
+  const name=next.trim().slice(0,48);
+  if (name===current) return true;
+  const before=snapshot();
+  o.name=name;
+  record(before);
+  selection=new Set([o.id]);
+  message="";
+  refresh();
+  return true;
+}
+canvas.addEventListener("contextmenu",event=>{
+  event.preventDefault();
+  if (drag || circlePointer || aiDialog.open || settingsDialog.open) return;
+  const o=pointAtScreen(local(event));
+  if (o) revealPointName(o);
+});
+canvas.addEventListener("dblclick",event=>{
+  if (event.button!==0 || drag || circlePointer || aiDialog.open || settingsDialog.open) return;
+  const o=pointAtScreen(local(event));
+  if (o) {
+    event.preventDefault();
+    renamePoint(o);
+  }
+});
+canvas.addEventListener("pointerdown",event=>{
+  if (drag || circlePointer || (event.button!==0 && event.button!==1)) return;
+  const p=local(event), world=toWorld(p);
+  if (event.button===1) {
+    event.preventDefault();
+    startDrag(event,p,"pan");
+    return;
+  }
+  if (active==="circle") {
+    const first=!circleCenter;
+    if (first) circleCenter=constructionAnchor(world);
+    circlePointer={id:event.pointerId,first,start:p};
+    circleEdge=constructionAnchor(world);
+    selection.clear();
+    hovered=null;
+    message="";
+    refresh();
+    canvas.setPointerCapture(event.pointerId);
+    return;
+  }
+  if (active==="segment") {
+    constructSegment(world);
+    return;
+  }
+  if (active==="box") {
+    startDrag(event,p,"box",{extend:additive(event)});
+    return;
+  }
+  if (active==="angleMark" && !picks.length) {
+    const vertex=hit(world,o=>pointTypes.has(o.type),7);
+    if (vertex) {
+      message="";
+      selection.clear();
+      hovered=null;
+      startDrag(event,p,"angle",{vertexId:vertex.id});
+      refresh();
+      return;
+    }
+    if (markAt(world)) return;
+  }
+  if (active!=="select") {
+    construct(world);
+    return;
+  }
+  const {o,label}=selectionTarget(p), extend=additive(event);
+  if (!o) {
+    const kind=event.shiftKey?"box":"pan";
+    hovered=null;
+    startDrag(event,p,kind,{extend:true,clearOnClick:!extend});
+    draw();
+    return;
+  }
+  selectObject(o.id,extend);
+  message="";
+  refresh();
+  if (!extend && label) startDrag(event,p,"label",{object:o,before:snapshot(),offset:o.labelOffset??defaultLabelOffset});
+  else if (!extend && ["point","on"].includes(o.type)) {
+    startDrag(event,p,"point",{object:o,before:snapshot(),offset:sub(geometry.get(o.id).p,world)});
+  }
+});
+canvas.addEventListener("pointermove",event=>{
+  const p=local(event);
+  if (drag) {
+    if (event.pointerId!==drag.pointer) return;
+    if (!drag.moved && distance(p,drag.start)<2) return;
+    drag.moved=true;
+    if (drag.kind==="pan") {
+      view.x+=p.x-drag.last.x;
+      view.y+=p.y-drag.last.y;
+    } else if (drag.kind==="point") {
+      const target=add(toWorld(p),drag.offset);
+      const o=drag.object;
+      if (o.type==="point") {
+        o.x=target.x; o.y=target.y;
+      } else {
+        o.t=projected(target,geometry.get(o.refs[0]));
+      }
+      calculate();
+      for (const row of [...$("measures").children,...$("objects").children]) {
+        const measure=get(Number(row.dataset.id));
+        const value=row.querySelector(".val");
+        if (measure && value) value.textContent=measureLabel(measure);
+      }
+    } else if (drag.kind==="label") {
+      // Chỉ cho kéo tên quanh điểm, không kéo xa khỏi điểm.
+      const offset=add(drag.offset,sub(p,drag.start));
+      const maxRadius=Math.max(28,labelFontSize*2.2);
+      const length=norm(offset);
+      drag.object.labelOffset=length>maxRadius ? mul(offset,maxRadius/length) : offset;
+    } else if (drag.kind==="angle") {
+      drag.preview=angleInDirection(drag.vertexId,toWorld(p));
+    }
+    drag.last=p;
+    draw();
+    return;
+  }
+  if (active==="circle") {
+    canvas.style.cursor="crosshair";
+    if (circleCenter && (!circlePointer || circlePointer.id===event.pointerId)) {
+      circleEdge=constructionAnchor(toWorld(p));
+      draw();
+    }
+    return;
+  }
+  if (active==="segment" && segmentStart) {
+    segmentEnd=constructionAnchor(toWorld(p));
+    draw();
+    return;
+  }
+  if (angleTools.has(active) && picks.length) {
+    const world=toWorld(p), snap=hit(world,o=>pointTypes.has(o.type));
+    const next=snap?.id??null;
+    angleCursor=picks.includes(next)?null:snap?geometry.get(snap.id).p:world;
+    hovered=next;
+    draw();
+    return;
+  }
+  const target=active==="select"?selectionTarget(p):null;
+  const marking=active==="angleMark" && !picks.length;
+  const o=target?target.o:active==="box"?null:hit(toWorld(p),marking
+    ? item=>pointTypes.has(item.type) || angleTools.has(item.type) || ["segment","segmentMark"].includes(item.type)
+    : accepts);
+  const next=o?.id??null;
+  canvas.style.cursor=active==="select"?(target.label?"move":o?(["point","on"].includes(o.type)?"grab":"pointer"):event.shiftKey?"crosshair":"grab"):"crosshair";
+  if (hovered!==next) {
+    hovered=next;
+    draw();
+  }
+});
+canvas.addEventListener("pointerleave",()=>{
+  if (angleCursor) {
+    angleCursor=null;
+    draw();
+  }
+  if (segmentEnd) {
+    segmentEnd=null;
+    draw();
+  }
+  if (circleEdge && !circlePointer) {
+    circleEdge=null;
+    draw();
+  }
+  if (!drag && hovered!==null) {
+    hovered=null;
+    draw();
+  }
+});
+function finishDrag(event) {
+  if (circlePointer?.id===event.pointerId) {
+    const {first,start}=circlePointer;
+    circlePointer=null;
+    if (event.type!=="pointerup") {
+      if (first) circleCenter=null;
+      circleEdge=null;
+      refresh();
+      return;
+    }
+    const p=local(event);
+    const inside=p.x>=0 && p.y>=0 && p.x<width && p.y<height;
+    if (!inside) {
+      circleEdge=null;
+      draw();
+      return;
+    }
+    circleEdge=constructionAnchor(toWorld(p));
+    if (!first || distance(start,p)>=3) finishCircle(circleEdge);
+    if (circleCenter) draw();
+    return;
+  }
+  if (!drag || event.pointerId!==drag.pointer) return;
+  const done=drag;
+  drag=null;
+  canvas.style.cursor=active==="select"?"grab":"crosshair";
+  if (done.kind==="point" || done.kind==="label") record(done.before);
+  if (event.type==="pointerup") {
+    const p=local(event);
+    if (done.kind==="box") {
+      if (!done.extend) selection.clear();
+      if (distance(done.start,p)>=3) selectBox(done.start,p);
+      message="";
+    }
+    if (done.kind==="pan" && done.clearOnClick && !done.moved) {
+      selection.clear();
+      message="";
+    }
+    if (done.kind==="angle") {
+      if (distance(done.start,p)<4) {
+        construct(toWorld(done.start));
+      } else {
+        const mark=angleInDirection(done.vertexId,toWorld(p));
+        if (mark) {
+          insert("angleMark",{refs:mark.refs,directions:mark.directions});
+          return;
+        }
+        message="Kéo từ đỉnh vào khoảng giữa hai cạnh đi qua đỉnh, hoặc bấm ba điểm.";
+      }
+    }
+  }
+  refresh();
+}
+for (const event of ["pointerup","pointercancel","lostpointercapture"]) canvas.addEventListener(event,finishDrag);
+document.addEventListener("wheel",event=>{
+  if (document.elementFromPoint(event.clientX,event.clientY)!==canvas) {
+    if (event.ctrlKey) event.preventDefault();
+    return;
+  }
+  if (!event.deltaY) return;
+  event.preventDefault();
+  zoom(event.deltaY<0?1.12:1/1.12,local(event));
+},{passive:false,capture:true});
+
+const referenceRules = {
+  point:[],on:[drawable],segment:[pointTypes,pointTypes],ray:[pointTypes,pointTypes],
+  line:[pointTypes,pointTypes],circle:[pointTypes,pointTypes],arc:[pointTypes,pointTypes,pointTypes],midpoint:[pointTypes,pointTypes],
+  intersection:[drawable,drawable],secondCircleIntersection:[lines,circleTypes,pointTypes],
+  otherIntersection:[drawable,drawable,pointTypes],
+  oppositeSideIntersection:[drawable,drawable,lines,pointTypes],footOnLine:[pointTypes,lines],
+  parallel:[lines,pointTypes],perpendicular:[lines,pointTypes],
+  tangent:[circleTypes,pointTypes],tangentPoint:[circleTypes,pointTypes],segmentMark:[segmentTypes],
+  secant:[circleTypes,pointTypes],secantPoint:[circleTypes,lines,pointTypes],
+  secantInAngle:[circleTypes,pointTypes,pointTypes,pointTypes],
+  tangentPointOffLine:[circleTypes,pointTypes,lines],
+  tangentPointMinorArc:[circleTypes,pointTypes,pointTypes,pointTypes],
+  distance:[pointTypes,pointTypes],angle:[pointTypes,pointTypes,pointTypes],
+  reflectPoint:[pointTypes,pointTypes],foot:[pointTypes,pointTypes,pointTypes],
+  circumcenter:[pointTypes,pointTypes,pointTypes],
+  angleMark:[pointTypes,pointTypes,pointTypes],bisector:[pointTypes,pointTypes,pointTypes],
+  perpendicularBisector:[pointTypes,pointTypes],
+  pointAlong:[pointTypes,pointTypes],pointAtDistance:[pointTypes,pointTypes],
+  rotatePoint:[pointTypes,pointTypes],reflectAcrossLine:[pointTypes,lines],radiusPoint:[pointTypes]
+};
+const geometryValueLimits={
+  pointAlong:[-1e5,1e5],pointAtDistance:[eps,1e7],rotatePoint:[-360,360],
+  radiusPoint:[eps,1e7],circleRadius:[eps,1e7]
+};
+function validGeometryValue(type,value) {
+  const [min,max]=geometryValueLimits[type];
+  return Number.isFinite(value) && value>=min && value<=max;
+}
+function validate(data) {
+  if (!data || data.format!=="bang-hinh" || data.version!==1 || typeof data.title!=="string" ||
+      data.title.length>100 || !Array.isArray(data.objects) || data.objects.length>5000) throw Error("Tệp bài dựng không đúng định dạng.");
+  const seen=new Map();
+  let lastId=0;
+  const objects=data.objects.map(o=>{
+    if (!o || !Object.hasOwn(referenceRules,o.type) || !Number.isSafeInteger(o.id) ||
+        o.id<=lastId || o.id>=Number.MAX_SAFE_INTEGER || typeof o.name!=="string" ||
+        o.name.length>48 || (o.hidden!==undefined && typeof o.hidden!=="boolean")) throw Error("Tệp chứa đối tượng không hợp lệ.");
+    const hasDirections=o.type==="angleMark" && o.directions!==undefined;
+    const rules=hasDirections?[pointTypes,lines,lines]:referenceRules[o.type], refs=o.refs??[];
+    if (!Array.isArray(refs) || rules.length!==refs.length || new Set(refs).size!==refs.length ||
+        !refs.every((id,index)=>rules[index].has(seen.get(id)))) throw Error("Tệp chứa liên kết hình dựng không hợp lệ.");
+    const clean={id:o.id,type:o.type,name:o.name};
+    if (refs.length) clean.refs=refs;
+    if (o.hidden) clean.hidden=true;
+    if ((angleTools.has(o.type) || o.type==="segmentMark") && o.markCount!==undefined) {
+      if (!Number.isInteger(o.markCount) || o.markCount<1 || o.markCount>maxMarkCount) throw Error("Số nét ký hiệu không hợp lệ.");
+      clean.markCount=o.markCount;
+    }
+    if (angleTools.has(o.type)) {
+      if (o.angleSize!==undefined) {
+        if (!Number.isInteger(o.angleSize) || o.angleSize<minAngleSize || o.angleSize>maxAngleSize) throw Error("Độ lớn ký hiệu góc không hợp lệ.");
+        clean.angleSize=o.angleSize;
+      }
+      if (o.showAngleValue!==undefined) {
+        if (typeof o.showAngleValue!=="boolean") throw Error("Tùy chọn hiện số đo góc không hợp lệ.");
+        clean.showAngleValue=o.showAngleValue;
+      }
+    }
+    if (pointTypes.has(o.type) && o.labelOffset!==undefined) {
+      const {x,y}=o.labelOffset??{};
+      if (![x,y].every(Number.isFinite)) throw Error("Vị trí tên điểm không hợp lệ.");
+      clean.labelOffset={x,y};
+    }
+    if (hasDirections) {
+      if (!Array.isArray(o.directions) || o.directions.length!==2 || !o.directions.every(dir=>dir===1 || dir===-1)) throw Error("Hướng ký hiệu góc không hợp lệ.");
+      clean.directions=o.directions;
+    }
+    if (o.type==="point") {
+      if (![o.x,o.y].every(Number.isFinite) || Math.max(Math.abs(o.x),Math.abs(o.y))>1e9) throw Error("Tọa độ điểm không hợp lệ.");
+      clean.x=o.x;
+      clean.y=o.y;
+    }
+    if (Object.hasOwn(geometryValueLimits,o.type)) {
+      if (!validGeometryValue(o.type,o.value)) throw Error("Giá trị phép dựng không hợp lệ.");
+      clean.value=o.value;
+    }
+    if (o.type==="on") {
+      if (!Number.isFinite(o.t) || Math.abs(o.t)>1e9) throw Error("Vị trí điểm trên đường không hợp lệ.");
+      clean.t=o.t;
+    }
+    if (o.type==="secant" || o.type==="secantInAngle") {
+      if (!Number.isFinite(o.t) || Math.abs(o.t)>=1) throw Error("Hướng cát tuyến không hợp lệ.");
+      clean.t=o.t;
+    }
+    if (o.type==="segmentMark") {
+      if (!Number.isFinite(o.t) || o.t<0 || o.t>1) throw Error("Vị trí ký hiệu đoạn thẳng không hợp lệ.");
+      clean.t=o.t;
+    }
+    if (["intersection","tangent","tangentPoint","tangentPointMinorArc","secantPoint"].includes(o.type)) {
+      if (![0,1].includes(o.branch) && !(o.type==="intersection" && o.branch==="auto")) {
+        throw Error("Giao điểm không hợp lệ.");
+      }
+      clean.branch=o.branch;
+    }
+    if (o.type==="tangent" && o.atContact===true) clean.atContact=true;
+    if (drawable.has(o.type)) {
+      if (Object.hasOwn(strokeColors,o.color)) clean.color=o.color;
+      if (Number.isFinite(o.lineWidth) && o.lineWidth>=1 && o.lineWidth<=5) clean.lineWidth=o.lineWidth;
+    }
+    if (o.style==="median" && o.type==="segment") clean.style=o.style;
+    if (["ray","line"].includes(o.type) && o.short===true) clean.short=true;
+    if (o.type==="circle" && o.semicircle===true) {
+      clean.semicircle=true;
+      if (Array.isArray(o.diameter) && o.diameter.length===2 &&
+          o.diameter.every(id=>Number.isSafeInteger(id) && seen.has(id) && pointTypes.has(seen.get(id)))) {
+        clean.diameter=[...o.diameter];
+      }
+      if (o.semicircleSide===1 || o.semicircleSide===-1) clean.semicircleSide=o.semicircleSide;
+    }
+    seen.set(o.id,o.type);
+    lastId=o.id;
+    return clean;
+  });
+  return {title:data.title||"Bài dựng",objects};
+}
+function safeToReplace() {
+  return true;
+}
+function download(url,name) {
+  const a=document.createElement("a");
+  a.href=url;
+  a.download=name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+function fileStem() {
+  return scene.title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/đ/gi,"d").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"bai-dung";
+}
+function hasCopyableSelection() {
+  for (const id of selection) {
+    if (!get(id)?.hidden && geometry.get(id)) return true;
+  }
+  return false;
+}
+function artworkExtent(o,g) {
+  if (g.kind==="straight") return lineEnds(displayStrokes.get(o.id)??g,true)??[];
+  if (g.kind==="circle") {
+    const center=toScreen(g.c), radius=g.r*view.scale, offset=point(radius,radius);
+    return [sub(center,offset),add(center,offset)];
+  }
+  if (isPoint(g)) {
+    const p=toScreen(g.p), radius=point(6,6);
+    const corners=[sub(p,radius),add(p,radius)];
+    if (o.name) {
+      context.font=labelFont();
+      const anchor=labelPosition(o,g), metrics=context.measureText(o.name);
+      corners.push(add(anchor,point(-3,-(labelFontSize+3))),add(anchor,point(metrics.width+4,6)));
+    }
+    return corners;
+  }
+  return [...objectMarkPaths(o,g).flat(),...(measureBounds(o)??[])];
+}
+function selectionArt() {
+  const objects=scene.objects.filter(o=>selection.has(o.id) && !o.hidden && geometry.get(o.id));
+  let left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity;
+  for (const o of objects) {
+    for (const p of artworkExtent(o,geometry.get(o.id))) {
+      if (!coordinate(p)) continue;
+      left=Math.min(left,p.x);
+      top=Math.min(top,p.y);
+      right=Math.max(right,p.x);
+      bottom=Math.max(bottom,p.y);
+    }
+  }
+  if (!Number.isFinite(left)) return null;
+  const margin=8;
+  const w=right-left+2*margin, h=bottom-top+2*margin;
+  const density=Math.min(Math.max(1,ratio),4096/Math.max(w,h));
+  return {objects,left:left-margin,top:top-margin,w,h,density};
+}
+function selectionPng({objects,left,top,w,h,density}) {
+  const image=document.createElement("canvas");
+  image.width=Math.ceil(w*density);
+  image.height=Math.ceil(h*density);
+  const boardContext=context;
+  context=image.getContext("2d");
+  try {
+    context.setTransform(density,0,0,density,-left*density,-top*density);
+    paintObjects(objects,true,true);
+  } finally {
+    context=boardContext;
+  }
+  return new Promise((resolve,reject)=>{
+    image.toBlob(blob=>{
+      if (blob) resolve(blob);
+      else reject(new Error("Không tạo được ảnh PNG."));
+    },"image/png");
+  });
+}
+async function copySelectedObjects() {
+  const artwork=selectionArt();
+  if (!artwork) {
+    setStatus("Hãy chọn hình đang hiển thị để sao chép.");
+    return;
+  }
+  const filename=fileStem()+"-hinh-da-chon.png";
+  try {
+    const png=selectionPng(artwork);
+    if (navigator.clipboard?.write && typeof ClipboardItem==="function") {
+      try {
+        await navigator.clipboard.write([new ClipboardItem({"image/png":png})]);
+        setStatus("Đã sao chép hình đã chọn. Nhấn Ctrl+V trong Word để dán.");
+        return;
+      } catch {
+        // Save the same image if clipboard access is unavailable.
+      }
+    }
+    const url=URL.createObjectURL(await png);
+    download(url,filename);
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    setStatus("Không sao chép được vào clipboard. Ảnh PNG của hình đã chọn đã được tải xuống.");
+  } catch {
+    setStatus("Chưa tạo được ảnh. Hãy thử chọn lại hình.");
+  }
+}
+$("copy-selection").addEventListener("click",()=>{
+  if (hasCopyableSelection()) void copySelectedObjects();
+});
+const defaultGeminiModel = "gemini-3.6-flash";
+// Các model miễn phí dự phòng khi model đang chọn báo bận / quá tải.
+const geminiFallbackModels = [
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-2.5-flash-lite",
+  "gemini-2.0-flash-lite",
+  "gemini-2.5-flash",
+  "gemini-2.0-flash",
+  "gemini-flash-latest"
+];
+const aiKeyStorageName = "bang-hinh.gemini.api-key";
+const geminiModelsUrl = "https://generativelanguage.googleapis.com/v1beta/models";
+const aiDialog = $("ai-dialog");
+const aiForm = $("ai-form");
+const aiPrompt = $("ai-prompt");
+const aiKey = $("ai-key");
+const aiModel = $("ai-model");
+const aiDraw = $("ai-draw");
+const aiStatus = $("ai-status");
+const aiFileInput = $("ai-image-file");
+const aiImagePreview = $("ai-image");
+const aiImagePicker = $("ai-image-pick");
+const aiImageRemove = $("ai-image-remove");
+const aiImageTypes = new Set(["image/png","image/jpeg","image/webp"]);
+let aiAttachment, aiRequest;
+
+function rememberAiKey() {
+  const key=aiKey.value.trim();
+  try {
+    if (key) localStorage.setItem(aiKeyStorageName,key);
+    else localStorage.removeItem(aiKeyStorageName);
+    $("ai-key-note").textContent="API key được lưu trong trình duyệt này. Xóa nội dung ô để quên key.";
+  } catch {
+    $("ai-key-note").textContent="Trình duyệt đang chặn lưu API key. Key chỉ dùng trong tab đang mở.";
+  }
+}
+
+try {
+  aiKey.value=localStorage.getItem(aiKeyStorageName) || "";
+} catch {
+  $("ai-key-note").textContent="Trình duyệt đang chặn lưu API key. Key chỉ dùng trong tab đang mở.";
+}
+aiKey.addEventListener("input",rememberAiKey);
+
+const geometryFacts = {
+  point:"P",
+  triangle:"A,B,C",
+  acute_triangle:"A,B,C",
+  obtuse_triangle:"A,B,C (tù tại A)",
+  right_triangle:"A,B,C (vuông tại A; legLengths tùy chọn [AB,AC] nếu cả hai số đã cho cùng đơn vị)",
+  isosceles_triangle:"A,B,C (cân tại A)",
+  equilateral_triangle:"A,B,C",
+  shorter:"A,B,C,D (AB < CD)",
+  segment:"A,B",
+  line:"A,B",
+  ray:"A,B (gốc A)",
+  midpoint:"M,A,B",
+  perpendicular_bisector:"A,B (đường trung trực của đoạn AB)",
+  perpendicular_bisector_line_intersection:"P,A,B,C,D (trung trực của AB cắt đường thẳng CD tại P)",
+  perpendicular_bisectors_intersection:"P,A,B,C,D (hai đường trung trực của AB và CD cắt nhau tại P)",
+  foot:"H,A,B,C (H là chân từ A xuống đường thẳng BC)",
+  altitude:"D,A,B,C (đường cao AD của tam giác ABC)",
+  orthocenter:"H,A,B,C",
+  circumcenter:"O,A,B,C",
+  circumcircle:"O,A,B,C (đường tròn ngoại tiếp ABC, tâm O)",
+  circle:"O,A (tâm O, đi qua A)",
+  opening_diameter:"O,A,B (đề mở đầu bằng đường tròn tâm O có đường kính AB; đặt A bên trái B)",
+  opening_semicircle:"O,A,B (đề cho nửa đường tròn tâm O đường kính AB; chỉ vẽ nửa cung, đặt A bên trái B; các điểm trên nửa đường tròn nằm cùng một phía của AB)",
+  circle_diameter:"O,A,B (đường tròn tâm O, có đường kính AB được dựng thêm sau đó)",
+  tangent_at:"P,O,A (tiếp tuyến tại P của đường tròn tâm O qua A)",
+  tangents_from:"P,O,A (các tiếp tuyến chưa đặt tên kẻ từ P đến đường tròn tâm O qua A)",
+  tangent_contact:"M,C,O,A (từ C kẻ tiếp tuyến CM, M là tiếp điểm của đường tròn tâm O qua A)",
+  tangent_contact_off_line:"M,C,O,A,B,D (từ C kẻ tiếp tuyến CM, M là tiếp điểm của đường tròn tâm O qua A và M không thuộc đường thẳng BD)",
+  tangent_intersection:"X,P,Q,O,A (hai tiếp tuyến tại P, Q của đường tròn tâm O qua A cắt nhau tại X)",
+  point_on_circle:"P,O,A (P thuộc đường tròn tâm O qua A)",
+  point_outside_circle:"P,O,A (P nằm ngoài đường tròn tâm O qua A)",
+  diameter:"T,A,O (AT là đường kính, T là đầu mới)",
+  reflection:"T,A,O (T đối xứng với A qua O)",
+  intersection:"P,A,B,C,D (giao của hai đường thẳng AB và CD)",
+  circle_intersections:"P,Q,O,A,U,B (hai đường tròn tâm O qua A và tâm U qua B cắt nhau ở P,Q)",
+  second_circle_intersection:"M,A,B,O,U,K (đường thẳng AB cắt đường tròn tâm O qua U tại M và K, K là giao điểm đã biết)",
+  line_ray_intersection:"P,A,B,C,D (đường thẳng AB cắt tia CD tại P)",
+  ray_perpendicular_intersection:"P,A,I,C,U,V (tia AI cắt đường qua C vuông góc UV tại P)",
+  angle_bisector:"A,V,B (dựng tia phân giác trong của góc AVB)",
+  bisector_segment_intersection:"P,A,V,B,C,D (tia phân giác trong của góc AVB cắt đoạn CD tại P)",
+  parallel_line:"P,A,B (đường qua P song song AB)",
+  perpendicular_line:"P,A,B (đường qua P vuông góc AB)",
+  perpendicular_line_intersection:"P,A,M,N,B,C (đường qua A vuông góc MN cắt đường thẳng BC tại P)"
+};
+const triangleFacts = new Set(["triangle","acute_triangle","obtuse_triangle","right_triangle","isosceles_triangle","equilateral_triangle"]);
+const definingFacts = new Set([
+  "foot","altitude","midpoint","orthocenter","circumcenter","circumcircle","opening_diameter","opening_semicircle","circle_diameter","diameter",
+  "reflection","intersection","line_ray_intersection","ray_perpendicular_intersection","tangent_intersection","bisector_segment_intersection",
+  "point_on_circle","point_outside_circle","second_circle_intersection","tangent_contact","tangent_contact_off_line",
+  "perpendicular_bisector_line_intersection","perpendicular_bisectors_intersection","perpendicular_line_intersection"
+]);
+const constructionOperations = {
+  line:"A,B — đường thẳng qua A và B",
+  segment:"A,B — đoạn nối A và B",
+  ray:"A,B — tia gốc A qua B",
+  perpendicular:"d,A — đường qua A vuông góc với d",
+  parallel:"d,A — đường qua A song song với d",
+  perpendicularBisector:"A,B — đường trung trực của AB",
+  bisector:"A,V,B — tia phân giác trong, V là đỉnh",
+  circle:"O,A — đường tròn tâm O qua A",
+  circleThrough3:"A,B,C — đường tròn đi qua ba điểm không thẳng hàng",
+  tangent:"w,M — tiếp tuyến tại M của đường tròn w; M đã thuộc w",
+  secant:"w,A — cát tuyến qua điểm A ngoài đường tròn w khi đề chưa ấn định hướng",
+  secantInAngle:"w,A,U,V — cát tuyến qua A ngoài đường tròn w, tia hướng tới hai giao điểm nằm trong góc UAV",
+  secantPoint:"w,d,A — giao điểm của cát tuyến d với w, A là điểm ngoài w nằm trên d; branch 0 gần A, branch 1 xa A",
+  tangentPoint:"w,P — tiếp điểm từ P ngoài w; branch là 0 hoặc 1",
+  tangentPointOffLine:"w,P,d — tiếp điểm từ P ngoài w, loại tiếp điểm thuộc d",
+  tangentPointMinorArc:"w,P,B,C — tiếp điểm từ P nằm trên cung nhỏ BC (branch 0 hoặc bỏ trống), hoặc ngoài cung nhỏ BC (branch 1)",
+  intersection:"d,e — giao điểm của hai đường, tia, đoạn hoặc đường tròn; branch 0 hoặc 1 nếu có hai nghiệm",
+  otherIntersection:"d,e,K — giao điểm còn lại của d và e khi đã biết giao điểm K",
+  oppositeSideIntersection:"d,e,l,P — giao điểm của d và e khác phía với P đối với đường thẳng chứa l",
+  midpoint:"A,B — trung điểm của AB",
+  footOnLine:"P,d — chân vuông góc từ P xuống đường chứa d",
+  reflectPoint:"A,O — điểm đối xứng của A qua O",
+  circumcenter:"A,B,C — tâm ngoại tiếp của tam giác ABC",
+  circleRadius:"O — đường tròn tâm O với bán kính value tính theo cm",
+  circleAtCenter:"O — đường tròn tâm O khi đề chưa cho bán kính hoặc điểm trên đường tròn",
+  externalPoint:"w — chọn một điểm tự do ở ngoài đường tròn w",
+  incenter:"A,B,C — giao các phân giác trong của tam giác ABC",
+  orthocenter:"A,B,C — giao các đường cao của tam giác ABC",
+  centroid:"A,B,C — giao các trung tuyến của tam giác ABC",
+  pointAlong:"A,B — điểm A + value × (B − A), value là tỉ số có dấu",
+  pointAtDistance:"A,B — điểm trên tia AB cách A một độ dài value tính theo cm",
+  rotatePoint:"O,A — quay A quanh O một góc value tính bằng độ, dương là ngược chiều kim đồng hồ",
+  reflectAcrossLine:"P,d — ảnh của P qua đường thẳng chứa d",
+  on:"d — điểm tùy ý nằm trên d, d có thể là đường tròn, đường thẳng, tia hoặc đoạn",
+  angleMark:"A,V,B — ký hiệu góc tại đỉnh V"
+};
+const threeVertices=[pointTypes,pointTypes,pointTypes];
+const constructionInputRules={...referenceRules,circleThrough3:threeVertices,circleRadius:[pointTypes],
+  circleAtCenter:[pointTypes],externalPoint:[circleTypes],
+  incenter:threeVertices,orthocenter:threeVertices,centroid:threeVertices};
+const layoutRules={
+  on:[pointTypes,drawable],off:[pointTypes,drawable],inside:[pointTypes,circleTypes],
+  outside:[pointTypes,circleTypes],sameSide:[pointTypes,pointTypes,lines],oppositeSide:[pointTypes,pointTypes,lines],
+  distinct:[pointTypes,pointTypes],onMinorArc:[pointTypes,circleTypes,pointTypes,pointTypes]
+};
+const foundationKinds=new Set([...triangleFacts,
+  "point","point_outside_circle","opening_diameter","opening_semicircle","circle_diameter","circumcircle","shorter"]);
+const aiHypothesesSchema = {
+  type:"object",
+  required:["status","title","message","facts","steps"],
+  properties:{
+    status:{type:"string",enum:["ok","unsupported"]},
+    title:{type:"string"}, message:{type:"string"},
+    facts:{type:"array",items:{
+      type:"object",required:["kind","names"],
+      properties:{
+        kind:{type:"string",enum:[...foundationKinds]},
+        names:{type:"array",items:{type:"string"}},
+        legLengths:{type:"array",items:{type:"number"}}
+      }
+    }},
+    steps:{type:"array",items:{
+      type:"object",required:["op","name","inputs"],
+      properties:{
+        op:{type:"string",enum:Object.keys(constructionOperations)},
+        name:{type:"string"}, inputs:{type:"array",items:{type:"string"}},
+        show:{type:"boolean"}, branch:{type:"integer",enum:[0,1]}, value:{type:"number"}
+      }
+    }},
+    checks:{type:"array",items:{
+      type:"object",required:["kind","inputs"],
+      properties:{kind:{type:"string",enum:Object.keys(layoutRules)},inputs:{type:"array",items:{type:"string"}}}
+    }}
+  }
+};
+const aiInstructions = `Đọc đề hình học phẳng từ ảnh, văn bản hoặc cả hai. Trả JSON đúng schema với facts là dữ kiện khởi đầu, steps là các phép dựng, checks là các điều kiện vị trí đề cho. CT Sketch tự dựng hình động. Giữ tên điểm của đề, đặt tên riêng cho từng đối tượng phụ. Tách giả thiết, phép dựng bổ sung ở từng câu, kết luận cần chứng minh và đại lượng cần tính. Kết luận chỉ có thể dùng để nhấn nét. Chỉ tạo điểm tự do khi đề cho phép chọn tự do. Không trả mã.
+Dữ kiện khởi đầu (kind và thứ tự names):
+${[...foundationKinds].map(kind=>"- "+kind+": "+geometryFacts[kind]).join("\n")}
+- Dùng opening_diameter chỉ khi đường kính được cho ở phần mở đầu, theo đúng thứ tự chữ cái. Nếu đề viết “nửa đường tròn” (không phải cả đường tròn) thì dùng opening_semicircle [O,A,B] thay cho opening_diameter. Circle_diameter dùng nếu dựng thêm sau. Điểm trên đường đã cho phải dựng bằng on, không khai báo point. right_triangle: đỉnh vuông đứng đầu; legLengths chỉ thêm nếu đề cho hai độ dài cạnh góc vuông theo thứ tự và cùng đơn vị.
+Các phép dựng (op và thứ tự inputs):
+${Object.entries(constructionOperations).map(([op,description])=>"- "+op+": "+description).join("\n")}
+- “Tam giác ABC nội tiếp đường tròn (O)” là dữ kiện cả A, B, C thuộc cùng (O). Khai báo loại tam giác và circumcircle [O,A,B,C] trong facts. Bảng tự dựng O là tâm ngoại tiếp. Để tham chiếu (O), thêm step circle w [O,A], rồi tangent dB [w,B] hoặc tangent dC [w,C]. Không khai báo O như một điểm tự do hoặc dựng thêm O bằng step khác.
+- “Đường tròn đi qua ba điểm A, B, C” hoặc “đường tròn ngoại tiếp ABC” không nêu tên tâm: dùng circleThrough3 [A,B,C]. Tâm là giao của các đường trung trực; không dùng lại một đường tròn khác chỉ vì có chung hai điểm. Nếu nêu tâm O trong dữ kiện, dùng circumcircle [O,A,B,C].
+- “Trên đoạn MB lấy C sao cho MC=MA”: dựng segment s [M,B], circle u [M,A] với show:false, rồi intersection C [s,u]. “Một điểm ở phía đối diện với M đối với AB”: dùng oppositeSideIntersection theo đúng hai đối tượng cắt nhau, đường mốc AB và điểm M. Dùng segment nếu đề nói cắt đoạn, hoặc ký hiệu cạnh/đoạn như MD mà không nói đường thẳng. Khi một đoạn chỉ có một điểm chung với đường tròn, dùng intersection và bỏ branch; chỉ dùng otherIntersection nếu đề cho rõ một giao điểm đã biết.
+- Lập thứ tự dựng từ dữ kiện độc lập đến đối tượng phụ thuộc, kể cả các mục trong facts. Ví dụ điểm A ngoài đường tròn xác định bằng externalPoint [w] khi đã có w; chỉ dùng point_outside_circle [A,O,R] nếu R đã được xác định độc lập với A. Nếu đã khai báo A bằng một cách, bổ sung quan hệ vị trí qua checks thay vì định nghĩa lại A.
+- Mỗi step cần name duy nhất. Tên đường tự đặt như d1, tên đường tròn như w1. inputs chứa đúng tên điểm hoặc đối tượng được tham chiếu theo mô tả. Dùng show:false cho đường trợ dựng cần ẩn. Các đường và tia nêu trong đề để hiện; chúng được vẽ với độ dài tự căn theo các điểm. Đừng lặp một điểm để tạo đường đi qua điểm đó. Đường vuông góc phải tham chiếu đường làm mốc.
+- Ví dụ “qua A kẻ d vuông góc MN, d cắt tia BC ở D” khai báo line m [M,N], perpendicular d [m,A], ray r [B,C], intersection D [d,r]. Nếu “I là chân từ A xuống BM”, khai báo line k [B,M], footOnLine I [A,k]. Bảng nối BM và AI. Nếu I là chân từ A xuống tiếp tuyến tại B, khai báo tangent k [w,B], footOnLine I [A,k]; bảng nối BI và AI ngay cả khi k là đường trợ dựng.
+- “Dây BC của (O)” cho biết cả B và C thuộc (O). Nếu đường tròn được cho trước và dây chưa cho vị trí, đặt B, C bằng hai bước on riêng trên w. Nếu BC cố định và (O) di động qua B, C, bắt đầu từ hai điểm B, C, dựng trung trực d của BC (có thể ẩn), đặt O bằng on [d] rồi dựng circle w [O,B]. Vẽ dây BC. “A trên tia đối của tia BC” có gốc B và thứ tự A–B–C; dùng pointAlong A [B,C] với value âm (chẳng hạn -0.55 khi chưa cho khoảng cách), hoặc dựng tia từ B qua ảnh của C đối xứng tâm B rồi đặt A trên tia. Không dùng externalPoint tùy ý. Nếu N là tiếp điểm thuộc cung nhỏ BC, dùng tangentPointMinorArc N [w,A,B,C] branch 0. Tiếp điểm còn lại M dùng cùng phép dựng branch 1 khi một tiếp điểm thuộc cung nhỏ và tiếp điểm còn lại ở ngoài cung.
+- “Cho đường tròn tâm O, A nằm ngoài, từ A kẻ hai tiếp tuyến AB, AC”: dùng point O trong facts, circleAtCenter w [O], externalPoint A [w], tangentPoint B [w,A] branch=0 và tangentPoint C [w,A] branch=1. Nếu bán kính đã biết thì dùng circleRadius; nếu đã cho điểm thuộc đường tròn từ trước thì dùng circle. Không lấy tiếp điểm B hoặc C chưa dựng làm đầu mút bán kính để xác định w.
+- Cát tuyến cắt đường tròn ở hai điểm phân biệt. “Từ A ngoài (O) kẻ cát tuyến AMN” quy định thứ tự A, M, N trên cùng tia: M nằm giữa A và N. Nếu hướng chưa cho, khai báo secant d [w,A]. Nếu tia AN nằm giữa AO và AC, dùng secantInAngle d [w,A,O,C] thay cho secant. Dựng secantPoint M [w,d,A] branch=0 và secantPoint N [w,d,A] branch=1. Dùng cùng d cho M và N. Nếu đề đã cho phương, một điểm thuộc cát tuyến hoặc chính đường thẳng d, dùng đường đã xác định thay cho secant d. Với nhiều cát tuyến từ A, tạo một đường riêng cho từng cặp giao điểm. Không tạo M, N tự do.
+- Ví dụ “đường tròn (O) đường kính BC, A ngoài (O), AB cắt lại (O) tại M khác B” ghi opening_diameter [O,B,C], point_outside_circle [A,O,B], circle w [O,B], line d [A,B], otherIntersection M [d,w,B]. Ghép tiếp các phép dựng để có N, BN, CM và H. Không chọn ngẫu nhiên giao điểm đã biết nếu đề yêu cầu giao điểm thứ hai.
+- Nếu đề nêu “từ P kẻ tiếp tuyến PM, M là tiếp điểm”, định nghĩa M bằng tangentPoint hoặc tangentPointOffLine nếu cần loại một đường; tiếp đó thêm segment [P,M] hoặc tangent [w,M]. Để vẽ tiếp tuyến tại điểm đã biết, dùng tangent. Điều kiện “M là trung điểm” dùng midpoint chỉ khi đề đã cho, không dùng nếu phải chứng minh.
+- Quy tất cả độ dài có đơn vị về cm trước khi điền value và legLengths. Dùng pointAlong cho trung điểm theo tỉ lệ, đoạn kéo dài, chia đoạn. Ví dụ D trên đoạn BC, BD/DC=2/3 thì pointAlong D [B,C] với value=0.4. Dùng midpoint nếu đề trực tiếp cho trung điểm. Dùng pointAtDistance nếu biết độ dài trên tia. Góc và độ dài để tính dùng dữ kiện cho sẵn, không gán đáp số thành giả thiết.
+- Hai cặp cạnh đối song song: dựng đỉnh còn lại của hình bình hành bằng giao hai đường song song. Hình chữ nhật/thoi/vuông: giữ thêm điều kiện vuông góc hoặc cạnh bằng nhau tùy hình. Theo Thalès, nếu D trên AB và DE song song BC thì dựng đường qua D song song BC rồi cắt đường AC tại E. Khi dùng Pythagore hoặc đồng dạng, kiểm tra đúng cạnh huyền, cạnh tương ứng và thứ tự đỉnh. Đa giác đều: từ tâm và đỉnh đầu, dùng rotatePoint với góc 360° chia số cạnh và nối các đỉnh tuần tự.
+- Dùng orthocenter cho trực tâm, centroid cho trọng tâm, incenter cho tâm nội tiếp. Đường tròn nội tiếp dựng bằng circle [I,H] với H là chân chiếu từ tâm I xuống một cạnh, H có thể ẩn nếu không được đặt tên. Để dựng đường tròn bán kính biết số, dùng circleRadius. Để dựng đường phân giác ngoài, dựng một điểm trên tia đối bằng reflectPoint rồi lấy bisector của đúng hai tia.
+- checks là tùy chọn. Dùng on hoặc off [P,d] để kiểm tra thuộc hoặc ngoài đường đỡ, inside hoặc outside [P,w] với đường tròn, sameSide hoặc oppositeSide [P,Q,d] để kiểm tra phía, distinct [P,Q] cho hai điểm phân biệt, onMinorArc [P,w,B,C] khi cần kiểm tra P nằm trong cung nhỏ BC của w. Chỉ đưa điều kiện đã cho hoặc quan hệ cần để chọn vị trí hợp lệ theo giả thiết. checks lọc cấu hình ban đầu; nếu P phụ thuộc vào d, phải dựng P bằng phép tương ứng. Khi có hai nghiệm hợp lệ, dùng phép chọn phía/đoạn/tia hoặc branch 0/1 cho điểm tùy ý. Khi cát tuyến AB đi qua B đã thuộc đường tròn, dùng otherIntersection với B. Với đường tròn qua A,B,C cắt đoạn MD tại I và D là tâm, dùng intersection trên đoạn MD; D không thuộc đường tròn.
+- Nếu đề dùng góc để tính hoặc minh hoạ, có thể thêm hai đoạn và angleMark. Nếu dữ kiện cần thiết bị thiếu, ảnh mờ, hoặc phép dựng thiết yếu chưa có, trả status "unsupported" và message nói rõ phần đó, facts và steps rỗng. Nếu có loiTrichXuat, sửa lại phản hồi trước theo đề gốc.`;
+
+const distinctLineEndpoints={
+  segment:[[0,1]],line:[[0,1]],ray:[[0,1]],intersection:[[1,2],[3,4]],
+  line_ray_intersection:[[1,2],[3,4]],ray_perpendicular_intersection:[[1,2],[4,5]],
+  perpendicular_line_intersection:[[2,3],[4,5]],
+  foot:[[2,3]],altitude:[[2,3]],second_circle_intersection:[[1,2]]
+};
+
+const validGeometryName=name=>typeof name==="string" && /^\p{L}[\p{L}\p{N}_'′₀-₉]{0,11}$/u.test(name.trim());
+const normalizeGeometryName=name=>name.trim().normalize("NFC").replaceAll("′","'");
+
+function readHypotheses(data) {
+  if (data?.status==="unsupported") {
+    return {unsupported:typeof data.message==="string" && data.message.trim()
+      ? data.message.trim().slice(0,300) : "CT Sketch chưa hỗ trợ dạng đề này."};
+  }
+  const rawSteps=data?.steps??[], rawChecks=data?.checks??[];
+  if (data?.status!=="ok" || !Array.isArray(data.facts) || !Array.isArray(rawSteps) ||
+      data.facts.length<1 || data.facts.length>60 || rawSteps.length>100 || !Array.isArray(rawChecks) || rawChecks.length>40) {
+    throw Error("Danh sách giả thiết hoặc bước dựng sai định dạng.");
+  }
+  const facts=data.facts.map((fact,index)=>{
+    const {kind,names,legLengths}=fact??{};
+    const signature=Object.hasOwn(geometryFacts,kind) && geometryFacts[kind];
+    if (!signature || !Array.isArray(names) || names.length!==signature.split(" ")[0].split(",").length ||
+        !names.every(validGeometryName)) {
+      throw Error("Giả thiết "+(index+1)+" thiếu loại hoặc tên điểm hợp lệ.");
+    }
+    const labels=names.map(normalizeGeometryName);
+    for (const [a,b] of distinctLineEndpoints[kind]??[]) {
+      if (labels[a]===labels[b]) {
+        throw Error("Giả thiết "+(index+1)+" dùng điểm "+labels[a]+" hai lần để xác định một đường. Nếu đường qua điểm này và vuông góc với một đường khác, hãy dùng dữ kiện vuông góc.");
+      }
+    }
+    if (legLengths!==undefined && (kind!=="right_triangle" || !Array.isArray(legLengths) ||
+        legLengths.length!==2 || !legLengths.every(n=>Number.isFinite(n) && n>0 && n<=1e7))) {
+      throw Error("Giả thiết "+(index+1)+" cần hai độ dài cạnh góc vuông hợp lệ.");
+    }
+    return {kind,names:labels,...(legLengths ? {legLengths} : {})};
+  });
+  const steps=rawSteps.map((step,index)=>{
+    const {op,name,inputs,show,branch,value}=step??{};
+    if (!Object.hasOwn(constructionOperations,op) || !validGeometryName(name) ||
+        !Array.isArray(inputs) || inputs.length!==constructionInputRules[op].length || !inputs.every(validGeometryName) ||
+        (Object.hasOwn(geometryValueLimits,op) ? !validGeometryValue(op,value) : value!==undefined) ||
+        (show!==undefined && typeof show!=="boolean") ||
+        (op==="secantPoint" ? ![0,1].includes(branch) :
+          branch!==undefined && (!["intersection","tangentPoint","tangentPointMinorArc"].includes(op) || ![0,1].includes(branch)))) {
+      throw Error("Bước dựng "+(index+1)+" thiếu tên, phép dựng hoặc đối tượng đầu vào hợp lệ.");
+    }
+    return {op,name:normalizeGeometryName(name),inputs:inputs.map(normalizeGeometryName),show,branch,value};
+  });
+  const checks=rawChecks.map((check,index)=>{
+    const {kind,inputs}=check??{};
+    if (!Object.hasOwn(layoutRules,kind) || !Array.isArray(inputs) ||
+        inputs.length!==layoutRules[kind].length || !inputs.every(validGeometryName)) {
+      throw Error("Điều kiện vị trí "+(index+1)+" chưa hợp lệ.");
+    }
+    return {kind,inputs:inputs.map(normalizeGeometryName)};
+  });
+  return {title:typeof data.title==="string" ? data.title.trim().slice(0,100) : "Hình từ đề bài",facts,steps,checks};
+}
+
+function circlesUsedByPoint(step,byName) {
+  if (!step) return [];
+  const {op,inputs}=step;
+  const rings=new Set(["circle","circleRadius","circleAtCenter","circleThrough3"]);
+  if (["on","tangentPoint","tangentPointOffLine","tangentPointMinorArc","secantPoint"].includes(op)) {
+    return rings.has(byName.get(inputs[0])?.op) ? [inputs[0]] : [];
+  }
+  if (["intersection","otherIntersection","oppositeSideIntersection"].includes(op)) {
+    return inputs.slice(0,2).filter(input=>rings.has(byName.get(input)?.op));
+  }
+  return [];
+}
+
+function normalizeCircleInputs(facts,steps) {
+  const byName=new Map(steps.map(step=>[step.name,step]));
+  const givenRadii=new Map();
+  for (const {kind,names} of facts) {
+    if (!["circle","opening_diameter","opening_semicircle","circle_diameter","circumcircle"].includes(kind)) continue;
+    const [center,...points]=names;
+    const options=givenRadii.get(center)??[];
+    options.push(points);
+    givenRadii.set(center,options);
+  }
+  const replacements=new Map();
+  for (const ring of steps) {
+    if (ring.op!=="circle") continue;
+    const [center,radius]=ring.inputs;
+    if (!circlesUsedByPoint(byName.get(radius),byName).includes(ring.name)) continue;
+    // A point obtained from this circle cannot also initialize its radius.
+    const known=givenRadii.get(center)??[];
+    const independent=known.find(points=>points.includes(radius))?.find(name=>name!==radius && !byName.has(name));
+    if (known.length && !independent) continue;
+    replacements.set(ring.name,independent
+      ? {...ring,inputs:[center,independent]}
+      : {...ring,op:"circleAtCenter",inputs:[center]});
+  }
+  const normalized=steps.map(step=>replacements.get(step.name)??step);
+  const added=new Map();
+  const remaining=facts.filter(fact=>{
+    if (fact.kind!=="point_outside_circle") return true;
+    const [point,center,radius]=fact.names;
+    const defined=byName.get(point);
+    const memberships=new Set(circlesUsedByPoint(byName.get(radius),byName));
+    const matches=normalized.filter(ring=>
+      ["circle","circleRadius","circleAtCenter"].includes(ring.op) && ring.inputs[0]===center &&
+      (ring.inputs[1]===radius || memberships.has(ring.name) ||
+        (radius===point && !ring.inputs.includes(point))));
+    // Reuse a referenced circle when the radius witness is a constructed intersection/contact.
+    // A repeated exterior declaration can also be absorbed when both use that same circle.
+    if (defined) {
+      return defined.op!=="externalPoint" ||
+        !matches.some(ring=>ring.name===defined.inputs[0]);
+    }
+    if (matches.length!==1) return true;
+    const [ring]=matches;
+    if (ring.inputs.includes(point)) return true;
+    if (added.has(point)) return added.get(point).inputs[0]!==ring.name;
+    added.set(point,{op:"externalPoint",name:point,inputs:[ring.name]});
+    return false;
+  });
+  return {facts:remaining,steps:[...normalized,...added.values()]};
+}
+
+function checkConstructionDependencies(namedSteps,definitions,anchorDirections) {
+  const dependencies=new Map([...anchorDirections].map(([name,{origin}])=>[name,[origin]]));
+  for (const [name,definition] of definitions) dependencies.set(name,definition.names);
+  for (const [name,step] of namedSteps) dependencies.set(name,step.inputs);
+  const finished=new Set(), active=new Map(), trail=[];
+  function visit(name) {
+    if (finished.has(name) || !dependencies.has(name)) return;
+    if (active.has(name)) {
+      const cycle=[...trail.slice(active.get(name)),name];
+      throw Object.assign(Error("Gemini lập thứ tự dựng bị vòng: "+cycle.join(" → ")+
+        ". Mỗi đối tượng cần được dựng từ các dữ kiện đã có."),{badPlan:true,dependencyCycle:cycle});
+    }
+    active.set(name,trail.length);
+    trail.push(name);
+    for (const input of dependencies.get(name)) visit(input);
+    trail.pop();
+    active.delete(name);
+    finished.add(name);
+  }
+  for (const name of dependencies.keys()) visit(name);
+}
+
+function compileHypotheses({title,facts,steps=[],checks=[]}) {
+  ({facts,steps}=normalizeCircleInputs(facts,steps));
+  const definitions=new Map(), freeNames=new Set(), drawnTriangles=new Map(), namedSteps=new Map();
+  const anchorDirections=new Map();
+  const firstShape=facts.find(({kind})=>kind!=="point");
+  const openingDiameter=facts.find(({kind})=>kind==="opening_diameter" || kind==="opening_semicircle")
+    ??(firstShape?.kind==="circle_diameter" ? firstShape : null);
+  const mainRightTriangle=facts.find(({kind})=>kind==="right_triangle");
+  const define=(name,type,names,branch)=>{
+    if (["midpoint","circumcenter","orthocenter"].includes(type)) names=[...names].sort();
+    if (type==="foot") names=[names[0],...names.slice(1).sort()];
+    const previous=definitions.get(name);
+    if (previous && (previous.type!==type || previous.names.join("|")!==names.join("|") || previous.branch!==branch)) {
+      throw Object.assign(Error("Điểm "+name+" có hai cách xác định trong bản đọc đề."),{badPlan:true});
+    }
+    definitions.set(name,{type,names,branch});
+  };
+  for (const {kind,names,legLengths} of facts) {
+    const [a,b,c]=names;
+    if (triangleFacts.has(kind)) {
+      if (new Set(names).size!==3) throw Error("Tam giác "+names.join("")+" cần ba điểm phân biệt.");
+      const key=[...names].sort().join("|");
+      const other=drawnTriangles.get(key);
+      if (other && other!=="triangle" && kind!=="triangle" && other!==kind) {
+        throw Error("Tam giác "+names.join("")+" có hai điều kiện đặc biệt chưa dựng được đồng thời.");
+      }
+      drawnTriangles.set(key,kind==="triangle" ? other??kind : kind);
+      for (const name of names) freeNames.add(name);
+      if (kind==="right_triangle" || kind==="equilateral_triangle") define(c,kind,[a,b]);
+      if (kind==="right_triangle" && legLengths) {
+        const previous=anchorDirections.get(b);
+        if (previous && (previous.origin!==a || previous.length!==legLengths[0])) {
+          throw Object.assign(Error("Cạnh góc vuông "+a+b+" có hai dữ kiện độ dài hoặc cách dựng khác nhau."),{badPlan:true});
+        }
+        anchorDirections.set(b,{origin:a,length:legLengths[0]});
+      }
+      if (kind==="isosceles_triangle") define(a,kind,[b,c]);
+    }
+    if (kind==="point") freeNames.add(a);
+    if (kind==="circle_diameter" || kind==="opening_diameter" || kind==="opening_semicircle") {
+      freeNames.add(b);
+      freeNames.add(c);
+    }
+    if (kind==="circle_intersections") {
+      if (a===b) throw Error("Hai giao điểm của hai đường tròn cần tên khác nhau.");
+      define(a,kind,names.slice(2),0);
+      define(b,kind,names.slice(2),1);
+    }
+    if (definingFacts.has(kind)) {
+      const type=({altitude:"foot",circumcircle:"circumcenter",opening_diameter:"midpoint",opening_semicircle:"midpoint",circle_diameter:"midpoint",diameter:"reflection"})[kind]??kind;
+      define(a,type,names.slice(1));
+    }
+  }
+
+  for (const step of steps) {
+    const existing=definitions.get(step.name);
+    if (step.op==="circumcenter" && existing?.type==="circumcenter" &&
+        [...step.inputs].sort().join("|")===existing.names.join("|")) continue;
+    if (namedSteps.has(step.name) || definitions.has(step.name) || (freeNames.has(step.name) && !pointTypes.has(step.op) && step.op!=="externalPoint")) {
+      throw Object.assign(Error("Tên "+step.name+" được dùng cho hai phép dựng khác nhau."),{badPlan:true});
+    }
+    namedSteps.set(step.name,step);
+  }
+
+  const tangentPointsByCircle=new Map();
+  for (const {op,inputs} of namedSteps.values()) {
+    if (op!=="tangent") continue;
+    const [ring,contact]=inputs;
+    const points=tangentPointsByCircle.get(ring)??new Set();
+    points.add(contact);
+    tangentPointsByCircle.set(ring,points);
+  }
+  for (const [ring,contacts] of tangentPointsByCircle) {
+    const step=namedSteps.get(ring);
+    if (step?.op!=="circle") continue;
+    const [center,radiusPoint]=step.inputs;
+    const vertices=[...new Set([radiusPoint,...contacts])].sort();
+    if (vertices.length!==3 || vertices.includes(center) || !drawnTriangles.has(vertices.join("|")) ||
+        !freeNames.has(center) || definitions.has(center) || namedSteps.has(center) ||
+        vertices.some(name=>!freeNames.has(name) || definitions.has(name) || namedSteps.has(name))) continue;
+    define(center,"circumcenter",vertices);
+  }
+
+  checkConstructionDependencies(namedSteps,definitions,anchorDirections);
+  const secants=[...namedSteps.values()].filter(step=>["secant","secantInAngle"].includes(step.op));
+  const secantDirections=new Map(secants.map(({name},index)=>[name,
+    secants.length===1 ? .42 : -.75+1.5*index/(secants.length-1)]));
+  const slots=[[-72,-168],[-166,74],[210,96],[35,-110],[165,-60],[-240,-35],[95,165],[-320,122]];
+  const anchors=[...freeNames].filter(name=>!definitions.has(name)&&!namedSteps.has(name));
+  const rightLegs=new Map(facts.filter(({kind,legLengths})=>kind==="right_triangle" && legLengths)
+    .map(({names,legLengths})=>[names[2],{origin:names[0],first:names[1],lengths:legLengths}]));
+  const layoutChecks=facts.filter(({kind})=>["acute_triangle","obtuse_triangle","shorter"].includes(kind));
+  const obtuse=layoutChecks.some(({kind})=>kind==="obtuse_triangle");
+  let lastError;
+
+  function construct(layout) {
+    const objects=[], geometryById=new Map(), pointIds=new Map(), stepIds=new Map(), pending=new Set();
+    const strokes=new Map(), marks=new Set(), radii=new Map();
+    const add=(type,name,refs=[],attributes={})=>{
+      if (new Set(refs).size!==refs.length) throw Object.assign(
+        Error((name || types[type])+" cần các điểm hoặc đối tượng phân biệt."),{badPlan:true});
+      const id=objects.length+1;
+      const obj={id,type,name,refs,...attributes};
+      const g=evaluate(obj,geometryById);
+      if (!g) {
+        const label=name || types[type];
+        let message="Không dựng được "+label+" với cấu hình hiện tại.";
+        if (["secondCircleIntersection","otherIntersection"].includes(type)) {
+          message="Không dựng được "+label+": cần hai giao điểm phân biệt và phải chỉ rõ một giao điểm đã biết.";
+        } else if (type==="tangentPointMinorArc") {
+          message="Không chọn được tiếp điểm "+label+" theo cung nhỏ. Kiểm tra vị trí điểm kẻ tiếp tuyến và hai đầu dây.";
+        } else if (["secant","secantInAngle","secantPoint"].includes(type)) {
+          message="Không dựng được "+label+": cát tuyến phải đi qua điểm ngoài và cắt đường tròn tại hai điểm phân biệt.";
+        }
+        throw Object.assign(Error(message),{invalidIntersection:["intersection","secant","secantInAngle","secantPoint","tangentPointMinorArc","secondCircleIntersection","otherIntersection","oppositeSideIntersection"].includes(type)});
+      }
+      objects.push(obj);
+      geometryById.set(id,g);
+      return id;
+    };
+    const coords=id=>geometryById.get(id).p;
+    const circlePointAngle=id=>{
+      const ring=geometryById.get(id);
+      const start=projected(coords(objects[id-1].refs[1]),ring);
+      const occupied=objects.filter(obj=>{
+        const g=geometryById.get(obj.id);
+        return !obj.hidden && g.kind==="point" && pointOnGeometry(g.p,ring);
+      }).map(obj=>projected(coords(obj.id),ring));
+      const offset=[.82,-.82,2.05,-2.05,.52,-.52,1.32,-1.32,2.42,-2.42,.98,-.98][layout];
+      const candidates=Array.from({length:16},(_,index)=>start+offset+index*2.399963229728653);
+      const clearance=angle=>Math.min(...occupied.map(t=>Math.acos(clamp(Math.cos(angle-t),-1,1))));
+      return candidates.find(angle=>clearance(angle)>=.9) ??
+        candidates.reduce((best,angle)=>clearance(angle)>clearance(best) ? angle : best);
+    };
+    const resolve=name=>namedSteps.has(name) ? stepId(name) : pointId(name);
+    const samePosition=(a,b)=>distance(coords(a),coords(b))<eps;
+    const stroke=(type,refs,hidden,name,keyRefs=refs,attributes={})=>{
+      const key=type+":"+keyRefs.join(",");
+      const previous=strokes.get(key);
+      if (previous) {
+        if (!hidden) objects[previous-1].hidden=false;
+        return previous;
+      }
+      const id=add(type,name,refs,{hidden,...attributes});
+      strokes.set(key,id);
+      return id;
+    };
+    const strokeBetween=(type,a,b,hidden=false)=>{
+      const sorted=type==="ray" || type==="circle" ? [a,b] : [Math.min(a,b),Math.max(a,b)];
+      return stroke(type,[a,b],hidden,objects[a-1].name+objects[b-1].name,sorted);
+    };
+    const mark=(a,h,b)=>{
+      const key=[Math.min(a,b),h,Math.max(a,b)].join(",");
+      if (marks.has(key) || samePosition(a,h) || samePosition(b,h)) return;
+      marks.add(key);
+      add("angleMark","",[a,h,b],{showAngleValue:false});
+    };
+    const drawReference=(id,foot)=>{
+      const base=objects[id-1];
+      if (base.type==="perpendicularBisector") strokeBetween("segment",...base.refs);
+      if (["line","ray","segment"].includes(base.type)) {
+        const [a,b]=base.refs;
+        strokeBetween("segment",a,b);
+        if (foot!==undefined) {
+          const origin=coords(a), direction=sub(coords(b),origin);
+          const t=dot(sub(coords(foot),origin),direction)/dot(direction,direction);
+          if (t<-eps || t>1+eps) strokeBetween("segment",t<0 ? a : b,foot);
+        }
+        return base.refs;
+      }
+      if (["parallel","perpendicular"].includes(base.type)) drawReference(base.refs[0]);
+      if (foot!==undefined && ["tangent","parallel","perpendicular","bisector"].includes(base.type)) {
+        const anchor=base.refs[1];
+        if (!samePosition(anchor,foot)) {
+          strokeBetween("segment",anchor,foot);
+          return [anchor];
+        }
+      }
+      base.hidden=false;
+      if (base.type==="ray" || base.type==="line") base.short=true;
+      return [];
+    };
+    const drawProjection=(origin,foot,reference)=>{
+      const endpoints=drawReference(reference,foot);
+      if (samePosition(origin,foot)) return;
+      strokeBetween("segment",origin,foot);
+      const endpoint=endpoints.find(p=>p!==origin && !samePosition(p,foot));
+      if (endpoint!==undefined) mark(origin,foot,endpoint);
+    };
+    const support=(type,a,b,p,hidden=false)=>add(type,"",[strokeBetween("line",a,b,true),p],{hidden});
+    const triangleCenter=(type,name,refs,hidden)=>{
+      const [a,b,c]=refs;
+      if (!evaluate({type:"circumcenter",refs},geometryById)) {
+        throw Object.assign(Error("Không dựng được "+name+": ba đỉnh tam giác phải phân biệt và không thẳng hàng."),{badPlan:true});
+      }
+      let first,second;
+      if (type==="orthocenter") {
+        first=support("perpendicular",b,c,a,true);
+        second=support("perpendicular",a,c,b,true);
+      } else if (type==="incenter") {
+        first=add("bisector","",[b,a,c],{hidden:true});
+        second=add("bisector","",[a,b,c],{hidden:true});
+      } else {
+        const midBC=add("midpoint","",[b,c],{hidden:true});
+        const midAC=add("midpoint","",[a,c],{hidden:true});
+        first=strokeBetween("line",a,midBC,true);
+        second=strokeBetween("line",b,midAC,true);
+      }
+      return add("intersection",name,[first,second],{branch:0,hidden});
+    };
+    const circle=(o,a,visible=false)=>{
+      const center=objects[o-1];
+      if (center.type==="circumcenter" && center.refs.includes(a)) a=Math.min(...center.refs);
+      const radiusPoint=objects[a-1];
+      if (["on","intersection","secantPoint","secondCircleIntersection","otherIntersection","oppositeSideIntersection","tangentPoint","tangentPointOffLine","tangentPointMinorArc"].includes(radiusPoint.type)) {
+        const sameCircle=radiusPoint.refs.map(id=>objects[id-1]).find(obj=>obj.type==="circle" && obj.refs[0]===o);
+        if (sameCircle) {
+          if (visible) sameCircle.hidden=false;
+          return sameCircle.id;
+        }
+      }
+      return strokeBetween("circle",o,a,!visible);
+    };
+    const bisector=(a,v,b)=>{
+      const refs=[a,v,b], name=refs.map(id=>objects[id-1].name).join("");
+      return stroke("bisector",refs,false,name,[Math.min(a,b),v,Math.max(a,b)]);
+    };
+    const tangent=(circleId,p,branch,hidden,atContact=false)=>
+      stroke("tangent",[circleId,p],hidden,"",[circleId,p,branch],{branch,atContact});
+    const includeRadius=(circleId,p)=>{
+      const center=objects[circleId-1].refs[0];
+      radii.set(center+":"+p,[center,p]);
+    };
+    const tangentAt=(circleId,p,hidden)=>{
+      if (tangentContacts(geometryById.get(circleId),coords(p)).length!==1) {
+        const {name}=objects[p-1], center=objects[objects[circleId-1].refs[0]-1].name;
+        throw Object.assign(Error("Chưa xác định được "+name+" thuộc đường tròn tâm "+center+
+          ". Kiểm tra dữ kiện nội tiếp hoặc cách dựng tâm trước khi kẻ tiếp tuyến."),{badPlan:true});
+      }
+      includeRadius(circleId,p);
+      return tangent(circleId,p,0,hidden,true);
+    };
+
+    const anchorPositions=new Map(anchors.map((name,index)=>{
+      const positions=obtuse ? [[10,-66],[-175,82],[205,82],...slots.slice(3)] : slots;
+      const sourceIndex=index<3 ? (index+layout%3)%3 : index;
+      const alternate=layout%2 ? -1 : 1;
+      const slot=positions[sourceIndex]??[Math.cos(index*2.4)*(180+index*13),Math.sin(index*2.4)*(180+index*13)];
+      return [name,point(alternate*slot[0]+(layout>=6 && index===0 ? 95 : 0),slot[1])];
+    }));
+    for (const [name,position] of anchorPositions) {
+      if (anchorDirections.has(name)) continue;
+      pointIds.set(name,add("point",name,[],position));
+    }
+
+    function stepId(name) {
+      if (stepIds.has(name)) return stepIds.get(name);
+      if (pending.has(name)) throw Object.assign(Error("Bước "+name+" tự phụ thuộc vào chính nó."),{badPlan:true});
+      const {op,inputs,show,branch,value}=namedSteps.get(name);
+      pending.add(name);
+      const refs=inputs.map((input,index)=>{
+        const id=resolve(input);
+        if (!constructionInputRules[op][index].has(objects[id-1].type)) {
+          throw Object.assign(Error("Bước "+name+" dùng sai loại đối tượng "+input+"."),{badPlan:true});
+        }
+        return id;
+      });
+      const [a,b]=refs, attrs={hidden:show===false};
+      let id;
+      if (op==="circle") id=circle(a,b,show!==false);
+      else if (op==="circleRadius" || op==="circleAtCenter") {
+        const edge=add("radiusPoint","",[a],{value:value??3,hidden:true});
+        id=circle(a,edge,show!==false);
+      }
+      else if (op==="externalPoint") {
+        const ring=geometryById.get(a), angle=[2.95,3.35,1.34,2.02][layout%4];
+        const position=point(ring.c.x+ring.r*1.8*Math.cos(angle),ring.c.y+ring.r*1.8*Math.sin(angle));
+        id=add("point",name,[],{x:position.x,y:position.y,hidden:attrs.hidden});
+      }
+      else if (op==="circleThrough3") {
+        if (new Set(refs).size!==3) throw Object.assign(
+          Error("Đường tròn qua ba điểm cần ba điểm phân biệt."),{badPlan:true});
+        const existing=objects.find(o=>o.type==="circumcenter" && refs.every(ref=>o.refs.includes(ref)));
+        const center=existing?.id??add("circumcenter","",refs,{hidden:true});
+        id=circle(center,a,show!==false);
+      }
+      else if (["orthocenter","incenter","centroid"].includes(op)) id=triangleCenter(op,name,refs,attrs.hidden);
+      else if (op==="tangent") id=tangentAt(a,b,show===false);
+      else if (op==="segment") id=strokeBetween(op,a,b,show===false);
+      else {
+        // Chỉ đường thẳng/tia được vẽ thừa; đoạn thẳng chỉ nối đúng hai đầu mút.
+        if (op==="ray" || op==="line") attrs.short=true;
+        if (value!==undefined) attrs.value=value;
+        if (op==="intersection") {
+          const candidates=intersections(geometryById.get(a),geometryById.get(b));
+          const first=candidates.findIndex(Boolean);
+          if (branch===undefined && first===0 && candidates[1] && distance(candidates[0],candidates[1])>eps) {
+            throw Object.assign(Error("Có hai giao điểm cho "+name+". Cần chỉ rõ nhánh, phía hoặc giới hạn đoạn/tia."),{invalidIntersection:true});
+          }
+          attrs.branch=branch??Math.max(0,first);
+        }
+        if (["tangentPoint","tangentPointMinorArc","secantPoint"].includes(op)) attrs.branch=branch??0;
+        if (op==="secant" || op==="secantInAngle") attrs.t=secantDirections.get(name)*(layout%2 ? -1 : 1)+[0,.08,-.08][Math.floor(layout/2)%3];
+        if (op==="on") {
+          const g=geometryById.get(a);
+          if (g.kind==="circle") {
+            attrs.t=circlePointAngle(a);
+          } else attrs.t=Number.isFinite(g.max) ? g.max*.43 : 95+layout*10;
+        }
+        if (op==="angleMark") attrs.showAngleValue=false;
+        if (!attrs.hidden && ["perpendicular","parallel"].includes(op)) drawReference(a);
+        if (!attrs.hidden && op==="perpendicularBisector") strokeBetween("segment",a,b);
+        id=add(op,name,refs,attrs);
+        if (!attrs.hidden && op==="footOnLine") drawProjection(a,id,b);
+        if (!attrs.hidden && op==="secantPoint") drawReference(b,id);
+        if (!attrs.hidden && ["tangentPoint","tangentPointOffLine","tangentPointMinorArc"].includes(op)) {
+          includeRadius(a,id);
+          if (!samePosition(b,id)) strokeBetween("segment",b,id);
+        }
+        if (!attrs.hidden && ["intersection","otherIntersection","oppositeSideIntersection"].includes(op)) {
+          const perpendicular=[a,b].map(ref=>objects[ref-1]).find(obj=>
+            obj.type==="perpendicular" && [a,b].includes(obj.refs[0]));
+          if (perpendicular) drawProjection(perpendicular.refs[1],id,perpendicular.refs[0]);
+          for (const ref of [a,b]) {
+            const type=objects[ref-1].type;
+            if (["line","ray","segment","tangent"].includes(type)) drawReference(ref,id);
+          }
+        }
+      }
+      stepIds.set(name,id);
+      pending.delete(name);
+      return id;
+    }
+
+    function pointId(name) {
+      if (pointIds.has(name)) return pointIds.get(name);
+      if (namedSteps.has(name)) {
+        const id=stepId(name);
+        if (!pointTypes.has(objects[id-1].type)) throw Object.assign(Error(name+" cần là một điểm."),{badPlan:true});
+        return id;
+      }
+      if (pending.has(name)) throw Object.assign(Error("Giả thiết về điểm "+name+" phụ thuộc vòng."),{badPlan:true});
+      const measured=anchorDirections.get(name);
+      if (measured && !definitions.has(name)) {
+        pending.add(name);
+        const base=pointId(measured.origin), position=anchorPositions.get(name);
+        const edge=add("radiusPoint","",[base],{value:measured.length,hidden:true});
+        const ring=circle(base,edge);
+        const radial=projected(position,geometryById.get(ring));
+        const id=add("on",name,[ring],{t:radial});
+        pending.delete(name);
+        pointIds.set(name,id);
+        return id;
+      }
+      const definition=definitions.get(name);
+      if (!definition) throw Object.assign(Error("Chưa có giả thiết xác định điểm "+name+"."),{missingPoint:name});
+      pending.add(name);
+      const refs=definition.names.map(pointId), [a,b,c,d,e]=refs;
+      let id;
+      switch (definition.type) {
+        case "orthocenter":
+          id=triangleCenter("orthocenter",name,refs,false);
+          break;
+        case "intersection": case "line_ray_intersection": {
+          const right=definition.type==="intersection" ? "line" : "ray";
+          id=add("intersection",name,[strokeBetween("line",a,b,true),strokeBetween(right,c,d,true)],{branch:0});
+          break;
+        }
+        case "tangent_intersection": {
+          const ring=circle(c,d);
+          id=add("intersection",name,[tangentAt(ring,a,true),tangentAt(ring,b,true)],{branch:0});
+          break;
+        }
+        case "tangent_contact": {
+          const ring=circle(b,c);
+          if (tangentContacts(geometryById.get(ring),coords(a)).length!==2) {
+            throw Error("Điểm "+objects[a-1].name+" phải nằm ngoài đường tròn để dựng tiếp điểm "+name+".");
+          }
+          id=add("tangentPoint",name,[ring,a],{branch:0});
+          break;
+        }
+        case "tangent_contact_off_line":
+          id=add("tangentPointOffLine",name,[circle(b,c),a,strokeBetween("line",d,e,true)]);
+          break;
+        case "second_circle_intersection": {
+          const ring=circle(c,d);
+          id=add("secondCircleIntersection",name,[strokeBetween("line",a,b,true),ring,e]);
+          break;
+        }
+        case "circle_intersections": {
+          const first=circle(a,b), second=circle(c,d);
+          const contacts=intersections(geometryById.get(first),geometryById.get(second));
+          if (contacts.length!==2 || distance(...contacts)<eps) {
+            throw Error("Hai đường tròn chưa cắt nhau tại hai điểm phân biệt.");
+          }
+          id=add("intersection",name,[first,second],{branch:definition.branch});
+          break;
+        }
+        case "bisector_segment_intersection":
+          id=add("intersection",name,[bisector(a,b,c),strokeBetween("segment",d,e)],{branch:0});
+          break;
+        case "perpendicular_line_intersection": {
+          const first=support("perpendicular",b,c,a,true);
+          id=add("intersection",name,[first,strokeBetween("line",d,e,true)],{branch:0});
+          break;
+        }
+        case "ray_perpendicular_intersection": {
+          const ray=strokeBetween("ray",a,b,true);
+          const perpendicular=support("perpendicular",d,e,c,true);
+          id=add("intersection",name,[ray,perpendicular],{branch:0});
+          break;
+        }
+        case "perpendicular_bisector_line_intersection": case "perpendicular_bisectors_intersection": {
+          const first=strokeBetween("perpendicularBisector",a,b);
+          const type=definition.type==="perpendicular_bisectors_intersection" ? "perpendicularBisector" : "line";
+          const second=strokeBetween(type,c,d,type==="line");
+          id=add("intersection",name,[first,second],{branch:0});
+          break;
+        }
+        case "right_triangle": {
+          const ratio=[1.42,-.72,1.18,-.9][layout%4];
+          const measured=rightLegs.get(name);
+          const t=measured ? Math.sign(ratio)*measured.lengths[1]*40 : distance(coords(a),coords(b))*ratio;
+          const line=support("perpendicular",a,b,a,true);
+          if (measured) {
+            const direction=add("on","",[line],{t:Math.sign(t)*40,hidden:true});
+            id=add("pointAtDistance",name,[a,direction],{value:Math.abs(t)/40});
+          } else id=add("on",name,[line],{t});
+          break;
+        }
+        case "isosceles_triangle": {
+          const mid=add("midpoint","",[a,b],{hidden:true});
+          id=add("on",name,[support("perpendicular",a,b,mid,true)],{t:layout%2 ? -200 : 200});
+          break;
+        }
+        case "equilateral_triangle":
+          id=add("intersection",name,[add("circle","",[a,b],{hidden:true}),add("circle","",[b,a],{hidden:true})],{branch:0});
+          break;
+        case "point_outside_circle": {
+          const ring=geometryById.get(circle(a,b)), radial=projected(coords(b),ring);
+          const angle=radial+[1.34,1.78,1.08,2.02][layout%4];
+          const r=ring.r*(1.65+Math.floor(layout/4)*.21);
+          id=add("point",name,[],{x:ring.c.x+r*Math.cos(angle),y:ring.c.y+r*Math.sin(angle)});
+          break;
+        }
+        case "point_on_circle": {
+          const ring=circle(a,b);
+          id=add("on",name,[ring],{t:circlePointAngle(ring)});
+          break;
+        }
+        case "reflection":
+          id=add("reflectPoint",name,[a,b]);
+          break;
+        default:
+          id=add(definition.type,name,refs);
+      }
+      pointIds.set(name,id);
+      pending.delete(name);
+      return id;
+    }
+
+    for (const name of definitions.keys()) pointId(name);
+    for (const name of namedSteps.keys()) stepId(name);
+    for (const {kind,names} of facts) {
+      const [a,b,c,d,e,f]=names.map(pointId);
+      if (triangleFacts.has(kind)) {
+        for (const [p,q] of [[a,b],[b,c],[c,a]]) strokeBetween("segment",p,q);
+        if (kind==="right_triangle") mark(b,a,c);
+      }
+      const separate=(p,q)=>!samePosition(p,q);
+      switch (kind) {
+        case "segment": case "line":
+          strokeBetween(kind,a,b);
+          break;
+        case "ray":
+          objects[strokeBetween("ray",a,b)-1].short=true;
+          break;
+        case "foot": case "altitude":
+          strokeBetween("segment",c,d);
+          if (separate(a,b)) {
+            strokeBetween("segment",b,a);
+            mark(b,a,separate(a,c) ? c : d);
+          }
+          break;
+        case "circle": case "circumcircle":
+          circle(a,b,true);
+          break;
+        case "opening_diameter": case "opening_semicircle": case "circle_diameter": {
+          const ring=circle(a,b,true);
+          strokeBetween("segment",b,c);
+          if (kind==="opening_semicircle") {
+            const ringObj=objects[ring-1];
+            ringObj.semicircle=true;
+            ringObj.diameter=[b,c];
+          }
+          break;
+        }
+        case "tangent_at":
+          tangentAt(circle(b,c,true),a,false);
+          break;
+        case "tangents_from": {
+          const ring=circle(b,c,true);
+          const contacts=tangentContacts(geometryById.get(ring),coords(a));
+          if (!contacts.length) throw Error("Điểm "+names[0]+" nằm trong đường tròn nên chưa dựng được tiếp tuyến.");
+          if (contacts.length===1) includeRadius(ring,a);
+          for (const branch of contacts.keys()) tangent(ring,a,branch,false);
+          break;
+        }
+        case "tangent_contact": case "tangent_contact_off_line":
+          includeRadius(circle(c,d,true),a);
+          strokeBetween("segment",b,a);
+          break;
+        case "second_circle_intersection": {
+          circle(d,e,true);
+          strokeBetween("segment",b,c);
+          const start=coords(b), end=coords(c), delta=sub(end,start);
+          const t=dot(sub(coords(a),start),delta)/dot(delta,delta);
+          if (t<0 || t>1) strokeBetween("segment",a,t<0 ? b : c);
+          break;
+        }
+        case "circle_intersections":
+          circle(c,d,true);
+          circle(e,f,true);
+          strokeBetween("segment",a,b);
+          break;
+        case "tangent_intersection":
+          circle(d,e,true);
+          strokeBetween("segment",b,a);
+          strokeBetween("segment",c,a);
+          break;
+        case "line_ray_intersection":
+          objects[strokeBetween("ray",d,e)-1].short=true;
+          strokeBetween("segment",b,a);
+          break;
+        case "angle_bisector":
+          bisector(a,b,c);
+          break;
+        case "perpendicular_bisector":
+          strokeBetween("perpendicularBisector",a,b);
+          break;
+        case "point_on_circle": case "point_outside_circle":
+          circle(b,c,true);
+          break;
+        case "diameter":
+          circle(c,b,true);
+          strokeBetween("segment",b,a);
+          break;
+        case "perpendicular_line_intersection":
+          strokeBetween("segment",c,d);
+          strokeBetween("segment",e,f);
+          if (separate(b,a)) strokeBetween("segment",b,a);
+          break;
+        case "ray_perpendicular_intersection":
+          objects[strokeBetween("ray",b,c)-1].short=true;
+          strokeBetween("segment",e,f);
+          if (separate(d,a)) strokeBetween("segment",d,a);
+          break;
+        case "parallel_line": case "perpendicular_line":
+          strokeBetween("segment",b,c);
+          support(kind==="parallel_line" ? "parallel" : "perpendicular",b,c,a);
+          break;
+      }
+    }
+    for (const [center,contact] of radii.values()) {
+      if (!objects[center-1].hidden && !objects[contact-1].hidden && !radiusAlreadyDrawn(objects,center,contact)) strokeBetween("segment",center,contact);
+    }
+    for (const {kind,inputs} of checks) {
+      const [a,b,c,d]=inputs.map((input,index)=>{
+        const id=resolve(input);
+        if (!layoutRules[kind][index].has(objects[id-1].type)) {
+          throw Object.assign(Error("Điều kiện "+kind+" dùng sai loại đối tượng "+input+"."),{badPlan:true});
+        }
+        return geometryById.get(id);
+      });
+      let valid;
+      if (kind==="on" || kind==="off") valid=pointOnGeometry(a.p,b)===(kind==="on");
+      else if (kind==="inside" || kind==="outside") {
+        const delta=distance(a.p,b.c)-b.r;
+        valid=kind==="inside" ? delta<-eps : delta>eps;
+      } else if (kind==="distinct") valid=distance(a.p,b.p)>eps;
+      else if (kind==="onMinorArc") valid=minorArcSide(b,a.p,c.p,d.p)===1;
+      else {
+        const first=cross(sub(a.p,c.a),c.v), second=cross(sub(b.p,c.a),c.v);
+        valid=Math.abs(first)>eps && Math.abs(second)>eps && (Math.sign(first)===Math.sign(second))===(kind==="sameSide");
+      }
+      if (!valid) throw Object.assign(Error("Vị trí ban đầu chưa thỏa điều kiện "+inputs.join(", ")+" ("+kind+")."),{invalidIntersection:true});
+    }
+    for (const {kind,names} of layoutChecks) {
+      const [a,b,c,d]=names.map(name=>coords(pointId(name)));
+      const at=(p,q,r)=>dot(sub(p,q),sub(r,q));
+      if (kind==="shorter" && distance(a,b)>=distance(c,d)-eps) return;
+      if (kind==="acute_triangle" && Math.min(at(b,a,c),at(a,b,c),at(a,c,b))<=eps) return;
+      if (kind==="obtuse_triangle" && at(b,a,c)>=-eps) return;
+    }
+    if (!objects.length) throw Error("Chưa có đối tượng hình học để vẽ.");
+    let horizontal=openingDiameter?.names.slice(1);
+    if (!horizontal && mainRightTriangle) {
+      const [vertex,first,second]=mainRightTriangle.names;
+      const a=coords(pointId(vertex)), b=coords(pointId(first)), c=coords(pointId(second));
+      horizontal=[vertex,distance(a,b)>distance(a,c) ? first : second];
+    }
+    if (horizontal) {
+      const [first,second]=horizontal;
+      const a=coords(pointId(first)), b=coords(pointId(second));
+      const center=point((a.x+b.x)/2,(a.y+b.y)/2), direction=sub(b,a);
+      const angle=-Math.atan2(direction.y,direction.x);
+      const cos=Math.cos(angle), sin=Math.sin(angle);
+      for (const o of objects) {
+        if (o.type==="point") {
+          const offset=sub(o,center);
+          o.x=center.x+offset.x*cos-offset.y*sin;
+          o.y=center.y+offset.x*sin+offset.y*cos;
+        } else if (o.type==="on" && geometryById.get(o.refs[0]).kind==="circle") {
+          o.t+=angle;
+        }
+      }
+    }
+    const finalGeometry=new Map();
+    for (const object of objects) {
+      const g=evaluate(object,finalGeometry);
+      if (!g) throw Object.assign(Error("Không giữ được phép dựng "+(object.name || types[object.type])+" sau khi căn hình."),{invalidIntersection:true});
+      finalGeometry.set(object.id,g);
+    }
+    return validate({format:"bang-hinh",version:1,title,objects});
+  }
+
+  for (let layout=0;layout<12;layout++) {
+    try {
+      const result=construct(layout);
+      if (result) return result;
+    } catch(error) {
+      lastError=error;
+    }
+  }
+  if (lastError) throw lastError;
+  throw Error("Chưa tìm được vị trí ban đầu thỏa các điều kiện về cạnh hoặc góc trong đề.");
+}
+
+function clearAiImage() {
+  if (aiAttachment) URL.revokeObjectURL(aiAttachment.url);
+  aiAttachment=undefined;
+  aiImagePreview.removeAttribute("src");
+  $("ai-image-preview").hidden=true;
+}
+
+function attachAiImage(file) {
+  if (!aiImageTypes.has(file.type)) {
+    aiStatus.textContent="Hãy dùng ảnh PNG, JPG hoặc WebP.";
+    return;
+  }
+  if (!file.size || file.size>10*1024*1024) {
+    aiStatus.textContent=file.size ? "Ảnh vượt quá 10 MB." : "Ảnh trống. Hãy chọn hoặc dán lại ảnh.";
+    return;
+  }
+  clearAiImage();
+  aiAttachment={file,url:URL.createObjectURL(file)};
+  aiImagePreview.src=aiAttachment.url;
+  $("ai-image-name").textContent=file.name || "Ảnh đề bài";
+  $("ai-image-preview").hidden=false;
+  aiStatus.textContent="";
+}
+
+function readAiImage(file) {
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>{
+      const data=reader.result.split(",")[1];
+      if (data) resolve({inlineData:{mimeType:file.type,data}});
+      else reject(Error("Không đọc được ảnh. Hãy chọn hoặc dán lại ảnh."));
+    };
+    reader.onerror=()=>reject(Error("Không đọc được ảnh. Hãy chọn hoặc dán lại ảnh."));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function requestHypotheses(problem,imagePart,key,model,signal,feedback) {
+  const parts=[{text:JSON.stringify({deBai:problem,...feedback})}];
+  if (imagePart) parts.push(imagePart);
+  const response=await fetch(geminiModelsUrl+"/"+encodeURIComponent(model)+":generateContent",{
+    method:"POST",signal,headers:{"Content-Type":"application/json","x-goog-api-key":key},
+    body:JSON.stringify({
+      systemInstruction:{parts:[{text:aiInstructions}]},
+      contents:[{parts}],
+      generationConfig:{responseMimeType:"application/json",responseJsonSchema:aiHypothesesSchema}
+    })
+  });
+  const data=await response.json().catch(()=>null);
+  if (!response.ok) {
+    const apiStatus=data?.error?.status;
+    if (response.status===401 || response.status===403 || /API_KEY/.test(data?.error?.message || "")) {
+      throw Error("Gemini từ chối API key. Kiểm tra lại key và quyền gọi Gemini API.");
+    }
+    if (response.status===404) {
+      const err=Error("Gemini không tìm thấy model. Hãy đổi mã model trong Cấu hình Gemini.");
+      err.modelUnavailable=true;
+      throw err;
+    }
+    if (response.status===429 || response.status>=500) {
+      const err=Error(response.status===429
+        ? "Gemini đã chạm giới hạn lượt gọi."
+        : "Gemini đang bận.");
+      err.modelBusy=true;
+      throw err;
+    }
+    throw Error("Gemini trả lỗi HTTP "+response.status+(apiStatus==="INVALID_ARGUMENT" ? ". Kiểm tra mã model và cấu hình API." : "."));
+  }
+  const responseParts=data?.candidates?.[0]?.content?.parts;
+  const output=responseParts?.filter(part=>!part.thought && typeof part.text==="string").map(part=>part.text).join("");
+  if (!output) throw Error("Gemini chưa đọc được giả thiết. Hãy kiểm tra lại ảnh hoặc nội dung đề.");
+  return output;
+}
+
+function geminiModelCandidates(preferred) {
+  const primary=(preferred || defaultGeminiModel).replace(/^models\//,"");
+  const list=[primary];
+  for (const model of geminiFallbackModels) {
+    if (!list.includes(model)) list.push(model);
+  }
+  return list;
+}
+
+async function requestHypothesesWithFallback(problem,imagePart,key,preferredModel,signal,feedback,onStatus) {
+  const models=geminiModelCandidates(preferredModel);
+  let lastError;
+  for (let i=0;i<models.length;i++) {
+    const model=models[i];
+    try {
+      if (i>0 && onStatus) onStatus("Model "+models[i-1]+" đang bận, đang thử "+model+"…");
+      return await requestHypotheses(problem,imagePart,key,model,signal,feedback);
+    } catch(error) {
+      lastError=error;
+      if (!(error.modelBusy || error.modelUnavailable) || i===models.length-1) throw error;
+    }
+  }
+  throw lastError;
+}
+
+$("ai-open").addEventListener("click",()=>{
+  aiDialog.showModal();
+  aiPrompt.focus();
+});
+$("ai-close").addEventListener("click",()=>{
+  aiRequest?.abort();
+  aiDialog.close();
+});
+aiDialog.addEventListener("cancel",()=>aiRequest?.abort());
+aiImagePicker.addEventListener("click",()=>aiFileInput.click());
+aiFileInput.addEventListener("change",()=>{
+  const [file]=aiFileInput.files;
+  aiFileInput.value="";
+  if (file && !aiRequest) attachAiImage(file);
+});
+aiDialog.addEventListener("paste",event=>{
+  const clipboard=event.clipboardData;
+  if (!clipboard) return;
+  const item=[...clipboard.items].find(entry=>entry.kind==="file" && entry.type.startsWith("image/"));
+  const file=item?.getAsFile() ?? [...clipboard.files].find(entry=>entry.type.startsWith("image/"));
+  if (!file) return;
+  event.preventDefault();
+  if (!aiRequest) attachAiImage(file);
+});
+aiImageRemove.addEventListener("click",()=>{
+  clearAiImage();
+  aiStatus.textContent="";
+  aiImagePicker.focus();
+});
+aiImagePreview.addEventListener("error",()=>{
+  if (!aiAttachment || !aiImagePreview.complete || aiImagePreview.naturalWidth) return;
+  clearAiImage();
+  aiStatus.textContent="Không mở được ảnh. Hãy chọn hoặc dán lại ảnh.";
+});
+aiForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if (aiRequest) return;
+  const problem=aiPrompt.value.trim(), key=aiKey.value.trim();
+  const model=(aiModel.value.trim() || defaultGeminiModel).replace(/^models\//,"");
+  const imageFile=aiAttachment?.file;
+  if (!problem && !imageFile) {
+    aiStatus.textContent="Hãy nhập đề bài hoặc thêm ảnh đề bài.";
+    aiPrompt.focus();
+    return;
+  }
+  if (!key || !/^gemini-[a-z0-9][a-z0-9.-]*$/i.test(model)) {
+    $("ai-settings").open=true;
+    aiStatus.textContent=key ? "Mã model Gemini không hợp lệ." : "Nhập Gemini API key để bắt đầu.";
+    (key ? aiModel : aiKey).focus();
+    return;
+  }
+  rememberAiKey();
+  const request=new AbortController();
+  aiRequest=request;
+  const fields=[aiDraw,aiPrompt,aiKey,aiModel,aiImagePicker,aiImageRemove];
+  for (const field of fields) field.disabled=true;
+  aiDraw.textContent="Đang dựng…";
+  aiStatus.textContent="Đang đọc giả thiết…";
+  let timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;request.abort();},90000);
+  try {
+    const imagePart=imageFile ? await readAiImage(imageFile) : null;
+    request.signal.throwIfAborted();
+    let result, feedback;
+    for (let attempt=0;attempt<2;attempt++) {
+      const output=await requestHypothesesWithFallback(
+        problem,imagePart,key,model,request.signal,feedback,
+        status=>aiStatus.textContent=status
+      );
+      request.signal.throwIfAborted();
+      let hypotheses, parsed;
+      try {
+        parsed=JSON.parse(output);
+        hypotheses=readHypotheses(parsed);
+        if (hypotheses.unsupported) {
+          if (attempt===0 && (problem || imagePart)) {
+            feedback={loiTrichXuat:hypotheses.unsupported,yeuCau:"Xét các phép dựng tương đương trước khi kết luận chưa hỗ trợ."};
+            aiStatus.textContent="Đang kiểm tra lại cách dựng…";
+            continue;
+          }
+          aiStatus.textContent=hypotheses.unsupported;
+          return;
+        }
+        aiStatus.textContent="Đang dựng hình từ giả thiết…";
+        result=compileHypotheses(hypotheses);
+        break;
+      } catch(error) {
+        if (hypotheses && !error.missingPoint && !error.invalidIntersection && !error.badPlan) throw error;
+        const issue=error instanceof SyntaxError ? "Kết quả đọc đề sai định dạng." : error.message;
+        if (attempt===1) throw Error(issue);
+        const previous=hypotheses ? {facts:hypotheses.facts,steps:hypotheses.steps,checks:hypotheses.checks} : output.length<=20000 ? parsed : null;
+        feedback={loiTrichXuat:issue,...(previous ? {banDocTruoc:previous} : {})};
+        if (error.dependencyCycle) {
+          feedback.chuTrinhPhuThuoc=error.dependencyCycle;
+          feedback.yeuCau="Đọc lại đề gốc và lập lại toàn bộ thứ tự dựng. Bắt đầu từ dữ kiện độc lập; chỉ dùng đối tượng đã có để dựng đối tượng tiếp theo. Quan hệ xuất hiện sau có thể dùng làm điều kiện kiểm tra nếu đối tượng đã có cách dựng. Giữ các bán kính, độ dài và điều kiện vị trí mà đề đã cho.";
+        }
+        aiStatus.textContent="Đang đọc lại giả thiết…";
+      }
+    }
+    if (!safeToReplace()) {
+      aiStatus.textContent="Đã giữ bài dựng đang mở.";
+      return;
+    }
+    $("grid").checked=false;
+    loadScene(result.title,result.objects);
+    savedSnapshot="";
+    aiStatus.textContent="";
+    aiDialog.close();
+    setStatus("Đã dựng hình từ đề bài. Kéo các điểm tự do để kiểm tra hình.");
+  } catch(error) {
+    if (timedOut) aiStatus.textContent="Gemini phản hồi quá lâu. Hãy thử lại.";
+    else if (!request.signal.aborted) {
+      if (error.modelBusy) {
+        aiStatus.textContent=error.message+" Đã thử các model miễn phí khác nhưng vẫn bận. Hãy thử lại sau.";
+      } else if (error instanceof TypeError) {
+        aiStatus.textContent="Không kết nối được với Gemini API. Kiểm tra mạng rồi thử lại.";
+      } else {
+        aiStatus.textContent=error.message;
+      }
+    }
+  } finally {
+    clearTimeout(timer);
+    aiRequest=undefined;
+    for (const field of fields) field.disabled=false;
+    aiDraw.textContent="Vẽ";
+    if (request.signal.aborted && !timedOut) aiStatus.textContent="";
+  }
+});
+
+$("clear-canvas").addEventListener("click",()=>{
+  if (!scene.objects.length) return;
+  const before=snapshot();
+  scene.objects=[];
+  record(before);
+  switchTool("select");
+  setStatus("Đã xóa trang vẽ. Nhấn Ctrl+Z để hoàn tác.");
+});
+$("new").addEventListener("click",()=>{if (safeToReplace()) loadScene("Bài dựng mới",[]);});
+$("demo").addEventListener("click",()=>{if (safeToReplace()) loadScene("Trọng tâm tam giác",examples);});
+$("open").addEventListener("click",()=>$("file").click());
+$("file").addEventListener("change",async()=>{
+  const file=$("file").files[0];
+  $("file").value="";
+  if (!file || !safeToReplace()) return;
+  try {
+    if (file.size>4_000_000) throw Error("Tệp vượt quá 4 MB.");
+    const imported=validate(JSON.parse(await file.text()));
+    loadScene(imported.title,imported.objects);
+    setStatus("Đã mở bài dựng "+imported.title+".");
+  } catch(error) {
+    setStatus(error instanceof SyntaxError ? "Tệp không đọc được. Hãy chọn tệp JSON đã lưu từ CT Sketch." : error.message);
+  }
+});
+$("save").addEventListener("click",()=>{
+  const url=URL.createObjectURL(new Blob([JSON.stringify(scene,null,2)],{type:"application/json"}));
+  download(url,fileStem()+".bang-hinh.json");
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  savedSnapshot=snapshot();
+  setStatus("Đã tải xuống tệp bài dựng JSON.");
+});
+$("export").addEventListener("click",()=>{
+  const name=fileStem()+".png";
+  draw(true);
+  canvas.toBlob(blob=>{
+    if (!blob) {
+      setStatus("Chưa xuất được ảnh PNG.");
+      return;
+    }
+    const url=URL.createObjectURL(blob);
+    download(url,name);
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    setStatus("Đã tải xuống ảnh PNG.");
+  },"image/png");
+  draw();
+});
+$("undo").addEventListener("click",()=>restore(undo,redo));
+$("redo").addEventListener("click",()=>restore(redo,undo));
+$("grid").addEventListener("change",()=>draw());
+$("plus").addEventListener("click",()=>zoom(1.2));
+$("minus").addEventListener("click",()=>zoom(1/1.2));
+$("fit").addEventListener("click",fit);
+document.addEventListener("keydown",event=>{
+  if (aiDialog.open || settingsDialog.open || event.target.closest("input,textarea,[contenteditable]")) return;
+  const key=event.key.toLowerCase();
+  if (key==="c" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
+    if (hasCopyableSelection() && !window.getSelection?.()?.toString()) {
+      event.preventDefault();
+      if (!event.repeat) void copySelectedObjects();
+    }
+    return;
+  }
+  if (key==="h" && selection.size && !event.altKey && !event.shiftKey && !event.metaKey) {
+    event.preventDefault();
+    setObjectsHidden([...selection].map(get),true);
+    return;
+  }
+  if (event.ctrlKey || event.metaKey) {
+    if (key==="z" || key==="y") {
+      event.preventDefault();
+      if (key==="y" || event.shiftKey) restore(redo,undo);
+      else restore(undo,redo);
+    }
+    return;
+  }
+  if (event.altKey) return;
+  if (key==="escape") {
+    clearConstruction();
+    if (drag?.kind==="angle" || drag?.kind==="box") drag=null;
+    picks=[];
+    selection.clear();
+    message="";
+    refresh();
+  } else if (key==="delete" || key==="backspace") {
+    if (selection.size) {
+      event.preventDefault();
+      deleteSelected();
+    }
+  } else {
+    const match=Object.values(tools).find(item=>item[3].toLowerCase()===key);
+    if (match) switchTool(match[0]);
+  }
+});
+makeTools();
+loadScene("Bài dựng mới",[]);
+new ResizeObserver(()=>{
+  const rect=canvas.getBoundingClientRect();
+  width=Math.max(1,rect.width);
+  height=Math.max(1,rect.height);
+  ratio=Math.min(3,window.devicePixelRatio||1);
+  canvas.width=Math.round(width*ratio);
+  canvas.height=Math.round(height*ratio);
+  if (nextFit) {
+    nextFit=false;
+    fit();
+  } else draw();
+}).observe(canvas);
+</script>
+</body>
+</html>
