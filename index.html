@@ -269,15 +269,38 @@ const examples = [
   {id:14,type:"distance",refs:[1,13],name:"AG"},{id:15,type:"distance",refs:[13,7],name:"GM"}
 ];
 
+function arcOffset(angle,g) {
+  const offset=(angle-g.arcStart)*Math.sign(g.arcSweep);
+  const wrapped=((offset%tau)+tau)%tau;
+  return wrapped>tau-eps ? 0 : wrapped;
+}
+function clampArcAngle(angle,g) {
+  if (g.arcSweep===undefined) return angle;
+  const offset=arcOffset(angle,g), span=Math.abs(g.arcSweep);
+  if (offset<=span) return angle;
+  return offset-span<=tau-offset ? g.arcStart+g.arcSweep : g.arcStart;
+}
+function pointOnCircleArc(p,g) {
+  return g.arcSweep===undefined ||
+    arcOffset(Math.atan2(p.y-g.c.y,p.x-g.c.x),g)<=Math.abs(g.arcSweep)+eps;
+}
+function onPointAttributes(p,g) {
+  const angle=projected(p,g);
+  return g.arcSweep===undefined ? {t:angle} :
+    {t:clamp(arcOffset(angle,g)/Math.abs(g.arcSweep),0,1),arcFraction:true};
+}
 function projected(p,g) {
   if (g.kind === "circle") {
     const v = sub(p,g.c);
-    return Math.atan2(v.y,v.x);
+    return clampArcAngle(Math.atan2(v.y,v.x),g);
   }
   return clamp(dot(sub(p,g.a),g.v),g.min,g.max);
 }
 function evaluateOn(g,t) {
-  if (g.kind === "circle") return add(g.c,mul(point(Math.cos(t),Math.sin(t)),g.r));
+  if (g.kind === "circle") {
+    const angle=clampArcAngle(t,g);
+    return add(g.c,mul(point(Math.cos(angle),Math.sin(angle)),g.r));
+  }
   return add(g.a,mul(g.v,clamp(t,g.min,g.max)));
 }
 function straight(a,b,type) {
@@ -306,14 +329,17 @@ function intersections(a,b) {
     if (!Number.isFinite(h)) return [];
     const dir = mul(delta,1/d), base = add(a.c,mul(dir,along));
     const offset = mul(point(-dir.y,dir.x),h);
-    return [sub(base,offset),add(base,offset)];
+    return [sub(base,offset),add(base,offset)].map(p=>pointOnCircleArc(p,a) && pointOnCircleArc(p,b) ? p : null);
   }
   const line = a.kind === "straight" ? a : b;
   const circle = a.kind === "circle" ? a : b;
   const delta = sub(circle.c,line.a), middle = dot(delta,line.v);
   const offset = intersectionOffset(circle.r**2,cross(delta,line.v)**2);
   if (!Number.isFinite(offset)) return [];
-  return [middle-offset,middle+offset].map(t => within(t,line) ? add(line.a,mul(line.v,t)) : null);
+  return [middle-offset,middle+offset].map(t=>{
+    const p=add(line.a,mul(line.v,t));
+    return within(t,line) && pointOnCircleArc(p,circle) ? p : null;
+  });
 }
 function intersectionOffset(radiusSquared,offsetSquared) {
   const difference=radiusSquared-offsetSquared;
@@ -321,7 +347,7 @@ function intersectionOffset(radiusSquared,offsetSquared) {
   return Math.abs(difference)<=tolerance ? 0 : Math.sqrt(difference);
 }
 function pointOnGeometry(p,g) {
-  if (g.kind==="circle") return Math.abs(distance(p,g.c)-g.r)<=eps*Math.max(1,g.r);
+  if (g.kind==="circle") return Math.abs(distance(p,g.c)-g.r)<=eps*Math.max(1,g.r) && pointOnCircleArc(p,g);
   const delta=sub(p,g.a), t=dot(delta,g.v);
   return within(t,g) && Math.abs(cross(delta,g.v))<=eps*Math.max(1,norm(delta));
 }
@@ -346,12 +372,12 @@ function tangentContacts(circle,p) {
   const v=sub(p,circle.c), d=norm(v);
   if (d<eps || d<circle.r-eps*Math.max(1,circle.r)) return [];
   const u=mul(v,1/d);
-  if (Math.abs(d-circle.r)<=eps*Math.max(1,circle.r)) return [add(circle.c,mul(u,circle.r))];
+  if (Math.abs(d-circle.r)<=eps*Math.max(1,circle.r)) return pointOnCircleArc(p,circle) ? [add(circle.c,mul(u,circle.r))] : [];
   const along=circle.r/d;
   const side=Math.sqrt(Math.max(0,1-along*along));
   const base=add(circle.c,mul(u,circle.r*along));
   const offset=mul(point(-u.y,u.x),circle.r*side);
-  return [add(base,offset),sub(base,offset)];
+  return [add(base,offset),sub(base,offset)].filter(contact=>pointOnCircleArc(contact,circle));
 }
 function evaluate(o, lookup) {
   const refs = (o.refs || []).map(id => lookup.get(id));
@@ -362,7 +388,15 @@ function evaluate(o, lookup) {
     case "annotation": return {kind:"annotation",p:point(o.x,o.y)};
     case "annotationArrow": return {kind:"annotationArrow",p:point(o.x,o.y),end:point(o.endX,o.endY)};
     case "point": p = point(o.x,o.y); break;
-    case "on": p = evaluateOn(a,o.t); break;
+    case "on": {
+      let t=o.t;
+      if (a.arcSweep!==undefined) {
+        if (o.arcFraction) t=a.arcStart+a.arcSweep*clamp(t,0,1);
+        else if (a.semicircle && arcOffset(t,a)>Math.PI+eps) t=2*a.arcStart-t;
+      }
+      p=evaluateOn(a,t);
+      break;
+    }
     case "intersection": {
       const candidates=intersections(a,b);
       p=o.branch==="auto" ? candidates.find(Boolean) : candidates[o.branch];
@@ -461,7 +495,10 @@ function evaluate(o, lookup) {
       p=add(a.p,point((uu*v.y-vv*u.y)/(2*determinant),(vv*u.x-uu*v.x)/(2*determinant)));
       break;
     }
-    case "segment": case "line": case "ray": return straight(a.p,b.p,o.type);
+    case "segment":
+      if (o.chord && (!pointOnGeometry(a.p,c) || !pointOnGeometry(b.p,c))) return null;
+      return straight(a.p,b.p,o.type);
+    case "line": case "ray": return straight(a.p,b.p,o.type);
     case "perpendicularBisector": {
       const base=straight(a.p,b.p,"line");
       if (!base) return null;
@@ -474,7 +511,16 @@ function evaluate(o, lookup) {
     }
     case "circle": {
       const r = distance(a.p,b.p);
-      return Number.isFinite(r) && r >= eps ? {kind:"circle",c:a.p,r} : null;
+      if (!Number.isFinite(r) || r<eps) return null;
+      const g={kind:"circle",c:a.p,r};
+      if (o.semicircle) {
+        const start=c ? b.p : lookup.get(o.diameter?.[0])?.p??b.p;
+        const end=c?.p??lookup.get(o.diameter?.[1])?.p;
+        if (end && distance(g.c,mul(add(start,end),.5))>eps*Math.max(1,r)) return null;
+        Object.assign(g,{semicircle:true,arcStart:Math.atan2(start.y-a.p.y,start.x-a.p.x),
+          arcSweep:(o.semicircleSide===-1 ? -1 : 1)*Math.PI});
+      }
+      return g;
     }
     case "arc": {
       // Cung tròn từ A qua B đến C (đường tròn ngoại tiếp ABC).
@@ -852,27 +898,6 @@ function drawValue(label,p,color) {
   context.fillText(label,p.x,p.y);
   context.restore();
 }
-function semicircleSideFor(o,g,ends) {
-  if (o.semicircleSide===1 || o.semicircleSide===-1) return o.semicircleSide;
-  const [a,b]=ends;
-  const va=sub(a.p,g.c);
-  // Phía +1: quay va +90°; phía -1: quay va -90°. Canvas arc theo chiều kim đồng hồ khi side>0.
-  const midPlus=add(g.c,point(-va.y,va.x));
-  const midMinus=add(g.c,point(va.y,-va.x));
-  let scorePlus=0, scoreMinus=0, counted=0;
-  for (const item of scene.objects) {
-    if (item.hidden || item.id===o.id || !pointTypes.has(item.type)) continue;
-    const pointGeometry=geometry.get(item.id);
-    if (!isPoint(pointGeometry) || !pointOnGeometry(pointGeometry.p,g)) continue;
-    if (distance(pointGeometry.p,a.p)<=eps*Math.max(1,g.r) || distance(pointGeometry.p,b.p)<=eps*Math.max(1,g.r)) continue;
-    scorePlus-=distance(pointGeometry.p,midPlus);
-    scoreMinus-=distance(pointGeometry.p,midMinus);
-    counted++;
-  }
-  if (counted && Math.abs(scorePlus-scoreMinus)>eps) return scorePlus>scoreMinus ? 1 : -1;
-  // Không có điểm trên cung: chọn nửa phía trên màn hình (y nhỏ hơn).
-  return midPlus.y<=midMinus.y ? 1 : -1;
-}
 function annotationArrowPaths(start,end) {
   const delta=sub(end,start), length=norm(delta);
   if (length<eps) return [];
@@ -898,15 +923,6 @@ function paintObjects(objects,exporting,wholeSegments=false) {
       context.beginPath();
       if (Number.isFinite(g.arcStart) && Number.isFinite(g.arcSweep) && Math.abs(g.arcSweep)>eps) {
         context.arc(c.x,c.y,r,g.arcStart,g.arcStart+g.arcSweep,g.arcSweep<0);
-      } else if (o.semicircle && Array.isArray(o.diameter) && o.diameter.length===2) {
-        const ends=o.diameter.map(id=>geometry.get(id)).filter(item=>isPoint(item));
-        if (ends.length===2) {
-          const start=Math.atan2(ends[0].p.y-g.c.y,ends[0].p.x-g.c.x);
-          const side=semicircleSideFor(o,g,ends);
-          context.arc(c.x,c.y,r,start,start+side*Math.PI,side<0);
-        } else {
-          context.arc(c.x,c.y,r,0,Math.PI*2);
-        }
       } else {
         context.arc(c.x,c.y,r,0,Math.PI*2);
       }
@@ -1332,20 +1348,21 @@ function constructTangents(refs) {
   const [circle,p]=refs.map(id=>geometry.get(id));
   const contacts=tangentContacts(circle,p.p);
   if (!contacts.length) {
-    setStatus("Điểm nằm trong đường tròn. Hãy chọn điểm trên hoặc ngoài đường tròn.");
+    setStatus("Không có tiếp tuyến tại phần đường tròn đang chọn từ điểm này.");
     picks=[refs[0]];
     return;
   }
   const center=get(refs[0]).refs[0], contact=refs[1];
-  const radius=contacts.length===1 && !radiusAlreadyDrawn(scene.objects,center,contact);
-  if (!hasRoom(contacts.length===1 ? (radius ? 2 : 1) : 4)) return;
+  const sourceOnCircle=pointOnGeometry(p.p,circle);
+  const radius=sourceOnCircle && !radiusAlreadyDrawn(scene.objects,center,contact);
+  if (!hasRoom(contacts.length*(sourceOnCircle ? 1 : 2)+(radius ? 1 : 0))) return;
   const before=snapshot(), ids=[];
   if (radius) {
     const endpoints=[center,contact];
     appendObject("segment",{refs:endpoints},refsName(endpoints));
   }
   for (const branch of contacts.keys()) {
-    if (contacts.length===2) appendObject("tangentPoint",{refs,branch});
+    if (!sourceOnCircle) appendObject("tangentPoint",{refs,branch});
     ids.push(appendObject("tangent",{refs,branch}));
   }
   finishConstruction(before,ids[0]);
@@ -1381,7 +1398,7 @@ function construct(p) {
     if (hit(p,o=>pointTypes.has(o.type))) {
       setStatus("Vị trí này đã có điểm. Chọn vị trí khác để tạo điểm mới.");
     } else if (target) {
-      insert("on",{refs:[target.id],t:projected(p,geometry.get(target.id))});
+      insert("on",{refs:[target.id],...onPointAttributes(p,geometry.get(target.id))});
     } else {
       insert("point",{x:p.x,y:p.y});
     }
@@ -1932,7 +1949,7 @@ canvas.addEventListener("pointermove",event=>{
       if (o.type==="point" || o.type==="annotation" || o.type==="annotationArrow") {
         o.x=target.x; o.y=target.y;
       } else {
-        o.t=projected(target,geometry.get(o.refs[0]));
+        Object.assign(o,onPointAttributes(target,geometry.get(o.refs[0])));
       }
       calculate();
       for (const row of [...$("measures").children,...$("objects").children]) {
@@ -2112,11 +2129,16 @@ function validate(data) {
         o.id<=lastId || o.id>=Number.MAX_SAFE_INTEGER || typeof o.name!=="string" ||
         o.name.length>48 || (o.hidden!==undefined && typeof o.hidden!=="boolean")) throw Error("Tệp chứa đối tượng không hợp lệ.");
     const hasDirections=o.type==="angleMark" && o.directions!==undefined;
-    const rules=hasDirections?[pointTypes,lines,lines]:referenceRules[o.type], refs=o.refs??[];
+    const isChord=o.type==="segment" && o.chord===true;
+    const explicitSemicircle=o.type==="circle" && o.semicircle===true && o.refs?.length===3;
+    const rules=isChord?[pointTypes,pointTypes,circleTypes]:explicitSemicircle?[pointTypes,pointTypes,pointTypes]:
+      hasDirections?[pointTypes,lines,lines]:referenceRules[o.type];
+    const refs=o.refs??[];
     if (!Array.isArray(refs) || rules.length!==refs.length || new Set(refs).size!==refs.length ||
         !refs.every((id,index)=>rules[index].has(seen.get(id)))) throw Error("Tệp chứa liên kết hình dựng không hợp lệ.");
     const clean={id:o.id,type:o.type,name:o.name};
     if (refs.length) clean.refs=refs;
+    if (isChord) clean.chord=true;
     if (o.hidden) clean.hidden=true;
     if ((angleTools.has(o.type) || o.type==="segmentMark") && o.markCount!==undefined) {
       if (!Number.isInteger(o.markCount) || o.markCount<1 || o.markCount>maxMarkCount) throw Error("Số nét ký hiệu không hợp lệ.");
@@ -2160,6 +2182,7 @@ function validate(data) {
     if (o.type==="on") {
       if (!Number.isFinite(o.t) || Math.abs(o.t)>1e9) throw Error("Vị trí điểm trên đường không hợp lệ.");
       clean.t=o.t;
+      if (o.arcFraction===true) clean.arcFraction=true;
     }
     if (o.type==="secant" || o.type==="secantInAngle") {
       if (!Number.isFinite(o.t) || Math.abs(o.t)>=1) throw Error("Hướng cát tuyến không hợp lệ.");
@@ -2381,7 +2404,8 @@ const geometryFacts = {
   circumcircle:"O,A,B,C (đường tròn ngoại tiếp ABC, tâm O)",
   circle:"O,A (tâm O, đi qua A)",
   opening_diameter:"O,A,B (đề mở đầu bằng đường tròn tâm O có đường kính AB; đặt A bên trái B)",
-  opening_semicircle:"O,A,B (đề cho nửa đường tròn tâm O đường kính AB; chỉ vẽ nửa cung, đặt A bên trái B; các điểm trên nửa đường tròn nằm cùng một phía của AB)",
+  opening_semicircle:"O,A,B (nửa đường tròn mở đầu, tâm O, đường kính AB; đặt A bên trái B)",
+  semicircle_diameter:"O,A,B (nửa đường tròn dựng thêm, tâm O, đường kính AB; thứ tự A,B xác định phía của cung)",
   circle_diameter:"O,A,B (đường tròn tâm O, có đường kính AB được dựng thêm sau đó)",
   tangent_at:"P,O,A (tiếp tuyến tại P của đường tròn tâm O qua A)",
   tangents_from:"P,O,A (các tiếp tuyến chưa đặt tên kẻ từ P đến đường tròn tâm O qua A)",
@@ -2405,7 +2429,7 @@ const geometryFacts = {
 };
 const triangleFacts = new Set(["triangle","acute_triangle","obtuse_triangle","right_triangle","isosceles_triangle","equilateral_triangle"]);
 const definingFacts = new Set([
-  "foot","altitude","midpoint","orthocenter","circumcenter","circumcircle","opening_diameter","opening_semicircle","circle_diameter","diameter",
+  "foot","altitude","midpoint","orthocenter","circumcenter","circumcircle","opening_diameter","opening_semicircle","semicircle_diameter","circle_diameter","diameter",
   "reflection","intersection","line_ray_intersection","ray_perpendicular_intersection","tangent_intersection","bisector_segment_intersection",
   "point_on_circle","point_outside_circle","second_circle_intersection","tangent_contact","tangent_contact_off_line",
   "perpendicular_bisector_line_intersection","perpendicular_bisectors_intersection","perpendicular_line_intersection"
@@ -2418,7 +2442,11 @@ const constructionOperations = {
   parallel:"d,A — đường qua A song song với d",
   perpendicularBisector:"A,B — đường trung trực của AB",
   bisector:"A,V,B — tia phân giác trong, V là đỉnh",
-  circle:"O,A — đường tròn tâm O qua A",
+  circle:"O,A — đường tròn tâm O qua A; giữ nghĩa tham chiếu nửa đường tròn nếu đề chỉ có nửa cung này",
+  fullCircle:"O,A — toàn bộ đường tròn tâm O qua A khi đề yêu cầu một đường tròn đầy đủ riêng",
+  semicircle:"O,A,B — nửa đường tròn tâm O, đường kính AB; đảo A và B để lấy nửa đối diện",
+  arc:"A,M,B — cung tròn từ A qua M đến B",
+  chord:"w,A,B — dây AB của đường tròn hoặc cung w, cả hai đầu phải thuộc w",
   circleThrough3:"A,B,C — đường tròn đi qua ba điểm không thẳng hàng",
   tangent:"w,M — tiếp tuyến tại M của đường tròn w; M đã thuộc w",
   secant:"w,A — cát tuyến qua điểm A ngoài đường tròn w khi đề chưa ấn định hướng",
@@ -2449,7 +2477,8 @@ const constructionOperations = {
 };
 const threeVertices=[pointTypes,pointTypes,pointTypes];
 const constructionInputRules={...referenceRules,circleThrough3:threeVertices,circleRadius:[pointTypes],
-  circleAtCenter:[pointTypes],externalPoint:[circleTypes],
+  circleAtCenter:[pointTypes],externalPoint:[circleTypes],fullCircle:[pointTypes,pointTypes],
+  semicircle:threeVertices,chord:[circleTypes,pointTypes,pointTypes],
   incenter:threeVertices,orthocenter:threeVertices,centroid:threeVertices};
 const layoutRules={
   on:[pointTypes,drawable],off:[pointTypes,drawable],inside:[pointTypes,circleTypes],
@@ -2457,7 +2486,7 @@ const layoutRules={
   distinct:[pointTypes,pointTypes],onMinorArc:[pointTypes,circleTypes,pointTypes,pointTypes]
 };
 const foundationKinds=new Set([...triangleFacts,
-  "point","point_outside_circle","opening_diameter","opening_semicircle","circle_diameter","circumcircle","shorter"]);
+  "point","point_outside_circle","opening_diameter","opening_semicircle","semicircle_diameter","circle_diameter","circumcircle","shorter"]);
 const aiHypothesesSchema = {
   type:"object",
   required:["status","title","message","facts","steps"],
@@ -2489,7 +2518,8 @@ const aiHypothesesSchema = {
 const aiInstructions = `Đọc đề hình học phẳng từ ảnh, văn bản hoặc cả hai. Trả JSON đúng schema với facts là dữ kiện khởi đầu, steps là các phép dựng, checks là các điều kiện vị trí đề cho. CT Sketch tự dựng hình động. Giữ tên điểm của đề, đặt tên riêng cho từng đối tượng phụ. Tách giả thiết, phép dựng bổ sung ở từng câu, kết luận cần chứng minh và đại lượng cần tính. Kết luận chỉ có thể dùng để nhấn nét. Chỉ tạo điểm tự do khi đề cho phép chọn tự do. Không trả mã.
 Dữ kiện khởi đầu (kind và thứ tự names):
 ${[...foundationKinds].map(kind=>"- "+kind+": "+geometryFacts[kind]).join("\n")}
-- Dùng opening_diameter chỉ khi đường kính được cho ở phần mở đầu, theo đúng thứ tự chữ cái. Nếu đề viết “nửa đường tròn” (không phải cả đường tròn) thì dùng opening_semicircle [O,A,B] thay cho opening_diameter. Circle_diameter dùng nếu dựng thêm sau. Điểm trên đường đã cho phải dựng bằng on, không khai báo point. right_triangle: đỉnh vuông đứng đầu; legLengths chỉ thêm nếu đề cho hai độ dài cạnh góc vuông theo thứ tự và cùng đơn vị.
+- Với mỗi nửa đường tròn, đặt tên riêng bằng semicircle [O,A,B]; tâm O đã được xác định từ opening_semicircle hoặc semicircle_diameter. Với bất kỳ dây nào, dựng hai đầu trên đúng đối tượng w rồi dùng chord [w,C,D]. Khi đề nói “đường thẳng CD”, dùng line [C,D] riêng nếu cần phần kéo dài của dây. Không lấy các giao điểm của cả đường tròn làm điểm thuộc nửa cung. Dùng fullCircle khi đề cho hoặc đòi hỏi một đường tròn đầy đủ riêng.
+- Dùng opening_diameter chỉ khi đường kính được cho ở phần mở đầu, theo đúng thứ tự chữ cái. Nếu đề viết “nửa đường tròn” (không phải cả đường tròn) thì dùng opening_semicircle [O,A,B] thay cho opening_diameter. Dùng semicircle_diameter hoặc circle_diameter nếu dựng thêm sau, theo đúng loại đối tượng đề yêu cầu. Điểm trên đường đã cho phải dựng bằng on, không khai báo point. right_triangle: đỉnh vuông đứng đầu; legLengths chỉ thêm nếu đề cho hai độ dài cạnh góc vuông theo thứ tự và cùng đơn vị.
 Các phép dựng (op và thứ tự inputs):
 ${Object.entries(constructionOperations).map(([op,description])=>"- "+op+": "+description).join("\n")}
 - “Tam giác ABC nội tiếp đường tròn (O)” là dữ kiện cả A, B, C thuộc cùng (O). Khai báo loại tam giác và circumcircle [O,A,B,C] trong facts. Bảng tự dựng O là tâm ngoại tiếp. Để tham chiếu (O), thêm step circle w [O,A], rồi tangent dB [w,B] hoặc tangent dC [w,C]. Không khai báo O như một điểm tự do hoặc dựng thêm O bằng step khác.
@@ -2574,7 +2604,7 @@ function readHypotheses(data) {
 function circlesUsedByPoint(step,byName) {
   if (!step) return [];
   const {op,inputs}=step;
-  const rings=new Set(["circle","circleRadius","circleAtCenter","circleThrough3"]);
+  const rings=new Set(["circle","fullCircle","arc","semicircle","circleRadius","circleAtCenter","circleThrough3"]);
   if (["on","tangentPoint","tangentPointOffLine","tangentPointMinorArc","secantPoint"].includes(op)) {
     return rings.has(byName.get(inputs[0])?.op) ? [inputs[0]] : [];
   }
@@ -2588,7 +2618,7 @@ function normalizeCircleInputs(facts,steps) {
   const byName=new Map(steps.map(step=>[step.name,step]));
   const givenRadii=new Map();
   for (const {kind,names} of facts) {
-    if (!["circle","opening_diameter","opening_semicircle","circle_diameter","circumcircle"].includes(kind)) continue;
+    if (!["circle","opening_diameter","opening_semicircle","semicircle_diameter","circle_diameter","circumcircle"].includes(kind)) continue;
     const [center,...points]=names;
     const options=givenRadii.get(center)??[];
     options.push(points);
@@ -2661,6 +2691,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
   const definitions=new Map(), freeNames=new Set(), drawnTriangles=new Map(), namedSteps=new Map();
   const anchorDirections=new Map();
   const firstShape=facts.find(({kind})=>kind!=="point");
+  const semicircles=facts.filter(({kind})=>kind==="opening_semicircle" || kind==="semicircle_diameter");
   const openingDiameter=facts.find(({kind})=>kind==="opening_diameter" || kind==="opening_semicircle")
     ??(firstShape?.kind==="circle_diameter" ? firstShape : null);
   const mainRightTriangle=facts.find(({kind})=>kind==="right_triangle");
@@ -2695,7 +2726,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
       if (kind==="isosceles_triangle") define(a,kind,[b,c]);
     }
     if (kind==="point") freeNames.add(a);
-    if (kind==="circle_diameter" || kind==="opening_diameter" || kind==="opening_semicircle") {
+    if (["circle_diameter","opening_diameter","opening_semicircle","semicircle_diameter"].includes(kind)) {
       freeNames.add(b);
       freeNames.add(c);
     }
@@ -2705,7 +2736,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
       define(b,kind,names.slice(2),1);
     }
     if (definingFacts.has(kind)) {
-      const type=({altitude:"foot",circumcircle:"circumcenter",opening_diameter:"midpoint",opening_semicircle:"midpoint",circle_diameter:"midpoint",diameter:"reflection"})[kind]??kind;
+      const type=({altitude:"foot",circumcircle:"circumcenter",opening_diameter:"midpoint",opening_semicircle:"midpoint",semicircle_diameter:"midpoint",circle_diameter:"midpoint",diameter:"reflection"})[kind]??kind;
       define(a,type,names.slice(1));
     }
   }
@@ -2765,12 +2796,14 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
         let message="Không dựng được "+label+" với cấu hình hiện tại.";
         if (["secondCircleIntersection","otherIntersection"].includes(type)) {
           message="Không dựng được "+label+": cần hai giao điểm phân biệt và phải chỉ rõ một giao điểm đã biết.";
+        } else if (type==="segment" && obj.chord) {
+          message="Hai đầu dây "+label+" phải cùng thuộc đúng đường tròn hoặc cung đã chọn.";
         } else if (type==="tangentPointMinorArc") {
           message="Không chọn được tiếp điểm "+label+" theo cung nhỏ. Kiểm tra vị trí điểm kẻ tiếp tuyến và hai đầu dây.";
         } else if (["secant","secantInAngle","secantPoint"].includes(type)) {
           message="Không dựng được "+label+": cát tuyến phải đi qua điểm ngoài và cắt đường tròn tại hai điểm phân biệt.";
         }
-        throw Object.assign(Error(message),{invalidIntersection:["intersection","secant","secantInAngle","secantPoint","tangentPointMinorArc","secondCircleIntersection","otherIntersection","oppositeSideIntersection"].includes(type)});
+        throw Object.assign(Error(message),{invalidIntersection:obj.chord || ["intersection","secant","secantInAngle","secantPoint","tangentPointMinorArc","secondCircleIntersection","otherIntersection","oppositeSideIntersection"].includes(type)});
       }
       objects.push(obj);
       geometryById.set(id,g);
@@ -2779,6 +2812,16 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
     const coords=id=>geometryById.get(id).p;
     const circlePointAngle=id=>{
       const ring=geometryById.get(id);
+      if (ring.arcSweep!==undefined) {
+        const fractions=[.29,.64,.43,.76,.16,.56,.84];
+        const occupied=objects.filter(obj=>!obj.hidden && pointTypes.has(obj.type) &&
+          pointOnGeometry(coords(obj.id),ring)).map(obj=>onPointAttributes(coords(obj.id),ring).t);
+        const choices=fractions.map((_,index)=>fractions[(index+layout)%fractions.length]);
+        const clearance=t=>Math.min(...occupied.map(previous=>Math.abs(previous-t)));
+        const t=choices.find(candidate=>clearance(candidate)>=.23) ??
+          choices.reduce((best,candidate)=>clearance(candidate)>clearance(best)?candidate:best);
+        return {t,arcFraction:true};
+      }
       const start=projected(coords(objects[id-1].refs[1]),ring);
       const occupied=objects.filter(obj=>{
         const g=geometryById.get(obj.id);
@@ -2787,8 +2830,8 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
       const offset=[.82,-.82,2.05,-2.05,.52,-.52,1.32,-1.32,2.42,-2.42,.98,-.98][layout];
       const candidates=Array.from({length:16},(_,index)=>start+offset+index*2.399963229728653);
       const clearance=angle=>Math.min(...occupied.map(t=>Math.acos(clamp(Math.cos(angle-t),-1,1))));
-      return candidates.find(angle=>clearance(angle)>=.9) ??
-        candidates.reduce((best,angle)=>clearance(angle)>clearance(best) ? angle : best);
+      return {t:candidates.find(angle=>clearance(angle)>=.9) ??
+        candidates.reduce((best,angle)=>clearance(angle)>clearance(best) ? angle : best)};
     };
     const resolve=name=>namedSteps.has(name) ? stepId(name) : pointId(name);
     const samePosition=(a,b)=>distance(coords(a),coords(b))<eps;
@@ -2818,13 +2861,17 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
       if (base.type==="perpendicularBisector") strokeBetween("segment",...base.refs);
       if (["line","ray","segment"].includes(base.type)) {
         const [a,b]=base.refs;
+        if (base.type==="segment") {
+          base.hidden=false;
+          return [a,b];
+        }
         strokeBetween("segment",a,b);
         if (foot!==undefined) {
           const origin=coords(a), direction=sub(coords(b),origin);
           const t=dot(sub(coords(foot),origin),direction)/dot(direction,direction);
           if (t<-eps || t>1+eps) strokeBetween("segment",t<0 ? a : b,foot);
         }
-        return base.refs;
+        return [a,b];
       }
       if (["parallel","perpendicular"].includes(base.type)) drawReference(base.refs[0]);
       if (foot!==undefined && ["tangent","parallel","perpendicular","bisector"].includes(base.type)) {
@@ -2866,12 +2913,32 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
       }
       return add("intersection",name,[first,second],{branch:0,hidden});
     };
-    const circle=(o,a,visible=false)=>{
-      const center=objects[o-1];
+    const semicircle=(o,start,end,visible)=>{
+      const center=coords(o), a=coords(start), b=coords(end);
+      if (distance(sub(center,a),mul(sub(b,a),.5))>eps*Math.max(1,distance(a,b))) {
+        throw Object.assign(Error("Tâm nửa đường tròn phải là trung điểm đường kính."),{invalidIntersection:true});
+      }
+      return stroke("circle",[o,start,end],!visible,objects[o-1].name+objects[start-1].name,
+        [o,start,end],{semicircle:true,diameter:[start,end],semicircleSide:1});
+    };
+    const circle=(o,a,visible=false,full=false)=>{
+      const center=objects[o-1], pointName=objects[a-1].name;
+      if (!full) {
+        const matches=semicircles.filter(({names:[name,first,last]})=>
+          name===center.name && (pointName===first || pointName===last));
+        const matchingEnds=new Map(matches.map(({names:[,first,last]})=>[first+"|"+last,[first,last]]));
+        if (matchingEnds.size>1) {
+          throw Object.assign(Error("Có nhiều nửa đường tròn qua điểm "+pointName+". Hãy tham chiếu rõ cung cần dựng."),{badPlan:true});
+        }
+        if (matchingEnds.size===1) {
+          const [first,last]=matchingEnds.values().next().value;
+          return semicircle(o,pointId(first),pointId(last),visible);
+        }
+      }
       if (center.type==="circumcenter" && center.refs.includes(a)) a=Math.min(...center.refs);
       const radiusPoint=objects[a-1];
       if (["on","intersection","secantPoint","secondCircleIntersection","otherIntersection","oppositeSideIntersection","tangentPoint","tangentPointOffLine","tangentPointMinorArc"].includes(radiusPoint.type)) {
-        const sameCircle=radiusPoint.refs.map(id=>objects[id-1]).find(obj=>obj.type==="circle" && obj.refs[0]===o);
+        const sameCircle=radiusPoint.refs.map(id=>objects[id-1]).find(obj=>obj.type==="circle" && obj.refs[0]===o && (!full || !obj.semicircle));
         if (sameCircle) {
           if (visible) sameCircle.hidden=false;
           return sameCircle.id;
@@ -2890,7 +2957,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
       radii.set(center+":"+p,[center,p]);
     };
     const tangentAt=(circleId,p,hidden)=>{
-      if (tangentContacts(geometryById.get(circleId),coords(p)).length!==1) {
+      if (!pointOnGeometry(coords(p),geometryById.get(circleId))) {
         const {name}=objects[p-1], center=objects[objects[circleId-1].refs[0]-1].name;
         throw Object.assign(Error("Chưa xác định được "+name+" thuộc đường tròn tâm "+center+
           ". Kiểm tra dữ kiện nội tiếp hoặc cách dựng tâm trước khi kẻ tiếp tuyến."),{badPlan:true});
@@ -2925,7 +2992,12 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
       });
       const [a,b]=refs, attrs={hidden:show===false};
       let id;
-      if (op==="circle") id=circle(a,b,show!==false);
+      if (op==="circle" || op==="fullCircle") id=circle(a,b,show!==false,op==="fullCircle");
+      else if (op==="semicircle") id=semicircle(a,b,refs[2],show!==false);
+      else if (op==="chord") {
+        const c=refs[2], endpoints=[Math.min(b,c),Math.max(b,c)];
+        id=stroke("segment",[b,c,a],show===false,objects[b-1].name+objects[c-1].name,[...endpoints,a],{chord:true});
+      }
       else if (op==="circleRadius" || op==="circleAtCenter") {
         const edge=add("radiusPoint","",[a],{value:value??3,hidden:true});
         id=circle(a,edge,show!==false);
@@ -2962,7 +3034,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
         if (op==="on") {
           const g=geometryById.get(a);
           if (g.kind==="circle") {
-            attrs.t=circlePointAngle(a);
+            Object.assign(attrs,circlePointAngle(a));
           } else attrs.t=Number.isFinite(g.max) ? g.max*.43 : 95+layout*10;
         }
         if (op==="angleMark") attrs.showAngleValue=false;
@@ -3103,7 +3175,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
         }
         case "point_on_circle": {
           const ring=circle(a,b);
-          id=add("on",name,[ring],{t:circlePointAngle(ring)});
+          id=add("on",name,[ring],circlePointAngle(ring));
           break;
         }
         case "reflection":
@@ -3143,16 +3215,14 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
         case "circle": case "circumcircle":
           circle(a,b,true);
           break;
-        case "opening_diameter": case "opening_semicircle": case "circle_diameter": {
-          const ring=circle(a,b,true);
+        case "opening_semicircle": case "semicircle_diameter":
+          semicircle(a,b,c,true);
           strokeBetween("segment",b,c);
-          if (kind==="opening_semicircle") {
-            const ringObj=objects[ring-1];
-            ringObj.semicircle=true;
-            ringObj.diameter=[b,c];
-          }
           break;
-        }
+        case "opening_diameter": case "circle_diameter":
+          circle(a,b,true,true);
+          strokeBetween("segment",b,c);
+          break;
         case "tangent_at":
           tangentAt(circle(b,c,true),a,false);
           break;
@@ -3160,7 +3230,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
           const ring=circle(b,c,true);
           const contacts=tangentContacts(geometryById.get(ring),coords(a));
           if (!contacts.length) throw Error("Điểm "+names[0]+" nằm trong đường tròn nên chưa dựng được tiếp tuyến.");
-          if (contacts.length===1) includeRadius(ring,a);
+          if (pointOnGeometry(coords(a),geometryById.get(ring))) includeRadius(ring,a);
           for (const branch of contacts.keys()) tangent(ring,a,branch,false);
           break;
         }
@@ -3268,7 +3338,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
           const offset=sub(o,center);
           o.x=center.x+offset.x*cos-offset.y*sin;
           o.y=center.y+offset.x*sin+offset.y*cos;
-        } else if (o.type==="on" && geometryById.get(o.refs[0]).kind==="circle") {
+        } else if (o.type==="on" && !o.arcFraction && geometryById.get(o.refs[0]).kind==="circle") {
           o.t+=angle;
         }
       }
