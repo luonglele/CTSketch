@@ -138,7 +138,7 @@ let context = canvas.getContext("2d");
 const groups = [
   ["Thao tác", [
     ["select","↖","Chọn & kéo","V",[]],["box","▣","Chọn vùng","B",[]],
-    ["annotation","Aa","Chữ / Công thức","",[]]
+    ["annotation","Aa","Chữ / Công thức","",[]],["annotationArrow","→","Mũi tên","",[]]
   ]],
   ["Dựng hình", [
     ["point","•","Điểm","P",[]],["segment","╱","Đoạn thẳng","D",["điểm đầu","điểm cuối"]],
@@ -162,7 +162,7 @@ const groups = [
 ];
 const tools = Object.fromEntries(groups.flatMap(([, items]) => items.map(item => [item[0], item])));
 const types = {
-  annotation:"Chữ / Công thức", point:"Điểm tự do", on:"Điểm trên đường", segment:"Đoạn thẳng", ray:"Tia", line:"Đường thẳng",
+  annotation:"Chữ / Công thức", annotationArrow:"Mũi tên", point:"Điểm tự do", on:"Điểm trên đường", segment:"Đoạn thẳng", ray:"Tia", line:"Đường thẳng",
   circle:"Đường tròn", arc:"Cung tròn", intersection:"Giao điểm", midpoint:"Trung điểm", parallel:"Song song",
   perpendicular:"Vuông góc", tangent:"Tiếp tuyến", tangentPoint:"Tiếp điểm", bisector:"Tia phân giác",
   tangentPointOffLine:"Tiếp điểm ngoài đường thẳng", tangentPointMinorArc:"Tiếp điểm theo cung nhỏ", perpendicularBisector:"Đường trung trực",
@@ -360,6 +360,7 @@ function evaluate(o, lookup) {
   let p;
   switch(o.type) {
     case "annotation": return {kind:"annotation",p:point(o.x,o.y)};
+    case "annotationArrow": return {kind:"annotationArrow",p:point(o.x,o.y),end:point(o.endX,o.endY)};
     case "point": p = point(o.x,o.y); break;
     case "on": p = evaluateOn(a,o.t); break;
     case "intersection": {
@@ -633,6 +634,7 @@ function fit() {
     if (o.hidden || !g) continue;
     if (g.kind === "point") bounds.push(g.p);
     if (g.kind === "annotation") bounds.push(...annotationBounds(o).map(toWorld));
+    if (g.kind === "annotationArrow") bounds.push(g.p,g.end);
     if (g.kind === "circle") bounds.push(add(g.c,point(g.r,g.r)),sub(g.c,point(g.r,g.r)));
     if (g.kind === "straight") {
       bounds.push(Number.isFinite(g.min) ? evaluateOn(g,g.min) : g.a);
@@ -871,6 +873,14 @@ function semicircleSideFor(o,g,ends) {
   // Không có điểm trên cung: chọn nửa phía trên màn hình (y nhỏ hơn).
   return midPlus.y<=midMinus.y ? 1 : -1;
 }
+function annotationArrowPaths(start,end) {
+  const delta=sub(end,start), length=norm(delta);
+  if (length<eps) return [];
+  const axis=mul(delta,1/length), normal=point(-axis.y,axis.x);
+  const head=Math.min(13,length*.42);
+  const base=sub(end,mul(axis,head));
+  return [[start,end],[add(base,mul(normal,head*.47)),end,sub(base,mul(normal,head*.47))]];
+}
 function paintObjects(objects,exporting,wholeSegments=false) {
   for (const o of objects) {
     const g = drawGeometry(o);
@@ -937,6 +947,14 @@ function paintObjects(objects,exporting,wholeSegments=false) {
     context.fillText(o.name,label.x,label.y);
   }
   for (const o of objects) {
+    if (o.hidden || o.type!=="annotationArrow") continue;
+    const g=geometry.get(o.id);
+    const hot=!exporting && (selection.has(o.id) || hovered===o.id);
+    for (const path of annotationArrowPaths(toScreen(g.p),toScreen(g.end))) {
+      pathStroke(path,hot?colors.select:drawingColors.line,hot?2.4:1.8);
+    }
+  }
+  for (const o of objects) {
     if (o.hidden || o.type!=="annotation" || (!exporting && annotationTarget?.id===o.id)) continue;
     const p=toScreen(o), layout=annotationLayout(o);
     context.save();
@@ -964,6 +982,9 @@ function draw(exporting=false) {
   if (!exporting && angleCursor && angleTools.has(active)) drawAnglePreview();
   if (!exporting) {
     if (drag?.kind==="box" && drag.moved) drawSelectionFrame(drag.start,drag.last);
+    if (drag?.kind==="annotationArrow" && drag.moved) {
+      for (const path of annotationArrowPaths(drag.start,drag.last)) pathStroke(path,drawingColors.line,1.8);
+    }
     $("copy-selection").disabled=!hasCopyableSelection();
   }
   $("scale").textContent = Math.round(view.scale*100)+"%";
@@ -1066,6 +1087,7 @@ function updateHint() {
   else if (hasCopyableSelection() && ["select","box"].includes(active)) $("hint").textContent="Nhấn Ctrl+C để sao chép hình đã chọn, rồi nhấn Ctrl+V trong Word.";
   else if (active==="select") $("hint").textContent="Kéo vùng trống để di chuyển bảng. Giữ Shift khi kéo vùng trống để chọn theo khung.";
   else if (active==="box") $("hint").textContent="Kéo khung để chọn các đối tượng cần sao chép. Giữ Shift khi kéo để chọn thêm.";
+  else if (active==="annotationArrow") $("hint").textContent="Kéo từ bước trước đến bước sau để vẽ mũi tên.";
   else if (active==="annotation") $("hint").textContent="Bấm để nhập chữ trên hình. Dán công thức tại con trỏ. Bấm ra ngoài hoặc nhấn Ctrl+Enter để lưu.";
   else if (active==="point") $("hint").textContent="Bấm vào vùng trống để tạo điểm tự do, hoặc bấm lên đường để tạo điểm di động trên đường.";
   else if (active==="angleMark" && !picks.length) $("hint").textContent="Bấm lên đoạn để tạo vạch, hoặc kéo từ đỉnh vào trong góc. Bấm lại ký hiệu để đổi số vạch hoặc cung.";
@@ -1141,8 +1163,9 @@ function hit(p,accept,radius=12) {
       if (!rectangleContains(toScreen(p),...annotationBounds(o))) continue;
       offset=2;
     } else if (isPoint(g)) offset = distance(g.p,p)*view.scale;
-    else if (angleTools.has(o.type) || o.type==="segmentMark") {
-      const paths=objectMarkPaths(o,g), screen=toScreen(p), bounds=measureBounds(o);
+    else if (angleTools.has(o.type) || o.type==="segmentMark" || o.type==="annotationArrow") {
+      const paths=o.type==="annotationArrow"?annotationArrowPaths(toScreen(g.p),toScreen(g.end)):objectMarkPaths(o,g);
+      const screen=toScreen(p), bounds=measureBounds(o);
       offset=bounds && rectangleContains(screen,...bounds)?3:Infinity;
       for (const path of paths) {
         for (let i=1;i<path.length;i++) {
@@ -1491,6 +1514,10 @@ function objectMarkPaths(o,g) {
   return (measurePlacement(o)?.arcs??[]).map(arcPath);
 }
 function inSelectionBox(o,g,lo,hi) {
+  if (g.kind==="annotationArrow") {
+    return annotationArrowPaths(toScreen(g.p),toScreen(g.end)).some(path=>
+      path.slice(1).some((end,index)=>rectangleIntersectsLine(path[index],sub(end,path[index]),0,1,lo,hi)));
+  }
   if (g.kind==="annotation") {
     const [min,max]=annotationBounds(o);
     return min.x<=hi.x && max.x>=lo.x && min.y<=hi.y && max.y>=lo.y;
@@ -1829,6 +1856,11 @@ canvas.addEventListener("pointerdown",event=>{
     openAnnotation(world);
     return;
   }
+  if (active==="annotationArrow") {
+    event.preventDefault();
+    startDrag(event,p,"annotationArrow");
+    return;
+  }
   if (active==="circle") {
     const first=!circleCenter;
     if (first) circleCenter=constructionAnchor(world);
@@ -1877,7 +1909,7 @@ canvas.addEventListener("pointerdown",event=>{
   message="";
   refresh();
   if (!extend && label) startDrag(event,p,"label",{object:o,before:snapshot(),offset:o.labelOffset??defaultLabelOffset});
-  else if (!extend && ["point","on","annotation"].includes(o.type)) {
+  else if (!extend && ["point","on","annotation","annotationArrow"].includes(o.type)) {
     startDrag(event,p,"point",{object:o,before:snapshot(),offset:sub(geometry.get(o.id).p,world)});
   }
 });
@@ -1893,7 +1925,11 @@ canvas.addEventListener("pointermove",event=>{
     } else if (drag.kind==="point") {
       const target=add(toWorld(p),drag.offset);
       const o=drag.object;
-      if (o.type==="point" || o.type==="annotation") {
+      if (o.type==="annotationArrow") {
+        o.endX+=target.x-o.x;
+        o.endY+=target.y-o.y;
+      }
+      if (o.type==="point" || o.type==="annotation" || o.type==="annotationArrow") {
         o.x=target.x; o.y=target.y;
       } else {
         o.t=projected(target,geometry.get(o.refs[0]));
@@ -1945,7 +1981,7 @@ canvas.addEventListener("pointermove",event=>{
     : accepts);
   const next=o?.id??null;
   lastBoardPosition=p;
-  canvas.style.cursor=active==="annotation"?"text":active==="select"?(target.label?"move":o?(["point","on","annotation"].includes(o.type)?"grab":"pointer"):event.shiftKey?"crosshair":"grab"):"crosshair";
+  canvas.style.cursor=active==="annotation"?"text":active==="select"?(target.label?"move":o?(["point","on","annotation","annotationArrow"].includes(o.type)?"grab":"pointer"):event.shiftKey?"crosshair":"grab"):"crosshair";
   if (hovered!==next) {
     hovered=next;
     draw();
@@ -1998,6 +2034,11 @@ function finishDrag(event) {
   if (done.kind==="point" || done.kind==="label") record(done.before);
   if (event.type==="pointerup") {
     const p=local(event);
+    if (done.kind==="annotationArrow" && distance(done.start,p)>=4) {
+      const start=toWorld(done.start), end=toWorld(p);
+      insert("annotationArrow",{...start,endX:end.x,endY:end.y},"");
+      return;
+    }
     if (done.kind==="box") {
       if (!done.extend) selection.clear();
       if (distance(done.start,p)>=3) selectBox(done.start,p);
@@ -2034,7 +2075,7 @@ document.addEventListener("wheel",event=>{
 },{passive:false,capture:true});
 
 const referenceRules = {
-  annotation:[],point:[],on:[drawable],segment:[pointTypes,pointTypes],ray:[pointTypes,pointTypes],
+  annotation:[],annotationArrow:[],point:[],on:[drawable],segment:[pointTypes,pointTypes],ray:[pointTypes,pointTypes],
   line:[pointTypes,pointTypes],circle:[pointTypes,pointTypes],arc:[pointTypes,pointTypes,pointTypes],midpoint:[pointTypes,pointTypes],
   intersection:[drawable,drawable],secondCircleIntersection:[lines,circleTypes,pointTypes],
   otherIntersection:[drawable,drawable,pointTypes],
@@ -2100,10 +2141,16 @@ function validate(data) {
       if (!Array.isArray(o.directions) || o.directions.length!==2 || !o.directions.every(dir=>dir===1 || dir===-1)) throw Error("Hướng ký hiệu góc không hợp lệ.");
       clean.directions=o.directions;
     }
-    if (o.type==="point" || o.type==="annotation") {
+    if (o.type==="point" || o.type==="annotation" || o.type==="annotationArrow") {
       if (![o.x,o.y].every(Number.isFinite) || Math.max(Math.abs(o.x),Math.abs(o.y))>1e9) throw Error("Tọa độ điểm không hợp lệ.");
       clean.x=o.x;
       clean.y=o.y;
+    }
+    if (o.type==="annotationArrow") {
+      if (![o.endX,o.endY].every(Number.isFinite) || Math.max(Math.abs(o.endX),Math.abs(o.endY))>1e9 ||
+          Math.hypot(o.endX-o.x,o.endY-o.y)<eps) throw Error("Mũi tên không hợp lệ.");
+      clean.endX=o.endX;
+      clean.endY=o.endY;
     }
     if (o.type==="annotation") Object.assign(clean,annotationContent(o));
     if (Object.hasOwn(geometryValueLimits,o.type)) {
@@ -2170,6 +2217,7 @@ function hasCopyableSelection() {
   return false;
 }
 function artworkExtent(o,g) {
+  if (g.kind==="annotationArrow") return annotationArrowPaths(toScreen(g.p),toScreen(g.end)).flat();
   if (g.kind==="annotation") return annotationBounds(o);
   if (g.kind==="straight") return lineEnds(displayStrokes.get(o.id)??g,true)??[];
   if (g.kind==="circle") {
@@ -3537,7 +3585,7 @@ document.addEventListener("keydown",event=>{
   if (event.altKey) return;
   if (key==="escape") {
     clearConstruction();
-    if (drag?.kind==="angle" || drag?.kind==="box") drag=null;
+    if (["angle","box","annotationArrow"].includes(drag?.kind)) drag=null;
     picks=[];
     selection.clear();
     message="";
