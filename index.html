@@ -15,7 +15,8 @@
 .color-dialog{width:min(390px,calc(100% - 28px));border:1px solid var(--line);border-radius:14px;padding:0;background:var(--paper);color:#192941;box-shadow:0 18px 60px #12234838}
 .color-dialog::backdrop{background:#17274775}.color-form{padding:20px;display:grid;gap:14px}.color-form h2{margin:0 0 4px;font-size:20px}.color-form label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:650}.color-form input[type=color]{width:52px;height:32px;padding:2px;border:1px solid var(--line);border-radius:6px;background:white;cursor:pointer}.color-actions{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
 .settings-section{margin:0;padding:12px;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px}.settings-section legend{padding:0 4px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.settings-choice{justify-content:flex-start!important;font-weight:550!important;gap:8px!important;cursor:pointer}.settings-choice input{width:auto;accent-color:var(--blue)}.settings-section .btn{justify-self:start;margin-top:4px}
-.annotation-input{min-height:115px;font-family:Georgia,serif!important;font-size:16px!important}
+.inline-annotation{position:absolute;z-index:3;min-width:96px;width:max-content;max-height:calc(100% - 8px);overflow:auto;border:1px solid var(--blue);border-radius:4px;background:#fff;box-shadow:0 2px 9px #253b6020}
+.inline-annotation [contenteditable]{outline:none;padding:3px;min-height:1.4em;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.32}.inline-annotation .annotation-formula{display:inline}.canvas-wrap .annotation-formula canvas{display:inline-block;touch-action:auto;cursor:text}
 </style>
 </head>
 <body>
@@ -28,7 +29,7 @@
     <button type="button" class="btn" id="save">Lưu bài</button>
     <button type="button" class="btn" id="copy-selection" title="Sao chép hình đã chọn (Ctrl+C)" aria-keyshortcuts="Control+C Meta+C" disabled>Sao chép hình</button>
     <button type="button" class="btn" id="settings-open" aria-haspopup="dialog">Cài đặt</button>
-    <button type="button" class="btn primary" id="export">Xuất PNG</button>
+    <button type="button" class="btn primary" id="export">Xuất PDF</button>
     <input id="file" type="file" accept=".json,application/json">
   </div>
 </header>
@@ -46,6 +47,9 @@
       </div>
     </div>
     <div class="canvas-wrap">
+      <div id="annotation-editor" class="inline-annotation" hidden>
+        <div id="annotation-input" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Chữ hoặc công thức"></div>
+      </div>
       <canvas id="canvas" aria-label="Bảng vẽ hình học tương tác"></canvas>
       <div class="zoom">
         <button type="button" class="btn" id="minus" aria-label="Thu nhỏ">−</button>
@@ -87,20 +91,6 @@
     <div class="color-actions">
       <span></span>
       <button type="submit" class="btn primary">Xong</button>
-    </div>
-  </form>
-</dialog>
-<dialog id="annotation-dialog" class="ai-dialog" aria-labelledby="annotation-title">
-  <form id="annotation-form" class="ai-form">
-    <h2 id="annotation-title">Chữ hoặc công thức</h2>
-    <label for="annotation-input">Nội dung
-      <textarea id="annotation-input" class="annotation-input" maxlength="16000" placeholder="Gõ chữ hoặc dán MathML từ MathType"></textarea>
-    </label>
-    <p class="ai-note">Có thể dán ảnh công thức trực tiếp vào khung vẽ. Dán MathML tại đây nếu muốn sửa nội dung.</p>
-    <p class="ai-status" id="annotation-message" role="status"></p>
-    <div class="ai-actions">
-      <button type="button" id="annotation-cancel" class="btn">Hủy</button>
-      <button type="submit" class="btn primary">Áp dụng</button>
     </div>
   </form>
 </dialog>
@@ -609,6 +599,7 @@ function restore(history,other) {
   refresh();
 }
 function loadScene(title,objects) {
+  if (annotationTarget) closedAnnotation();
   clearConstruction();
   drag=null;
   scene = {format:"bang-hinh",version:1,title,objects:structuredClone(objects)};
@@ -946,7 +937,7 @@ function paintObjects(objects,exporting,wholeSegments=false) {
     context.fillText(o.name,label.x,label.y);
   }
   for (const o of objects) {
-    if (o.hidden || o.type!=="annotation") continue;
+    if (o.hidden || o.type!=="annotation" || (!exporting && annotationTarget?.id===o.id)) continue;
     const p=toScreen(o), layout=annotationLayout(o);
     context.save();
     context.textAlign="left";
@@ -976,6 +967,7 @@ function draw(exporting=false) {
     $("copy-selection").disabled=!hasCopyableSelection();
   }
   $("scale").textContent = Math.round(view.scale*100)+"%";
+  placeInlineEditor();
 }
 function syncDrawingColorFields() {
   for (const [key,field] of Object.entries(drawingColorFields)) field.value=drawingColors[key];
@@ -1074,7 +1066,7 @@ function updateHint() {
   else if (hasCopyableSelection() && ["select","box"].includes(active)) $("hint").textContent="Nhấn Ctrl+C để sao chép hình đã chọn, rồi nhấn Ctrl+V trong Word.";
   else if (active==="select") $("hint").textContent="Kéo vùng trống để di chuyển bảng. Giữ Shift khi kéo vùng trống để chọn theo khung.";
   else if (active==="box") $("hint").textContent="Kéo khung để chọn các đối tượng cần sao chép. Giữ Shift khi kéo để chọn thêm.";
-  else if (active==="annotation") $("hint").textContent="Bấm vào vị trí muốn đặt chữ, rồi gõ nội dung hoặc dán công thức MathType.";
+  else if (active==="annotation") $("hint").textContent="Bấm để nhập chữ trên hình. Dán công thức tại con trỏ. Bấm ra ngoài hoặc nhấn Ctrl+Enter để lưu.";
   else if (active==="point") $("hint").textContent="Bấm vào vùng trống để tạo điểm tự do, hoặc bấm lên đường để tạo điểm di động trên đường.";
   else if (active==="angleMark" && !picks.length) $("hint").textContent="Bấm lên đoạn để tạo vạch, hoặc kéo từ đỉnh vào trong góc. Bấm lại ký hiệu để đổi số vạch hoặc cung.";
   else if (active==="circle") $("hint").textContent=circleCenter
@@ -1426,7 +1418,9 @@ function kindIcon(o) {
   return tools[o.type]?.[1] || "•";
 }
 function displayName(o) {
-  return o.name || (o.type==="annotation" ? (o.image?"Ảnh công thức":o.text?.split("\n")[0].slice(0,48)||"Công thức") : types[o.type]);
+  if (o.name || o.type!=="annotation") return o.name || types[o.type];
+  const text=annotationParts(o).find(part=>part.text?.trim())?.text.trim();
+  return text?.split("\n")[0].slice(0,48) || (o.image?"Ảnh công thức":"Công thức");
 }
 function makeRow(o) {
   const button=document.createElement("button");
@@ -1585,7 +1579,7 @@ function updateProps(objects) {
       if (event.key==="Enter") name.blur();
     });
     props.append(label,name);
-    if (o.type==="annotation" && !o.image) {
+    if (o.type==="annotation") {
       const edit=document.createElement("button");
       edit.type="button";
       edit.className="btn";
@@ -1809,7 +1803,7 @@ canvas.addEventListener("dblclick",event=>{
   if (event.button!==0 || drag || circlePointer || aiDialog.open || settingsDialog.open) return;
   const p=local(event);
   const annotation=hit(toWorld(p),item=>item.type==="annotation");
-  if (annotation && !annotation.image) {
+  if (annotation) {
     event.preventDefault();
     openAnnotation(point(annotation.x,annotation.y),annotation);
     return;
@@ -1822,6 +1816,7 @@ canvas.addEventListener("dblclick",event=>{
 });
 canvas.addEventListener("pointerdown",event=>{
   if (drag || circlePointer || (event.button!==0 && event.button!==1)) return;
+  if (annotationTarget && !finishInlineAnnotation()) return;
   const p=local(event), world=toWorld(p);
   if (event.button===1) {
     event.preventDefault();
@@ -1830,6 +1825,7 @@ canvas.addEventListener("pointerdown",event=>{
   }
   lastBoardPosition=p;
   if (active==="annotation") {
+    event.preventDefault();
     openAnnotation(world);
     return;
   }
@@ -2109,23 +2105,7 @@ function validate(data) {
       clean.x=o.x;
       clean.y=o.y;
     }
-    if (o.type==="annotation") {
-      if (o.image!==undefined) {
-        if (o.text!==undefined || o.mathml!==undefined || typeof o.image!=="string" || o.image.length>3_500_000 ||
-            !pngAnnotationPattern.test(o.image) || ![o.imageWidth,o.imageHeight].every(d=>Number.isFinite(d) && d>=1 && d<=480)) {
-          throw Error("Ảnh công thức trong tệp không hợp lệ.");
-        }
-        clean.image=o.image;
-        clean.imageWidth=o.imageWidth;
-        clean.imageHeight=o.imageHeight;
-      } else if (typeof o.mathml==="string" && o.mathml.length<=16000) {
-        const parsed=readMathML(o.mathml);
-        if (!parsed || o.text!==undefined) throw Error("Đối tượng công thức không hợp lệ.");
-        clean.mathml=parsed.source;
-      } else if (o.mathml===undefined && typeof o.text==="string" && o.text.trim() && o.text.length<=2000) {
-        clean.text=o.text;
-      } else throw Error("Nội dung chữ hoặc công thức không hợp lệ.");
-    }
+    if (o.type==="annotation") Object.assign(clean,annotationContent(o));
     if (Object.hasOwn(geometryValueLimits,o.type)) {
       if (!validGeometryValue(o.type,o.value)) throw Error("Giá trị phép dựng không hợp lệ.");
       clean.value=o.value;
@@ -2209,7 +2189,10 @@ function artworkExtent(o,g) {
   return [...objectMarkPaths(o,g).flat(),...(measureBounds(o)??[])];
 }
 function selectionArt() {
-  const objects=scene.objects.filter(o=>selection.has(o.id) && !o.hidden && geometry.get(o.id));
+  return visibleArt(scene.objects.filter(o=>selection.has(o.id)));
+}
+function visibleArt(candidates) {
+  const objects=candidates.filter(o=>!o.hidden && geometry.get(o.id));
   let left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity;
   for (const o of objects) {
     for (const p of artworkExtent(o,geometry.get(o.id))) {
@@ -2226,18 +2209,26 @@ function selectionArt() {
   const density=Math.min(Math.max(1,ratio),4096/Math.max(w,h));
   return {objects,left:left-margin,top:top-margin,w,h,density};
 }
-function selectionPng({objects,left,top,w,h,density}) {
+function artworkCanvas({objects,left,top,w,h,density},whiteBackground=false) {
   const image=document.createElement("canvas");
   image.width=Math.ceil(w*density);
   image.height=Math.ceil(h*density);
   const boardContext=context;
   context=image.getContext("2d");
   try {
+    if (whiteBackground) {
+      context.fillStyle="#fff";
+      context.fillRect(0,0,image.width,image.height);
+    }
     context.setTransform(density,0,0,density,-left*density,-top*density);
     paintObjects(objects,true,true);
   } finally {
     context=boardContext;
   }
+  return image;
+}
+function selectionPng(artwork) {
+  const image=artworkCanvas(artwork);
   return new Promise((resolve,reject)=>{
     image.toBlob(blob=>{
       if (blob) resolve(blob);
@@ -3514,27 +3505,6 @@ $("save").addEventListener("click",()=>{
   savedSnapshot=snapshot();
   setStatus("Đã tải xuống tệp bài dựng JSON.");
 });
-$("export").addEventListener("click",async ()=>{
-  const name=fileStem()+".png";
-  try {
-    await waitForAnnotationImages(scene.objects);
-  } catch {
-    setStatus("Không đọc được ảnh công thức để xuất PNG.");
-    return;
-  }
-  draw(true);
-  canvas.toBlob(blob=>{
-    if (!blob) {
-      setStatus("Chưa xuất được ảnh PNG.");
-      return;
-    }
-    const url=URL.createObjectURL(blob);
-    download(url,name);
-    setTimeout(()=>URL.revokeObjectURL(url),30000);
-    setStatus("Đã tải xuống ảnh PNG.");
-  },"image/png");
-  draw();
-});
 $("undo").addEventListener("click",()=>restore(undo,redo));
 $("redo").addEventListener("click",()=>restore(redo,undo));
 $("grid").addEventListener("change",()=>draw());
@@ -3542,7 +3512,7 @@ $("plus").addEventListener("click",()=>zoom(1.2));
 $("minus").addEventListener("click",()=>zoom(1/1.2));
 $("fit").addEventListener("click",fit);
 document.addEventListener("keydown",event=>{
-  if (aiDialog.open || settingsDialog.open || annotationEditor.open || event.target.closest("input,textarea,[contenteditable]")) return;
+  if (aiDialog.open || settingsDialog.open || event.target.closest("input,textarea,[contenteditable]")) return;
   const key=event.key.toLowerCase();
   if (key==="c" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
     if (hasCopyableSelection() && !window.getSelection?.()?.toString()) {
@@ -3582,9 +3552,10 @@ document.addEventListener("keydown",event=>{
     if (match) switchTool(match[0]);
   }
 });
-const annotationEditor=$("annotation-dialog");
+const annotationEditor=$("annotation-editor");
 const annotationInput=$("annotation-input");
-const annotationMessage=$("annotation-message");
+const inlineFormulaParts=new WeakMap();
+const inlinePendingParts=new WeakSet();
 let annotationTarget=null;
 let lastBoardPosition=null;
 const formulaCache=new WeakMap();
@@ -3750,7 +3721,8 @@ function annotationImage(object) {
 }
 
 function waitForAnnotationImages(objects) {
-  return Promise.all(objects.filter(o=>o.image&&!o.hidden).map(o=>annotationImage(o).ready));
+  return Promise.all(objects.filter(o=>o.type==="annotation"&&!o.hidden).flatMap(annotationParts)
+    .filter(part=>part.image).map(part=>annotationImage(part).ready));
 }
 
 function clipboardFormulaImage(clipboard) {
@@ -3793,7 +3765,7 @@ async function prepareFormulaImage(source) {
   }
 }
 
-function annotationLayout(object) {
+function annotationPartBox(object) {
   if (object.image) {
     const {bitmap}=annotationImage(object);
     const {imageWidth:w,imageHeight:a}=object;
@@ -3809,30 +3781,60 @@ function annotationLayout(object) {
     }
     return mathBox(cached.root,labelFontSize);
   }
-  const spacing=labelFontSize*1.33;
-  return placedMath(object.text.split("\n").map((line,index)=>[annotationToken(line,labelFontSize),0,index*spacing]));
+  return annotationToken(object.text,labelFontSize);
+}
+
+function annotationContent(object) {
+  function cleanPart(part) {
+    if (typeof part?.image==="string" && part.image.length<=3_500_000 &&
+        pngAnnotationPattern.test(part.image) && part.text===undefined && part.mathml===undefined &&
+        [part.imageWidth,part.imageHeight].every(d=>Number.isFinite(d)&&d>=1&&d<=480)) {
+      return {image:part.image,imageWidth:part.imageWidth,imageHeight:part.imageHeight};
+    }
+    if (typeof part?.mathml==="string" && part.mathml.length<=16000 && part.image===undefined && part.text===undefined) {
+      const parsed=readMathML(part.mathml);
+      if (parsed) return {mathml:parsed.source};
+    }
+    if (typeof part?.text==="string" && part.text.length<=2000 && part.image===undefined && part.mathml===undefined) {
+      return {text:part.text};
+    }
+    throw Error("Nội dung chữ hoặc công thức không hợp lệ.");
+  }
+  if (object.runs===undefined) return cleanPart(object);
+  if (!Array.isArray(object.runs) || !object.runs.length || object.runs.length>100 ||
+      object.text!==undefined || object.mathml!==undefined || object.image!==undefined) {
+    throw Error("Ô chữ chứa quá nhiều thành phần hoặc có định dạng không hợp lệ.");
+  }
+  const runs=object.runs.map(cleanPart);
+  if (new Blob([JSON.stringify(runs)]).size>3_500_000) throw Error("Ô chữ vượt quá giới hạn dung lượng.");
+  return {runs};
+}
+
+function annotationLayout(object) {
+  const lines=[[]];
+  for (const part of annotationParts(object)) {
+    if (part.text===undefined) {
+      lines.at(-1).push(annotationPartBox(part));
+      continue;
+    }
+    part.text.split("\n").forEach((line,index)=>{
+      if (index) lines.push([]);
+      lines.at(-1).push(annotationPartBox({text:line}));
+    });
+  }
+  let nextTop=null;
+  const rows=lines.map(items=>{
+    const box=mathRow(items.length?items:[annotationPartBox({text:""})]);
+    const y=nextTop===null ? 0 : nextTop+box.a;
+    nextTop=y+box.d+labelFontSize*.28;
+    return [box,0,y];
+  });
+  return placedMath(rows);
 }
 
 function annotationBounds(object) {
   const box=annotationLayout(object), anchor=toScreen(object);
   return [point(anchor.x-3,anchor.y-box.a-3),point(anchor.x+box.w+3,anchor.y+box.d+3)];
-}
-
-function openAnnotation(position,object=null) {
-  annotationTarget={position,id:object?.id};
-  annotationInput.value=object?.mathml??object?.text??"";
-  annotationMessage.textContent="";
-  annotationEditor.showModal();
-  annotationInput.focus();
-}
-
-function annotationValues(value) {
-  const raw=value.trim();
-  if (!raw) throw Error("Hãy nhập chữ hoặc dán công thức.");
-  const math=readMathML(raw);
-  if (math) return {mathml:math.source};
-  if (raw.length>2000) throw Error("Chú thích được tối đa 2.000 ký tự.");
-  return {text:raw};
 }
 
 function pastedMath(clipboard) {
@@ -3850,43 +3852,202 @@ function pastedMath(clipboard) {
   return null;
 }
 
-$("annotation-form").addEventListener("submit",event=>{
-  event.preventDefault();
+function closedAnnotation() {
+  annotationTarget=null;
+  annotationEditor.hidden=true;
+  annotationInput.replaceChildren();
+}
+function annotationParts(object) {
+  return object.runs??[object];
+}
+function placeInlineEditor() {
   if (!annotationTarget) return;
+  const anchor=toScreen(annotationTarget.position);
+  const x=clamp(anchor.x-4,0,Math.max(0,width-96));
+  annotationEditor.style.left=x+"px";
+  annotationEditor.style.top=clamp(anchor.y-labelFontSize-3,0,Math.max(0,height-30))+"px";
+  annotationEditor.style.maxWidth=Math.max(90,width-x-5)+"px";
+  annotationInput.style.font=labelFont();
+  annotationInput.style.color=drawingColors.line;
+}
+function inlineFormula(part) {
+  const node=document.createElement("span");
+  node.contentEditable="false";
+  node.className="annotation-formula";
+  node.setAttribute("aria-label","Công thức");
+  const art=document.createElement("canvas");
+  const box=annotationPartBox(part);
+  const density=Math.max(1,Math.min(3,ratio));
+  art.width=Math.max(1,Math.ceil(box.w*density+2));
+  art.height=Math.max(1,Math.ceil((box.a+box.d)*density+2));
+  art.style.width=art.width/density+"px";
+  art.style.height=art.height/density+"px";
+  art.style.verticalAlign=-(box.d+1/density)+"px";
+  function paint() {
+    const previous=context;
+    context=art.getContext("2d");
+    try {
+      context.setTransform(density,0,0,density,0,0);
+      context.fillStyle=drawingColors.line;
+      context.textBaseline="alphabetic";
+      box.draw(1/density,box.a+1/density);
+    } finally {
+      context=previous;
+    }
+  }
+  if (part.image) annotationImage(part).ready.then(paint,()=>{});
+  else paint();
+  node.append(art);
+  inlineFormulaParts.set(node,part);
+  return node;
+}
+function readInlineAnnotation() {
+  const parts=[];
+  function addText(text) {
+    if (!text) return;
+    if (parts.at(-1)?.text!==undefined) parts.at(-1).text+=text;
+    else parts.push({text});
+  }
+  function visit(node) {
+    if (node.nodeType===3) {addText(node.nodeValue);return;}
+    const formula=inlineFormulaParts.get(node);
+    if (formula) {parts.push(formula);return;}
+    if (node.nodeName==="BR") {addText("\n");return;}
+    if (["DIV","P"].includes(node.nodeName) && parts.length && !parts.at(-1).text?.endsWith("\n")) addText("\n");
+    for (const child of node.childNodes) visit(child);
+  }
+  for (const child of annotationInput.childNodes) visit(child);
+  if (parts.at(-1)?.text!==undefined) parts.at(-1).text=parts.at(-1).text.trimEnd();
+  return parts.filter(part=>part.text!=="" && !inlinePendingParts.has(part));
+}
+function finishInlineAnnotation() {
+  if (!annotationTarget) return true;
+  if (annotationTarget.pending) {
+    annotationTarget.commitOnReady=true;
+    return false;
+  }
+  const target=annotationTarget;
+  const parts=readInlineAnnotation();
+  if (!parts.length) {
+    closedAnnotation();
+    draw();
+    return true;
+  }
   try {
-    const values=annotationValues(annotationInput.value);
-    const object=get(annotationTarget.id);
+    const values=annotationContent(parts.length===1?parts[0]:{runs:parts});
+    const object=get(target.id);
+    const remaining=scene.objects.filter(item=>item!==object);
+    const size=new Blob([JSON.stringify({...scene,objects:remaining},null,2),JSON.stringify(values,null,2)]).size;
+    if (size>3_900_000) throw Error("Bài dựng đã gần giới hạn dung lượng. Hãy dùng ảnh công thức nhỏ hơn.");
+    closedAnnotation();
     if (object?.type==="annotation") {
       const before=snapshot();
-      delete object.text;
-      delete object.mathml;
+      for (const key of ["text","mathml","image","imageWidth","imageHeight","runs"]) delete object[key];
       Object.assign(object,values);
       finishConstruction(before,object.id);
-    } else {
-      insert("annotation",{...annotationTarget.position,...values},"");
+    } else insert("annotation",{...target.position,...values},"");
+    return true;
+  } catch(error) {
+    setStatus(error.message);
+    annotationInput.focus();
+    return false;
+  }
+}
+function openAnnotation(position,object=null) {
+  if (annotationTarget && !finishInlineAnnotation()) return;
+  annotationTarget={position,id:object?.id,pending:0,commitOnReady:false};
+  annotationEditor.hidden=false;
+  if (object) {
+    for (const part of annotationParts(object)) {
+      annotationInput.append(part.text!==undefined?document.createTextNode(part.text):inlineFormula(part));
     }
-    annotationEditor.close();
-  } catch(error) {
-    annotationMessage.textContent=error.message;
+  }
+  placeInlineEditor();
+  draw();
+  annotationInput.focus();
+  const range=document.createRange();
+  range.selectNodeContents(annotationInput);
+  range.collapse(false);
+  const selection=window.getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+function insertAtAnnotationCaret(node) {
+  const selection=window.getSelection();
+  const range=selection.rangeCount?selection.getRangeAt(0):document.createRange();
+  if (!annotationInput.contains(range.commonAncestorContainer)) {
+    range.selectNodeContents(annotationInput);
+    range.collapse(false);
+  }
+  range.deleteContents();
+  range.insertNode(node);
+  range.setStartAfter(node);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+annotationInput.addEventListener("blur",()=>{finishInlineAnnotation();});
+annotationInput.addEventListener("keydown",event=>{
+  if (event.isComposing) return;
+  if (event.key==="Escape") {
+    event.preventDefault();
+    closedAnnotation();
+    draw();
+  } else if (event.key==="Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    finishInlineAnnotation();
   }
 });
-$("annotation-cancel").addEventListener("click",()=>annotationEditor.close());
-annotationEditor.addEventListener("close",()=>{annotationTarget=null;});
-annotationInput.addEventListener("paste",event=>{
-  if (!event.clipboardData) return;
+annotationInput.addEventListener("paste",async event=>{
+  if (!event.clipboardData || !annotationTarget) return;
+  event.preventDefault();
   try {
-    const math=pastedMath(event.clipboardData);
-    if (!math) return;
-    event.preventDefault();
-    annotationInput.value=math;
-    annotationMessage.textContent="";
+    const clipboard=event.clipboardData;
+    const source=clipboardFormulaImage(clipboard);
+    const mathml=source?null:pastedMath(clipboard);
+    if (mathml) {
+      insertAtAnnotationCaret(inlineFormula({mathml}));
+      return;
+    }
+    if (!source) {
+      const plain=clipboard.getData("text/plain");
+      if (plain) insertAtAnnotationCaret(document.createTextNode(plain.replace(/\r\n?/g,"\n")));
+      else setStatus("Trình duyệt chưa nhận được ảnh công thức từ clipboard.");
+      return;
+    }
+    const target=annotationTarget, placeholder=document.createElement("span");
+    placeholder.contentEditable="false";
+    placeholder.textContent="…";
+    const pendingPart={text:""};
+    inlinePendingParts.add(pendingPart);
+    inlineFormulaParts.set(placeholder,pendingPart);
+    insertAtAnnotationCaret(placeholder);
+    target.pending++;
+    try {
+      const picture=await prepareFormulaImage(source);
+      if (annotationTarget===target && annotationInput.contains(placeholder)) {
+        const selection=window.getSelection();
+        const parent=placeholder.parentNode;
+        const after=Array.from(parent.childNodes).indexOf(placeholder)+1;
+        const preserveCaret=selection.isCollapsed && selection.anchorNode===parent && selection.anchorOffset===after;
+        const formula=inlineFormula(picture);
+        placeholder.replaceWith(formula);
+        if (preserveCaret) selection.collapse(parent,Array.from(parent.childNodes).indexOf(formula)+1);
+      }
+    } catch {
+      placeholder.remove();
+      setStatus("Không đọc được ảnh công thức.");
+    } finally {
+      target.pending--;
+      if (annotationTarget===target && target.commitOnReady && !target.pending) finishInlineAnnotation();
+    }
   } catch(error) {
-    event.preventDefault();
-    annotationMessage.textContent=error.message;
+    setStatus(error.message);
   }
 });
+
 document.addEventListener("paste",async event=>{
-  if (!event.clipboardData || annotationEditor.open || aiDialog.open || settingsDialog.open ||
+  if (!event.clipboardData || annotationTarget || aiDialog.open || settingsDialog.open ||
       event.target.closest("input,textarea,[contenteditable]")) return;
   try {
     const clipboard=event.clipboardData;
@@ -3913,6 +4074,62 @@ document.addEventListener("paste",async event=>{
   } catch(error) {
     event.preventDefault();
     setStatus(error.message);
+  }
+});
+
+function drawingPdf(jpeg,pixelWidth,pixelHeight) {
+  const portrait=pixelHeight>=pixelWidth;
+  const pageWidth=portrait?595.28:841.89, pageHeight=portrait?841.89:595.28;
+  const margin=28.35, scale=Math.min((pageWidth-2*margin)/pixelWidth,(pageHeight-2*margin)/pixelHeight);
+  const w=pixelWidth*scale,h=pixelHeight*scale;
+  const commands=`q\n${w.toFixed(3)} 0 0 ${h.toFixed(3)} ${((pageWidth-w)/2).toFixed(3)} ${((pageHeight-h)/2).toFixed(3)} cm\n/Im0 Do\nQ\n`;
+  const encoder=new TextEncoder(), chunks=[], offsets=[0];
+  let length=0;
+  function append(chunk) {
+    const bytes=typeof chunk==="string"?encoder.encode(chunk):chunk;
+    chunks.push(bytes);
+    length+=bytes.byteLength;
+  }
+  function object(number,...parts) {
+    offsets[number]=length;
+    append(number+" 0 obj\n");
+    for (const part of parts) append(part);
+    append("\nendobj\n");
+  }
+  append("%PDF-1.4\n");
+  object(1,"<< /Type /Catalog /Pages 2 0 R >>");
+  object(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  object(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  object(4,`<< /Type /XObject /Subtype /Image /Width ${pixelWidth} /Height ${pixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.byteLength} >>\nstream\n`,jpeg,"\nendstream");
+  object(5,`<< /Length ${commands.length} >>\nstream\n`,commands,"endstream");
+  const xref=length;
+  append("xref\n0 6\n0000000000 65535 f \n");
+  for(const offset of offsets.slice(1)) append(String(offset).padStart(10,"0")+" 00000 n \n");
+  append(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(chunks,{type:"application/pdf"});
+}
+
+$("export").addEventListener("click",async ()=>{
+  if (!finishInlineAnnotation()) return;
+  const exportingScene=scene, name=fileStem()+".pdf";
+  try {
+    await waitForAnnotationImages(scene.objects);
+    if (scene!==exportingScene) return;
+    const artwork=visibleArt(scene.objects);
+    if (!artwork) {
+      setStatus("Bài dựng chưa có hình để xuất PDF.");
+      return;
+    }
+    artwork.density=Math.min(Math.max(2,ratio),4096/Math.max(artwork.w,artwork.h));
+    const raster=artworkCanvas(artwork,true);
+    const image=await new Promise((resolve,reject)=>raster.toBlob(blob=>
+      blob?resolve(blob):reject(Error("Không kết xuất được hình.")),"image/jpeg",.97));
+    const url=URL.createObjectURL(drawingPdf(new Uint8Array(await image.arrayBuffer()),raster.width,raster.height));
+    download(url,name);
+    setTimeout(()=>URL.revokeObjectURL(url),30000);
+    setStatus("Đã tải xuống tệp PDF.");
+  } catch(error) {
+    setStatus("Không xuất được PDF. "+error.message);
   }
 });
 
