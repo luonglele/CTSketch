@@ -2492,10 +2492,10 @@ const foundationKinds=new Set([...triangleFacts,
   "point","point_outside_circle","opening_diameter","opening_semicircle","semicircle_diameter","circle_diameter","circumcircle","cyclic_quadrilateral","shorter"]);
 const aiHypothesesSchema = {
   type:"object",
-  required:["status","title","message","facts","steps"],
+  required:["status","title","message","sourceText","facts","steps"],
   properties:{
     status:{type:"string",enum:["ok","unsupported"]},
-    title:{type:"string"}, message:{type:"string"},
+    title:{type:"string"}, message:{type:"string"}, sourceText:{type:"string"},
     facts:{type:"array",items:{
       type:"object",required:["kind","names"],
       properties:{
@@ -2519,6 +2519,7 @@ const aiHypothesesSchema = {
   }
 };
 const aiInstructions = `Đọc đề hình học phẳng từ ảnh, văn bản hoặc cả hai. Trả JSON đúng schema với facts là dữ kiện khởi đầu, steps là các phép dựng, checks là các điều kiện vị trí đề cho. CT Sketch tự dựng hình động. Giữ tên điểm của đề, đặt tên riêng cho từng đối tượng phụ. Tách giả thiết, phép dựng bổ sung ở từng câu, kết luận cần chứng minh và đại lượng cần tính. Kết luận chỉ có thể dùng để nhấn nét. Chỉ tạo điểm tự do khi đề cho phép chọn tự do. Không trả mã.
+- Nếu có ảnh, chép nguyên văn đề từ ảnh vào sourceText trước khi lập facts và steps. Giữ đúng thứ tự chữ cái trong tên hình, tên tâm và các quan hệ. Bỏ đầu trang, chân trang và thông tin quảng cáo. Chép ký hiệu tên điểm bằng chữ thường dùng trong đề, ví dụ ABCD và (O), không thêm định dạng LaTeX. Nếu chỉ có văn bản, sourceText có thể để trống vì CT Sketch đã có văn bản gốc.
 Dữ kiện khởi đầu (kind và thứ tự names):
 ${[...foundationKinds].map(kind=>"- "+kind+": "+geometryFacts[kind]).join("\n")}
 - Với mỗi nửa đường tròn, đặt tên riêng bằng semicircle [O,A,B]; tâm O đã được xác định từ opening_semicircle hoặc semicircle_diameter. Với bất kỳ dây nào, dựng hai đầu trên đúng đối tượng w rồi dùng chord [w,C,D]. Khi đề nói “đường thẳng CD”, dùng line [C,D] riêng nếu cần phần kéo dài của dây. Không lấy các giao điểm của cả đường tròn làm điểm thuộc nửa cung. Dùng fullCircle khi đề cho hoặc đòi hỏi một đường tròn đầy đủ riêng.
@@ -2553,7 +2554,28 @@ const distinctLineEndpoints={
 const validGeometryName=name=>typeof name==="string" && /^\p{L}[\p{L}\p{N}_'′₀-₉]{0,11}$/u.test(name.trim());
 const normalizeGeometryName=name=>name.trim().normalize("NFC").replaceAll("′","'");
 
-function readHypotheses(data) {
+function mergeCyclicQuadrilaterals(facts,sources) {
+  const label="[A-Z](?:[0-9₀-₉]+|['′])?";
+  const vertices=Array(4).fill("("+label+")").join("\\s*");
+  const namedCircle="(?:(?:đường\\s+tròn)\\s*)?(?:(?:có\\s+)?tâm\\s*|(?=\\())\\(?\\s*("+label+")\\s*\\)?";
+  const declaration=new RegExp(
+    "(?:^|[\\s:;.])(?:cho(?:\\s+rằng)?|giả\\s+sử|xét)\\s+(?:tứ\\s+giác\\s+"+
+    vertices+"|"+vertices+"\\s+là\\s+tứ\\s+giác)\\s+nội\\s+tiếp\\s+"+namedCircle,"giu");
+  const key=([center,...points])=>[center,...points.sort()].join("|");
+  const given=new Map();
+  for (const source of sources) {
+    const text=source.normalize("NFC").replace(/[{}$*]/g,"").replace(/\\(?:left|right|mathrm|mathit)\b/g,"");
+    for (const match of text.matchAll(declaration)) {
+      const labels=(match[1] ? match.slice(1,5) : match.slice(5,9)).map(normalizeGeometryName);
+      const names=[normalizeGeometryName(match[9]),...labels];
+      if (new Set(names).size!==5 || given.has(key(names))) continue;
+      given.set(key(names),{kind:"cyclic_quadrilateral",names});
+    }
+  }
+  return [...facts.filter(fact=>fact.kind!=="cyclic_quadrilateral" || !given.has(key(fact.names))),...given.values()];
+}
+
+function readHypotheses(data,{problem="",hasImage=false}={}) {
   if (data?.status==="unsupported") {
     return {unsupported:typeof data.message==="string" && data.message.trim()
       ? data.message.trim().slice(0,300) : "CT Sketch chưa hỗ trợ dạng đề này."};
@@ -2563,7 +2585,9 @@ function readHypotheses(data) {
       data.facts.length<1 || data.facts.length>60 || rawSteps.length>100 || !Array.isArray(rawChecks) || rawChecks.length>40) {
     throw Error("Danh sách giả thiết hoặc bước dựng sai định dạng.");
   }
-  const facts=data.facts.map((fact,index)=>{
+  const sourceText=typeof data.sourceText==="string" ? data.sourceText.trim().slice(0,16000) : "";
+  if (hasImage && !sourceText) throw Error("Gemini chưa chép lại được đề trong ảnh để kiểm tra giả thiết.");
+  const facts=mergeCyclicQuadrilaterals(data.facts.map((fact,index)=>{
     const {kind,names,legLengths}=fact??{};
     const signature=Object.hasOwn(geometryFacts,kind) && geometryFacts[kind];
     if (!signature || !Array.isArray(names) || names.length!==signature.split(" ")[0].split(",").length ||
@@ -2581,7 +2605,7 @@ function readHypotheses(data) {
       throw Error("Giả thiết "+(index+1)+" cần hai độ dài cạnh góc vuông hợp lệ.");
     }
     return {kind,names:labels,...(legLengths ? {legLengths} : {})};
-  });
+  }),[problem,sourceText]);
   const steps=rawSteps.map((step,index)=>{
     const {op,name,inputs,show,branch,value}=step??{};
     if (!Object.hasOwn(constructionOperations,op) || !validGeometryName(name) ||
@@ -3260,7 +3284,8 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
               positions.some(p=>Math.abs(distance(center,p)-radius)>eps*Math.max(1,radius)) ||
               ![1,-1].some(direction=>followsCircleOrder(angles,direction))) {
             throw Object.assign(Error("Bốn đỉnh "+names.slice(1).join("")+
-              " phải nằm trên đường tròn tâm "+names[0]+" theo đúng thứ tự ghi trong đề."),{badPlan:true});
+              " phải nằm trên đường tròn tâm "+names[0]+" theo đúng thứ tự ghi trong đề."),
+              {badPlan:true,cyclicOrder:names});
           }
           const existing=objects.find(o=>o.type==="circle" && !o.semicircle && o.refs[0]===a &&
             positions.every(p=>pointOnGeometry(p,geometryById.get(o.id))));
@@ -3607,7 +3632,7 @@ aiForm.addEventListener("submit",async event=>{
       let hypotheses, parsed;
       try {
         parsed=JSON.parse(output);
-        hypotheses=readHypotheses(parsed);
+        hypotheses=readHypotheses(parsed,{problem,hasImage:!!imagePart});
         if (hypotheses.unsupported) {
           if (attempt===0 && (problem || imagePart)) {
             feedback={loiTrichXuat:hypotheses.unsupported,yeuCau:"Xét các phép dựng tương đương trước khi kết luận chưa hỗ trợ."};
@@ -3633,6 +3658,10 @@ aiForm.addEventListener("submit",async event=>{
         if (error.coincidentPoints) {
           feedback.yeuCau="Đối chiếu lại cách xác định các điểm "+error.coincidentPoints.join(" và ")+
             " với đề gốc. Với chân đường vuông góc, đọc lại điểm xuất phát và đường đích. Chỉ dùng coincident nếu đề thực sự quy định cùng vị trí.";
+        }
+        if (error.cyclicOrder) {
+          feedback.thuTuNoiTiep=error.cyclicOrder;
+          feedback.yeuCau="Giữ thứ tự đỉnh đúng theo nguyên văn. Với đỉnh chỉ được cho nằm trên đường tròn, dùng on trên cùng đường tròn và để CT Sketch xếp vị trí.";
         }
         aiStatus.textContent="Đang đọc lại giả thiết…";
       }
