@@ -17,6 +17,9 @@
 .settings-section{margin:0;padding:12px;border:1px solid var(--line);border-radius:10px;display:grid;gap:8px}.settings-section legend{padding:0 4px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}.settings-choice{justify-content:flex-start!important;font-weight:550!important;gap:8px!important;cursor:pointer}.settings-choice input{width:auto;accent-color:var(--blue)}.settings-section .btn{justify-self:start;margin-top:4px}
 .inline-annotation{position:absolute;z-index:3;min-width:96px;width:max-content;max-height:calc(100% - 8px);overflow:auto;border:1px solid var(--blue);border-radius:4px;background:#fff;box-shadow:0 2px 9px #253b6020}
 .inline-annotation [contenteditable]{outline:none;padding:3px;min-height:1.4em;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.32}.inline-annotation .annotation-formula{display:inline}.canvas-wrap .annotation-formula canvas{display:inline-block;touch-action:auto;cursor:text}
+.workspace-title,.workspace-title-input{color:inherit;text-align:left;font-size:14px;font-weight:750}
+.workspace-title{border:0;background:none;padding:4px 0;cursor:text}
+.workspace-title-input{width:260px;border:1px solid var(--blue);border-radius:5px;padding:4px 6px}
 </style>
 </head>
 <body>
@@ -37,7 +40,8 @@
   <nav class="panel tools" id="tools" aria-label="Công cụ dựng hình"></nav>
   <section class="work" aria-label="Bảng dựng hình">
     <div class="canvas-top">
-      <span class="title" id="title"></span>
+      <button type="button" class="title workspace-title" id="title"></button>
+      <input class="title workspace-title-input" id="title-input" type="text" maxlength="100" aria-label="Tên trang vẽ" hidden>
       <div class="actions">
         <select class="btn" id="workspace-page" aria-label="Trang vẽ"></select>
         <button type="button" class="btn" id="undo" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác">↶</button>
@@ -263,6 +267,7 @@ let segmentStart = null, segmentEnd = null;
 let angleCursor = null, angleSizePreview = null;
 const workspaces=[];
 let workspaceIndex=-1;
+const defaultWorkspaceTitle="Bài dựng mới";
 
 function arcOffset(angle,g) {
   const offset=(angle-g.arcStart)*Math.sign(g.arcSweep);
@@ -647,12 +652,35 @@ function restore(history,other) {
   message = "";
   refresh();
 }
-function createWorkspace(title="Bài dựng mới",objects=[]) {
+function createWorkspace(title=defaultWorkspaceTitle,objects=[]) {
   return {scene:{format:"bang-hinh",version:1,title,objects},undo:[],redo:[],view:null,grid:false};
 }
 function storeWorkspace() {
+  finishWorkspaceTitle();
   if (workspaceIndex<0) return;
   Object.assign(workspaces[workspaceIndex],{scene,undo,redo,view:{...view},grid:$("grid").checked});
+}
+function finishWorkspaceTitle(save=true) {
+  const input=$("title-input");
+  if (input.hidden) return;
+  const title=input.value.trim().normalize("NFC") || scene.title;
+  input.hidden=true;
+  $("title").hidden=false;
+  if (save && title!==scene.title) {
+    const before=snapshot();
+    scene.title=title;
+    record(before);
+    refresh();
+  }
+}
+function editWorkspaceTitle() {
+  if (!finishInlineAnnotation()) return;
+  const input=$("title-input");
+  input.value=scene.title;
+  $("title").hidden=true;
+  input.hidden=false;
+  input.focus();
+  input.select();
 }
 function showWorkspace(index) {
   clearConstruction();
@@ -1771,7 +1799,11 @@ function refresh() {
   calculate();
   draw();
   updateHint();
-  $("title").textContent=scene.title;
+  const title=$("title");
+  title.textContent=scene.title;
+  title.title=scene.title+" · Nhấp đúp để đổi tên";
+  const currentPage=$("workspace-page").options[workspaceIndex];
+  if (currentPage) currentPage.title=scene.title;
   $("undo").disabled=!undo.length;
   $("redo").disabled=!redo.length;
   $("clear-canvas").disabled=!scene.objects.length;
@@ -3728,6 +3760,19 @@ $("clear-canvas").addEventListener("click",()=>{
   switchTool("select");
   setStatus("Đã xóa trang vẽ. Nhấn Ctrl+Z để hoàn tác.");
 });
+$("title").addEventListener("dblclick",editWorkspaceTitle);
+$("title").addEventListener("keydown",event=>{
+  if (event.key!=="Enter" && event.key!==" ") return;
+  event.preventDefault();
+  editWorkspaceTitle();
+});
+$("title-input").addEventListener("blur",()=>finishWorkspaceTitle());
+$("title-input").addEventListener("keydown",event=>{
+  if (event.isComposing || (event.key!=="Enter" && event.key!=="Escape")) return;
+  event.preventDefault();
+  finishWorkspaceTitle(event.key==="Enter");
+  $("title").focus();
+});
 $("workspace-page").addEventListener("change",event=>{
   const index=Number(event.target.value);
   if (index===workspaceIndex) return;
@@ -4443,27 +4488,49 @@ function workspaceRaster(objects,camera) {
   }
 }
 
+function pdfPageRaster(art,title) {
+  const portrait=!art || art.height>=art.width;
+  const width=portrait?538.58:785.19, height=portrait?785.19:538.58;
+  const density=Math.max(2,ratio), header=34;
+  const page=document.createElement("canvas");
+  page.width=Math.round(width*density);
+  page.height=Math.round(height*density);
+  const ctx=page.getContext("2d");
+  ctx.setTransform(page.width/width,0,0,page.height/height,0,0);
+  ctx.fillStyle="#fff";
+  ctx.fillRect(0,0,width,height);
+  ctx.fillStyle="#192941";
+  ctx.font=labelFont(16,false);
+  ctx.textBaseline="top";
+  ctx.fillText(title,0,2,width);
+  if (art) {
+    const scale=Math.min(width/art.width,(height-header)/art.height);
+    const w=art.width*scale,h=art.height*scale;
+    ctx.drawImage(art,(width-w)/2,header+(height-header-h)/2,w,h);
+  }
+  return page;
+}
+
 $("export").addEventListener("click",async event=>{
   const button=event.currentTarget;
   if (button.disabled || !finishInlineAnnotation()) return;
   storeWorkspace();
-  const pages=workspaces.map(page=>({objects:structuredClone(page.scene.objects),view:page.view}));
+  const pages=workspaces.map(page=>({title:page.scene.title,objects:structuredClone(page.scene.objects),view:page.view}));
   const name=fileStem()+".pdf";
   button.disabled=true;
   try {
     const images=[];
+    let hasContent=false;
     for (const page of pages) {
       await waitForAnnotationImages(page.objects);
-      const raster=workspaceRaster(page.objects,page.view);
-      if (!raster) {
-        images.push(null);
-        continue;
-      }
+      const art=workspaceRaster(page.objects,page.view);
+      hasContent ||= !!art || page.title!==defaultWorkspaceTitle;
+      const raster=pdfPageRaster(art,page.title);
       const image=await new Promise((resolve,reject)=>raster.toBlob(blob=>
         blob?resolve(blob):reject(Error("Không kết xuất được hình.")),"image/jpeg",.97));
       images.push({jpeg:new Uint8Array(await image.arrayBuffer()),pixelWidth:raster.width,pixelHeight:raster.height});
     }
-    if (!images.some(Boolean)) {
+    if (!hasContent) {
       setStatus("Bài dựng chưa có hình để xuất PDF.");
       return;
     }
