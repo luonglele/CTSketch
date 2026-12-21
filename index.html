@@ -2462,6 +2462,7 @@ const constructionOperations = {
   otherIntersection:"d,e,K — giao điểm còn lại của d và e khi đã biết giao điểm K",
   oppositeSideIntersection:"d,e,l,P — giao điểm của d và e khác phía với P đối với đường thẳng chứa l",
   midpoint:"A,B — trung điểm của AB",
+  foot:"P,U,V — hình chiếu của P lên đường thẳng UV; hai đầu U,V xác định đường chiếu",
   footOnLine:"P,d — chân vuông góc từ P xuống đường chứa d",
   reflectPoint:"A,O — điểm đối xứng của A qua O",
   circumcenter:"A,B,C — tâm ngoại tiếp của tam giác ABC",
@@ -2486,7 +2487,8 @@ const constructionInputRules={...referenceRules,circleThrough3:threeVertices,cir
 const layoutRules={
   on:[pointTypes,drawable],off:[pointTypes,drawable],inside:[pointTypes,circleTypes],
   outside:[pointTypes,circleTypes],sameSide:[pointTypes,pointTypes,lines],oppositeSide:[pointTypes,pointTypes,lines],
-  distinct:[pointTypes,pointTypes],onMinorArc:[pointTypes,circleTypes,pointTypes,pointTypes]
+  distinct:[pointTypes,pointTypes],coincident:[pointTypes,pointTypes],
+  onMinorArc:[pointTypes,circleTypes,pointTypes,pointTypes]
 };
 const foundationKinds=new Set([...triangleFacts,
   "point","point_outside_circle","opening_diameter","opening_semicircle","semicircle_diameter","circle_diameter","circumcircle","shorter"]);
@@ -2530,7 +2532,7 @@ ${Object.entries(constructionOperations).map(([op,description])=>"- "+op+": "+de
 - “Trên đoạn MB lấy C sao cho MC=MA”: dựng segment s [M,B], circle u [M,A] với show:false, rồi intersection C [s,u]. “Một điểm ở phía đối diện với M đối với AB”: dùng oppositeSideIntersection theo đúng hai đối tượng cắt nhau, đường mốc AB và điểm M. Dùng segment nếu đề nói cắt đoạn, hoặc ký hiệu cạnh/đoạn như MD mà không nói đường thẳng. Khi một đoạn chỉ có một điểm chung với đường tròn, dùng intersection và bỏ branch; chỉ dùng otherIntersection nếu đề cho rõ một giao điểm đã biết.
 - Lập thứ tự dựng từ dữ kiện độc lập đến đối tượng phụ thuộc, kể cả các mục trong facts. Ví dụ điểm A ngoài đường tròn xác định bằng externalPoint [w] khi đã có w; chỉ dùng point_outside_circle [A,O,R] nếu R đã được xác định độc lập với A. Nếu đã khai báo A bằng một cách, bổ sung quan hệ vị trí qua checks thay vì định nghĩa lại A.
 - Mỗi step cần name duy nhất. Tên đường tự đặt như d1, tên đường tròn như w1. inputs chứa đúng tên điểm hoặc đối tượng được tham chiếu theo mô tả. Dùng show:false cho đường trợ dựng cần ẩn. Các đường và tia nêu trong đề để hiện; chúng được vẽ với độ dài tự căn theo các điểm. Đừng lặp một điểm để tạo đường đi qua điểm đó. Đường vuông góc phải tham chiếu đường làm mốc.
-- Ví dụ “qua A kẻ d vuông góc MN, d cắt tia BC ở D” khai báo line m [M,N], perpendicular d [m,A], ray r [B,C], intersection D [d,r]. Nếu “I là chân từ A xuống BM”, khai báo line k [B,M], footOnLine I [A,k]. Bảng nối BM và AI. Nếu I là chân từ A xuống tiếp tuyến tại B, khai báo tangent k [w,B], footOnLine I [A,k]; bảng nối BI và AI ngay cả khi k là đường trợ dựng.
+- Với “X là chân đường vuông góc kẻ từ P đến đường thẳng UV” hoặc “X là hình chiếu của P lên UV”, dùng step foot X [P,U,V]. Đọc đủ tên chân X, điểm xuất phát P và hai đầu U,V của đường đích. Đường đích là đường được nêu sau “đến”, “xuống”, “lên” hoặc “trên”; không lấy đường đã dùng để dựng P. Bảng tự nối UV, PX và đánh dấu góc vuông. Nếu đường đích là đường có tên hoặc tiếp tuyến, dùng footOnLine X [P,d] với đúng đối tượng d. Ví dụ nếu I là chân từ A xuống tiếp tuyến tại B, khai báo tangent k [w,B], footOnLine I [A,k]; bảng nối BI và AI. Với “qua A kẻ d vuông góc MN, d cắt tia BC ở D”, khai báo line m [M,N], perpendicular d [m,A], ray r [B,C], intersection D [d,r].
 - “Dây BC của (O)” cho biết cả B và C thuộc (O). Nếu đường tròn được cho trước và dây chưa cho vị trí, đặt B, C bằng hai bước on riêng trên w. Nếu BC cố định và (O) di động qua B, C, bắt đầu từ hai điểm B, C, dựng trung trực d của BC (có thể ẩn), đặt O bằng on [d] rồi dựng circle w [O,B]. Vẽ dây BC. “A trên tia đối của tia BC” có gốc B và thứ tự A–B–C; dùng pointAlong A [B,C] với value âm (chẳng hạn -0.55 khi chưa cho khoảng cách), hoặc dựng tia từ B qua ảnh của C đối xứng tâm B rồi đặt A trên tia. Không dùng externalPoint tùy ý. Nếu N là tiếp điểm thuộc cung nhỏ BC, dùng tangentPointMinorArc N [w,A,B,C] branch 0. Tiếp điểm còn lại M dùng cùng phép dựng branch 1 khi một tiếp điểm thuộc cung nhỏ và tiếp điểm còn lại ở ngoài cung.
 - “Cho đường tròn tâm O, A nằm ngoài, từ A kẻ hai tiếp tuyến AB, AC”: dùng point O trong facts, circleAtCenter w [O], externalPoint A [w], tangentPoint B [w,A] branch=0 và tangentPoint C [w,A] branch=1. Nếu bán kính đã biết thì dùng circleRadius; nếu đã cho điểm thuộc đường tròn từ trước thì dùng circle. Không lấy tiếp điểm B hoặc C chưa dựng làm đầu mút bán kính để xác định w.
 - Cát tuyến cắt đường tròn ở hai điểm phân biệt. “Từ A ngoài (O) kẻ cát tuyến AMN” quy định thứ tự A, M, N trên cùng tia: M nằm giữa A và N. Nếu hướng chưa cho, khai báo secant d [w,A]. Nếu tia AN nằm giữa AO và AC, dùng secantInAngle d [w,A,O,C] thay cho secant. Dựng secantPoint M [w,d,A] branch=0 và secantPoint N [w,d,A] branch=1. Dùng cùng d cho M và N. Nếu đề đã cho phương, một điểm thuộc cát tuyến hoặc chính đường thẳng d, dùng đường đã xác định thay cho secant d. Với nhiều cát tuyến từ A, tạo một đường riêng cho từng cặp giao điểm. Không tạo M, N tự do.
@@ -2539,7 +2541,7 @@ ${Object.entries(constructionOperations).map(([op,description])=>"- "+op+": "+de
 - Quy tất cả độ dài có đơn vị về cm trước khi điền value và legLengths. Dùng pointAlong cho trung điểm theo tỉ lệ, đoạn kéo dài, chia đoạn. Ví dụ D trên đoạn BC, BD/DC=2/3 thì pointAlong D [B,C] với value=0.4. Dùng midpoint nếu đề trực tiếp cho trung điểm. Dùng pointAtDistance nếu biết độ dài trên tia. Góc và độ dài để tính dùng dữ kiện cho sẵn, không gán đáp số thành giả thiết.
 - Hai cặp cạnh đối song song: dựng đỉnh còn lại của hình bình hành bằng giao hai đường song song. Hình chữ nhật/thoi/vuông: giữ thêm điều kiện vuông góc hoặc cạnh bằng nhau tùy hình. Theo Thalès, nếu D trên AB và DE song song BC thì dựng đường qua D song song BC rồi cắt đường AC tại E. Khi dùng Pythagore hoặc đồng dạng, kiểm tra đúng cạnh huyền, cạnh tương ứng và thứ tự đỉnh. Đa giác đều: từ tâm và đỉnh đầu, dùng rotatePoint với góc 360° chia số cạnh và nối các đỉnh tuần tự.
 - Dùng orthocenter cho trực tâm, centroid cho trọng tâm, incenter cho tâm nội tiếp. Đường tròn nội tiếp dựng bằng circle [I,H] với H là chân chiếu từ tâm I xuống một cạnh, H có thể ẩn nếu không được đặt tên. Để dựng đường tròn bán kính biết số, dùng circleRadius. Để dựng đường phân giác ngoài, dựng một điểm trên tia đối bằng reflectPoint rồi lấy bisector của đúng hai tia.
-- checks là tùy chọn. Dùng on hoặc off [P,d] để kiểm tra thuộc hoặc ngoài đường đỡ, inside hoặc outside [P,w] với đường tròn, sameSide hoặc oppositeSide [P,Q,d] để kiểm tra phía, distinct [P,Q] cho hai điểm phân biệt, onMinorArc [P,w,B,C] khi cần kiểm tra P nằm trong cung nhỏ BC của w. Chỉ đưa điều kiện đã cho hoặc quan hệ cần để chọn vị trí hợp lệ theo giả thiết. checks lọc cấu hình ban đầu; nếu P phụ thuộc vào d, phải dựng P bằng phép tương ứng. Khi có hai nghiệm hợp lệ, dùng phép chọn phía/đoạn/tia hoặc branch 0/1 cho điểm tùy ý. Khi cát tuyến AB đi qua B đã thuộc đường tròn, dùng otherIntersection với B. Với đường tròn qua A,B,C cắt đoạn MD tại I và D là tâm, dùng intersection trên đoạn MD; D không thuộc đường tròn.
+- checks là tùy chọn. Dùng on hoặc off [P,d] để kiểm tra thuộc hoặc ngoài đường đỡ, inside hoặc outside [P,w] với đường tròn, sameSide hoặc oppositeSide [P,Q,d] để kiểm tra phía, distinct [P,Q] cho hai điểm phân biệt, onMinorArc [P,w,B,C] khi cần kiểm tra P nằm trong cung nhỏ BC của w. Các điểm có tên khác nhau mặc định được đặt ở vị trí phân biệt; chỉ dùng coincident [P,Q] nếu giả thiết thực sự quy định hai tên cho cùng một vị trí. Chỉ đưa điều kiện đã cho hoặc quan hệ cần để chọn vị trí hợp lệ theo giả thiết. checks lọc cấu hình ban đầu; nếu P phụ thuộc vào d, phải dựng P bằng phép tương ứng. Khi có hai nghiệm hợp lệ, dùng phép chọn phía/đoạn/tia hoặc branch 0/1 cho điểm tùy ý. Khi cát tuyến AB đi qua B đã thuộc đường tròn, dùng otherIntersection với B. Với đường tròn qua A,B,C cắt đoạn MD tại I và D là tâm, dùng intersection trên đoạn MD; D không thuộc đường tròn.
 - Nếu đề dùng góc để tính hoặc minh hoạ, có thể thêm hai đoạn và angleMark. Nếu dữ kiện cần thiết bị thiếu, ảnh mờ, hoặc phép dựng thiết yếu chưa có, trả status "unsupported" và message nói rõ phần đó, facts và steps rỗng. Nếu có loiTrichXuat, sửa lại phản hồi trước theo đề gốc.`;
 
 const distinctLineEndpoints={
@@ -3020,6 +3022,11 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
       else if (["orthocenter","incenter","centroid"].includes(op)) id=triangleCenter(op,name,refs,attrs.hidden);
       else if (op==="tangent") id=tangentAt(a,b,show===false);
       else if (op==="segment") id=strokeBetween(op,a,b,show===false);
+      else if (op==="foot") {
+        const reference=strokeBetween("line",b,refs[2],true);
+        id=add("footOnLine",name,[a,reference],attrs);
+        if (!attrs.hidden) drawProjection(a,id,reference);
+      }
       else {
         // Chỉ đường thẳng/tia được vẽ thừa; đoạn thẳng chỉ nối đúng hai đầu mút.
         if (op==="ray" || op==="line") attrs.short=true;
@@ -3295,6 +3302,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
     for (const [center,contact] of radii.values()) {
       if (!objects[center-1].hidden && !objects[contact-1].hidden && !radiusAlreadyDrawn(objects,center,contact)) strokeBetween("segment",center,contact);
     }
+    const coincidentGroups=new Map();
     for (const {kind,inputs} of checks) {
       const [a,b,c,d]=inputs.map((input,index)=>{
         const id=resolve(input);
@@ -3309,6 +3317,12 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
         const delta=distance(a.p,b.c)-b.r;
         valid=kind==="inside" ? delta<-eps : delta>eps;
       } else if (kind==="distinct") valid=distance(a.p,b.p)>eps;
+      else if (kind==="coincident") {
+        valid=distance(a.p,b.p)<=eps;
+        const [first,second]=inputs;
+        const group=new Set([...(coincidentGroups.get(first)??[first]),...(coincidentGroups.get(second)??[second])]);
+        for (const name of group) coincidentGroups.set(name,group);
+      }
       else if (kind==="onMinorArc") valid=minorArcSide(b,a.p,c.p,d.p)===1;
       else {
         const first=cross(sub(a.p,c.a),c.v), second=cross(sub(b.p,c.a),c.v);
@@ -3351,6 +3365,16 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
       const g=evaluate(object,finalGeometry);
       if (!g) throw Object.assign(Error("Không giữ được phép dựng "+(object.name || types[object.type])+" sau khi căn hình."),{invalidIntersection:true});
       finalGeometry.set(object.id,g);
+    }
+    const visiblePoints=objects.filter(o=>o.name && !o.hidden && isPoint(finalGeometry.get(o.id)));
+    for (const [index,p] of visiblePoints.entries()) {
+      for (const q of visiblePoints.slice(index+1)) {
+        if (coincidentGroups.get(p.name)?.has(q.name)) continue;
+        if (distance(finalGeometry.get(p.id).p,finalGeometry.get(q.id).p)<=eps) {
+          throw Object.assign(Error("Hai điểm "+p.name+" và "+q.name+" đang trùng nhau. Hãy kiểm tra lại cách xác định từng điểm trong đề."),
+            {badPlan:true,coincidentPoints:[p.name,q.name]});
+        }
+      }
     }
     return validate({format:"bang-hinh",version:1,title,objects});
   }
@@ -3561,6 +3585,10 @@ aiForm.addEventListener("submit",async event=>{
         if (error.dependencyCycle) {
           feedback.chuTrinhPhuThuoc=error.dependencyCycle;
           feedback.yeuCau="Đọc lại đề gốc và lập lại toàn bộ thứ tự dựng. Bắt đầu từ dữ kiện độc lập; chỉ dùng đối tượng đã có để dựng đối tượng tiếp theo. Quan hệ xuất hiện sau có thể dùng làm điều kiện kiểm tra nếu đối tượng đã có cách dựng. Giữ các bán kính, độ dài và điều kiện vị trí mà đề đã cho.";
+        }
+        if (error.coincidentPoints) {
+          feedback.yeuCau="Đối chiếu lại cách xác định các điểm "+error.coincidentPoints.join(" và ")+
+            " với đề gốc. Với chân đường vuông góc, đọc lại điểm xuất phát và đường đích. Chỉ dùng coincident nếu đề thực sự quy định cùng vị trí.";
         }
         aiStatus.textContent="Đang đọc lại giả thiết…";
       }
