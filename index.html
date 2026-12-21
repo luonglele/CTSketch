@@ -3759,14 +3759,16 @@ function mathRow(boxes) {
 }
 
 function annotationToken(text,size,italic=true,padding=0) {
+  // Keep Vietnamese tone marks with their base letter before Canvas measures the run.
+  const normalized=text.normalize("NFC");
   const font=`${italic?"italic ":""}700 ${size}px Georgia,serif`;
   context.font=font;
-  const metrics=context.measureText(text);
+  const metrics=context.measureText(normalized);
   return {
     w:metrics.width+2*padding,
     a:Math.max(size*.73,metrics.actualBoundingBoxAscent||0),
     d:Math.max(size*.22,metrics.actualBoundingBoxDescent||0),
-    draw(x,y){context.font=font;context.fillText(text,x+padding,y);}
+    draw(x,y){context.font=font;context.fillText(normalized,x+padding,y);}
   };
 }
 
@@ -3963,8 +3965,9 @@ function annotationContent(object) {
       const parsed=readMathML(part.mathml);
       if (parsed) return {mathml:parsed.source};
     }
-    if (typeof part?.text==="string" && part.text.length<=2000 && part.image===undefined && part.mathml===undefined) {
-      return {text:part.text};
+    if (typeof part?.text==="string" && part.image===undefined && part.mathml===undefined) {
+      const text=part.text.normalize("NFC");
+      if (text.length<=2000) return {text};
     }
     throw Error("Nội dung chữ hoặc công thức không hợp lệ.");
   }
@@ -4192,7 +4195,7 @@ annotationInput.addEventListener("paste",async event=>{
     }
     if (!source) {
       const plain=clipboard.getData("text/plain");
-      if (plain) insertAtAnnotationCaret(document.createTextNode(plain.replace(/\r\n?/g,"\n")));
+      if (plain) insertAtAnnotationCaret(document.createTextNode(plain.replace(/\r\n?/g,"\n").normalize("NFC")));
       else setStatus("Trình duyệt chưa nhận được ảnh công thức từ clipboard.");
       return;
     }
