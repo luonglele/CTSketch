@@ -210,7 +210,8 @@ const settingsDialog=$("settings-dialog");
 const validDrawingColor=value=>typeof value==="string" && /^#[0-9a-f]{6}$/i.test(value);
 let autoNames=true;
 let labelFontSize=defaultLabelFontSize;
-const labelFont = () => `italic 700 ${labelFontSize}px Georgia,serif`;
+const labelFont = (size=labelFontSize,italic=true) =>
+  `${italic?"italic ":""}700 ${size}px "Palatino Linotype","Times New Roman",serif`;
 
 try {
   const savedColors=JSON.parse(localStorage.getItem(drawingColorsKey) ?? "null");
@@ -3761,7 +3762,7 @@ function mathRow(boxes) {
 function annotationToken(text,size,italic=true,padding=0) {
   // Keep Vietnamese tone marks with their base letter before Canvas measures the run.
   const normalized=text.normalize("NFC");
-  const font=`${italic?"italic ":""}700 ${size}px Georgia,serif`;
+  const font=labelFont(size,italic);
   context.font=font;
   const metrics=context.measureText(normalized);
   return {
