@@ -42,7 +42,6 @@
         <button type="button" class="btn" id="undo" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác">↶</button>
         <button type="button" class="btn" id="redo" title="Làm lại (Ctrl+Y)" aria-label="Làm lại">↷</button>
         <label class="toggle"><input id="grid" type="checkbox"> Lưới</label>
-        <button type="button" class="btn" id="demo">Bài mẫu</button>
         <button type="button" class="btn danger" id="clear-canvas" title="Xóa tất cả đối tượng trên trang hiện tại. Có thể hoàn tác." disabled>Xóa trang vẽ</button>
       </div>
     </div>
@@ -138,11 +137,12 @@ let context = canvas.getContext("2d");
 const groups = [
   ["Thao tác", [
     ["select","↖","Chọn & kéo","V",[]],["box","▣","Chọn vùng","B",[]],
-    ["annotation","Aa","Chữ / Công thức","",[]],["annotationArrow","→","Mũi tên","",[]]
+    ["annotation","Aa","Chữ / Công thức","",[]]
   ]],
   ["Dựng hình", [
     ["point","•","Điểm","P",[]],["segment","╱","Đoạn thẳng","D",["điểm đầu","điểm cuối"]],
     ["ray","↗","Tia","",["gốc tia","điểm chỉ hướng"]],
+    ["annotationArrow","→","Mũi tên","",[]],
     ["line","⟷","Đường thẳng","L",["điểm thứ nhất","điểm thứ hai"]],
     ["circle","○","Đường tròn","C",[]],
     ["arc","⌒","Cung tròn","",["điểm đầu cung","điểm trên cung","điểm cuối cung"]],
@@ -261,14 +261,6 @@ let circleCenter = null, circleEdge = null, circlePointer = null;
 let segmentStart = null, segmentEnd = null;
 let angleCursor = null, angleSizePreview = null;
 let savedSnapshot = "";
-const examples = [
-  {id:1,type:"point",name:"A",x:-24,y:-154},{id:2,type:"point",name:"B",x:-216,y:119},{id:3,type:"point",name:"C",x:214,y:119},
-  {id:4,type:"segment",refs:[1,2],name:"AB"},{id:5,type:"segment",refs:[2,3],name:"BC"},{id:6,type:"segment",refs:[3,1],name:"CA"},
-  {id:7,type:"midpoint",refs:[2,3],name:"M"},{id:8,type:"midpoint",refs:[3,1],name:"N"},{id:9,type:"midpoint",refs:[1,2],name:"P"},
-  {id:10,type:"segment",refs:[1,7],name:"AM",style:"median"},{id:11,type:"segment",refs:[2,8],name:"BN",style:"median"},
-  {id:12,type:"segment",refs:[3,9],name:"CP",style:"median"},{id:13,type:"intersection",refs:[10,11],name:"G",branch:0},
-  {id:14,type:"distance",refs:[1,13],name:"AG"},{id:15,type:"distance",refs:[13,7],name:"GM"}
-];
 
 function arcOffset(angle,g) {
   const offset=(angle-g.arcStart)*Math.sign(g.arcSweep);
@@ -3633,7 +3625,6 @@ $("clear-canvas").addEventListener("click",()=>{
   setStatus("Đã xóa trang vẽ. Nhấn Ctrl+Z để hoàn tác.");
 });
 $("new").addEventListener("click",()=>{if (safeToReplace()) loadScene("Bài dựng mới",[]);});
-$("demo").addEventListener("click",()=>{if (safeToReplace()) loadScene("Trọng tâm tam giác",examples);});
 $("open").addEventListener("click",()=>$("file").click());
 $("file").addEventListener("change",async()=>{
   const file=$("file").files[0];
