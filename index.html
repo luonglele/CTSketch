@@ -267,6 +267,10 @@ function arcOffset(angle,g) {
   const wrapped=((offset%tau)+tau)%tau;
   return wrapped>tau-eps ? 0 : wrapped;
 }
+function followsCircleOrder(angles,direction) {
+  const gaps=angles.map((angle,index)=>arcOffset(angles[(index+1)%angles.length],{arcStart:angle,arcSweep:direction}));
+  return gaps.every(gap=>gap>eps) && Math.abs(gaps.reduce((sum,gap)=>sum+gap,0)-tau)<eps;
+}
 function clampArcAngle(angle,g) {
   if (g.arcSweep===undefined) return angle;
   const offset=arcOffset(angle,g), span=Math.abs(g.arcSweep);
@@ -2398,6 +2402,7 @@ const geometryFacts = {
   orthocenter:"H,A,B,C",
   circumcenter:"O,A,B,C",
   circumcircle:"O,A,B,C (đường tròn ngoại tiếp ABC, tâm O)",
+  cyclic_quadrilateral:"O,A,B,C,D (tứ giác nội tiếp ABCD, đúng thứ tự quanh đường tròn tâm O)",
   circle:"O,A (tâm O, đi qua A)",
   opening_diameter:"O,A,B (đề mở đầu bằng đường tròn tâm O có đường kính AB; đặt A bên trái B)",
   opening_semicircle:"O,A,B (nửa đường tròn mở đầu, tâm O, đường kính AB; đặt A bên trái B)",
@@ -2484,7 +2489,7 @@ const layoutRules={
   onMinorArc:[pointTypes,circleTypes,pointTypes,pointTypes]
 };
 const foundationKinds=new Set([...triangleFacts,
-  "point","point_outside_circle","opening_diameter","opening_semicircle","semicircle_diameter","circle_diameter","circumcircle","shorter"]);
+  "point","point_outside_circle","opening_diameter","opening_semicircle","semicircle_diameter","circle_diameter","circumcircle","cyclic_quadrilateral","shorter"]);
 const aiHypothesesSchema = {
   type:"object",
   required:["status","title","message","facts","steps"],
@@ -2521,6 +2526,7 @@ ${[...foundationKinds].map(kind=>"- "+kind+": "+geometryFacts[kind]).join("\n")}
 Các phép dựng (op và thứ tự inputs):
 ${Object.entries(constructionOperations).map(([op,description])=>"- "+op+": "+description).join("\n")}
 - “Tam giác ABC nội tiếp đường tròn (O)” là dữ kiện cả A, B, C thuộc cùng (O). Khai báo loại tam giác và circumcircle [O,A,B,C] trong facts. Bảng tự dựng O là tâm ngoại tiếp. Để tham chiếu (O), thêm step circle w [O,A], rồi tangent dB [w,B] hoặc tangent dC [w,C]. Không khai báo O như một điểm tự do hoặc dựng thêm O bằng step khác.
+- “Tứ giác ABCD nội tiếp đường tròn (O)” phải có fact cyclic_quadrilateral [O,A,B,C,D], giữ nguyên thứ tự đỉnh trong đề. Đây là thứ tự đi quanh đường tròn, không chỉ là bốn điểm cùng thuộc đường tròn. Bảng tự nối bốn cạnh theo thứ tự đó. Dựng các đỉnh được lấy tùy ý bằng on trên cùng đường tròn đã cho. Nếu đề cho AD là đường kính ngay từ đầu, thêm opening_diameter [O,A,D], dựng circle w [O,A], rồi đặt B và C bằng on [w]. Bảng đặt B và C trên cùng nửa đường tròn, theo thứ tự A,B,C,D. Giữ nguyên những phép dựng đỉnh được quy định riêng trong đề.
 - “Đường tròn đi qua ba điểm A, B, C” hoặc “đường tròn ngoại tiếp ABC” không nêu tên tâm: dùng circleThrough3 [A,B,C]. Tâm là giao của các đường trung trực; không dùng lại một đường tròn khác chỉ vì có chung hai điểm. Nếu nêu tâm O trong dữ kiện, dùng circumcircle [O,A,B,C].
 - “Trên đoạn MB lấy C sao cho MC=MA”: dựng segment s [M,B], circle u [M,A] với show:false, rồi intersection C [s,u]. “Một điểm ở phía đối diện với M đối với AB”: dùng oppositeSideIntersection theo đúng hai đối tượng cắt nhau, đường mốc AB và điểm M. Dùng segment nếu đề nói cắt đoạn, hoặc ký hiệu cạnh/đoạn như MD mà không nói đường thẳng. Khi một đoạn chỉ có một điểm chung với đường tròn, dùng intersection và bỏ branch; chỉ dùng otherIntersection nếu đề cho rõ một giao điểm đã biết.
 - Lập thứ tự dựng từ dữ kiện độc lập đến đối tượng phụ thuộc, kể cả các mục trong facts. Ví dụ điểm A ngoài đường tròn xác định bằng externalPoint [w] khi đã có w; chỉ dùng point_outside_circle [A,O,R] nếu R đã được xác định độc lập với A. Nếu đã khai báo A bằng một cách, bổ sung quan hệ vị trí qua checks thay vì định nghĩa lại A.
@@ -2688,6 +2694,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
   ({facts,steps}=normalizeCircleInputs(facts,steps));
   const definitions=new Map(), freeNames=new Set(), drawnTriangles=new Map(), namedSteps=new Map();
   const anchorDirections=new Map();
+  const cyclicQuadrilaterals=facts.filter(({kind})=>kind==="cyclic_quadrilateral");
   const firstShape=facts.find(({kind})=>kind!=="point");
   const semicircles=facts.filter(({kind})=>kind==="opening_semicircle" || kind==="semicircle_diameter");
   const openingDiameter=facts.find(({kind})=>kind==="opening_diameter" || kind==="opening_semicircle")
@@ -2808,7 +2815,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
       return id;
     };
     const coords=id=>geometryById.get(id).p;
-    const circlePointAngle=id=>{
+    const circlePointAngle=(id,name)=>{
       const ring=geometryById.get(id);
       if (ring.arcSweep!==undefined) {
         const fractions=[.29,.64,.43,.76,.16,.56,.84];
@@ -2819,6 +2826,32 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
         const t=choices.find(candidate=>clearance(candidate)>=.23) ??
           choices.reduce((best,candidate)=>clearance(candidate)>clearance(best)?candidate:best);
         return {t,arcFraction:true};
+      }
+      const center=objects[objects[id-1].refs[0]-1].name;
+      const quadrilateral=cyclicQuadrilaterals.find(({names:[o,...vertices]})=>o===center && vertices.includes(name));
+      if (quadrilateral) {
+        const order=quadrilateral.names.slice(1);
+        const angles=order.map(vertex=>{
+          const vertexId=stepIds.get(vertex)??pointIds.get(vertex);
+          const p=geometryById.get(vertexId)?.p;
+          return p && pointOnGeometry(p,ring) ? projected(p,ring) : undefined;
+        });
+        const assigned=angles.filter(angle=>angle!==undefined);
+        if (assigned.length) {
+          const index=order.indexOf(name);
+          const at=offset=>angles[(index+offset+order.length)%order.length];
+          const gaps=order.slice(1).map((_,offset)=>offset+1);
+          const before=gaps.find(gap=>at(-gap)!==undefined);
+          const after=gaps.find(gap=>at(gap)!==undefined);
+          const start=at(-before), end=at(after);
+          const direction=assigned.length>=3
+            ? (followsCircleOrder(assigned,1) ? 1 : -1)
+            : (layout%2 ? -1 : 1);
+          const sweep=assigned.length===1 ? tau : arcOffset(end,{arcStart:start,arcSweep:direction});
+          const fraction=before/(before+after);
+          const adjustment=Math.min(fraction,1-fraction)*[.22,-.22,.06,-.06][layout%4];
+          return {t:start+direction*sweep*(fraction+adjustment)};
+        }
       }
       const start=projected(coords(objects[id-1].refs[1]),ring);
       const occupied=objects.filter(obj=>{
@@ -3037,7 +3070,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
         if (op==="on") {
           const g=geometryById.get(a);
           if (g.kind==="circle") {
-            Object.assign(attrs,circlePointAngle(a));
+            Object.assign(attrs,circlePointAngle(a,name));
           } else attrs.t=Number.isFinite(g.max) ? g.max*.43 : 95+layout*10;
         }
         if (op==="angleMark") attrs.showAngleValue=false;
@@ -3178,7 +3211,7 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
         }
         case "point_on_circle": {
           const ring=circle(a,b);
-          id=add("on",name,[ring],circlePointAngle(ring));
+          id=add("on",name,[ring],circlePointAngle(ring,name));
           break;
         }
         case "reflection":
@@ -3218,6 +3251,24 @@ function compileHypotheses({title,facts,steps=[],checks=[]}) {
         case "circle": case "circumcircle":
           circle(a,b,true);
           break;
+        case "cyclic_quadrilateral": {
+          const vertices=[b,c,d,e];
+          const center=coords(a), positions=vertices.map(coords);
+          const angles=positions.map(p=>Math.atan2(p.y-center.y,p.x-center.x));
+          const radius=distance(center,positions[0]);
+          if (new Set([a,...vertices]).size!==5 || radius<=eps ||
+              positions.some(p=>Math.abs(distance(center,p)-radius)>eps*Math.max(1,radius)) ||
+              ![1,-1].some(direction=>followsCircleOrder(angles,direction))) {
+            throw Object.assign(Error("Bốn đỉnh "+names.slice(1).join("")+
+              " phải nằm trên đường tròn tâm "+names[0]+" theo đúng thứ tự ghi trong đề."),{badPlan:true});
+          }
+          const existing=objects.find(o=>o.type==="circle" && !o.semicircle && o.refs[0]===a &&
+            positions.every(p=>pointOnGeometry(p,geometryById.get(o.id))));
+          if (existing) existing.hidden=false;
+          else circle(a,b,true,true);
+          vertices.forEach((id,index)=>strokeBetween("segment",id,vertices[(index+1)%vertices.length]));
+          break;
+        }
         case "opening_semicircle": case "semicircle_diameter":
           semicircle(a,b,c,true);
           strokeBetween("segment",b,c);
