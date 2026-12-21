@@ -3739,6 +3739,10 @@ function annotationToken(text,size,italic=true,padding=0) {
   };
 }
 
+function isMathHat(node) {
+  return /^[\^\u02C6\u0302]$/u.test(node?.textContent.trim()??"");
+}
+
 function mathBox(node,size) {
   if (!node) return placedMath([]);
   const kind=node.localName;
@@ -3746,7 +3750,9 @@ function mathBox(node,size) {
   if (["mi","mn","mo","mtext","ms"].includes(kind)) {
     const value=node.textContent.replace(/[\u2061-\u2064]/g,"").trim();
     if (!value) return placedMath([]);
-    return annotationToken(value,size,kind==="mi" && value.length===1,kind==="mo" && value?.length ? size*.09 : 0);
+    const variant=node.getAttribute("mathvariant");
+    const italic=variant ? variant.includes("italic") : kind==="mi" && (value.length===1 || /^[A-Z]{2,}$/.test(value));
+    return annotationToken(value,size,italic,kind==="mo"?size*.09:0);
   }
   if (kind==="mspace") {
     const width=node.getAttribute("width")||"";
@@ -3779,6 +3785,18 @@ function mathBox(node,size) {
   }
   if (["msub","msup","msubsup","munder","mover","munderover"].includes(kind)) {
     const base=mathBox(children[0],size);
+    if (kind==="mover" && base.w>0 && isMathHat(children[1])) {
+      const spread=base.w*.88;
+      const edge=base.a+size*.09;
+      const peak=edge+Math.min(size*.26,spread*.3);
+      const thickness=Math.max(1,size*.07);
+      return {...base,a:peak+thickness,draw(x,y){
+        base.draw(x,y);
+        const middle=x+base.w/2;
+        pathStroke([point(middle-spread/2,y-edge),point(middle,y-peak),point(middle+spread/2,y-edge)],
+          context.fillStyle,thickness);
+      }};
+    }
     const lower=["msub","msubsup","munder","munderover"].includes(kind)?mathBox(children[1],reduced):null;
     const upper=["msup","mover"].includes(kind)?mathBox(children[1],reduced):
       ["msubsup","munderover"].includes(kind)?mathBox(children[2],reduced):null;
@@ -3886,7 +3904,8 @@ async function prepareFormulaImage(source) {
 function annotationPartBox(object) {
   if (object.image) {
     const {bitmap}=annotationImage(object);
-    const {imageWidth:w,imageHeight:a}=object;
+    const scale=Math.max(labelFontSize/defaultLabelFontSize,labelFontSize*1.25/object.imageHeight);
+    const w=object.imageWidth*scale, a=object.imageHeight*scale;
     return {w,a,d:0,draw(x,y){
       if (bitmap.complete && bitmap.naturalWidth) context.drawImage(bitmap,x,y-a,w,a);
     }};
@@ -3955,19 +3974,33 @@ function annotationBounds(object) {
   return [point(anchor.x-3,anchor.y-box.a-3),point(anchor.x+box.w+3,anchor.y+box.d+3)];
 }
 
-function pastedMath(clipboard) {
+function pastedMath(clipboard,accept=()=>true) {
   for (const type of ["application/mathml+xml","text/mathml","text/plain","text/html"]) {
     const result=clipboard.getData(type);
     const parsed=readMathML(result);
-    if (parsed) return parsed.source;
+    if (parsed && accept(parsed.root)) return parsed.source;
     if (type==="text/html" && /&lt;(?:\w+:)?math\b/i.test(result)) {
       const decoder=document.createElement("textarea");
       decoder.innerHTML=result;
       const decoded=readMathML(decoder.value);
-      if (decoded) return decoded.source;
+      if (decoded && accept(decoded.root)) return decoded.source;
     }
   }
   return null;
+}
+
+function clipboardFormula(clipboard) {
+  const source=clipboardFormulaImage(clipboard);
+  if (!source) return {source,mathml:pastedMath(clipboard)};
+  // Use editable markup to draw a wide hat when MathType supplies both formats.
+  try {
+    const mathml=pastedMath(clipboard,root=>Array.from(root.getElementsByTagName("mover"))
+      .some(node=>isMathHat(mathChildren(node)[1])));
+    if (mathml) return {source:null,mathml};
+  } catch {
+    // The image is still usable when clipboard markup cannot be rendered.
+  }
+  return {source,mathml:null};
 }
 
 function closedAnnotation() {
@@ -4121,8 +4154,7 @@ annotationInput.addEventListener("paste",async event=>{
   event.preventDefault();
   try {
     const clipboard=event.clipboardData;
-    const source=clipboardFormulaImage(clipboard);
-    const mathml=source?null:pastedMath(clipboard);
+    const {source,mathml}=clipboardFormula(clipboard);
     if (mathml) {
       insertAtAnnotationCaret(inlineFormula({mathml}));
       return;
@@ -4169,8 +4201,7 @@ document.addEventListener("paste",async event=>{
       event.target.closest("input,textarea,[contenteditable]")) return;
   try {
     const clipboard=event.clipboardData;
-    const source=clipboardFormulaImage(clipboard);
-    const mathml=source?null:pastedMath(clipboard);
+    const {source,mathml}=clipboardFormula(clipboard);
     if (!source && !mathml) {
       setStatus("Trình duyệt chưa nhận được ảnh công thức từ clipboard.");
       return;
