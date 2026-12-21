@@ -588,7 +588,9 @@ function calculate() {
     if (o.hidden || g?.kind!=="straight") continue;
     if (["tangent","secant","secantInAngle"].includes(o.type)) {
       const ring=geometry.get(o.refs[0]), source=geometry.get(o.refs[1]).p;
-      displayStrokes.set(o.id,shortStroke(g,points,ring.r,source));
+      // The toolbar tangent at a contact needs room on both sides for further construction.
+      const toolbarContact=o.type==="tangent" && !o.atContact && pointOnGeometry(source,ring);
+      displayStrokes.set(o.id,shortStroke(g,points,ring.r,source,toolbarContact?ring.r*.85:0));
     } else if (["ray","line"].includes(o.type) &&
         (o.short || (o.type==="ray" && tangentDirections.get(o.refs[0])?.some(v=>Math.abs(cross(v,g.v))<eps)))) {
       const through=geometry.get(o.refs[1]).p;
@@ -597,8 +599,9 @@ function calculate() {
     }
   }
 }
-function shortStroke(g,points,base,required) {
-  let min=Math.min(0,dot(sub(required,g.a),g.v)), max=Math.max(0,dot(sub(required,g.a),g.v));
+function shortStroke(g,points,base,required,minimumHalfSpan=0) {
+  const requiredPosition=dot(sub(required,g.a),g.v);
+  let min=Math.min(-minimumHalfSpan,requiredPosition), max=Math.max(minimumHalfSpan,requiredPosition);
   for (const p of points) {
     const delta=sub(p,g.a), t=dot(delta,g.v);
     if (within(t,g) && Math.abs(cross(delta,g.v))<=eps*Math.max(1,base,norm(delta))) {
