@@ -39,6 +39,7 @@
     <div class="canvas-top">
       <span class="title" id="title"></span>
       <div class="actions">
+        <select class="btn" id="workspace-page" aria-label="Trang vẽ"></select>
         <button type="button" class="btn" id="undo" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác">↶</button>
         <button type="button" class="btn" id="redo" title="Làm lại (Ctrl+Y)" aria-label="Làm lại">↷</button>
         <label class="toggle"><input id="grid" type="checkbox"> Lưới</label>
@@ -260,7 +261,8 @@ let undo = [], redo = [], geometry = new Map(), displayStrokes = new Map(), mess
 let circleCenter = null, circleEdge = null, circlePointer = null;
 let segmentStart = null, segmentEnd = null;
 let angleCursor = null, angleSizePreview = null;
-let savedSnapshot = "";
+const workspaces=[];
+let workspaceIndex=-1;
 
 function arcOffset(angle,g) {
   const offset=(angle-g.arcStart)*Math.sign(g.arcSweep);
@@ -566,12 +568,12 @@ function evaluate(o, lookup) {
   }
   return p && coordinate(p) ? {kind:"point",p} : null;
 }
-function calculate() {
+function calculate(objects=scene.objects) {
   geometry = new Map();
-  for (const o of scene.objects) geometry.set(o.id,evaluate(o,geometry));
+  for (const o of objects) geometry.set(o.id,evaluate(o,geometry));
   displayStrokes = new Map();
   const tangentDirections=new Map(), points=[];
-  for (const o of scene.objects) {
+  for (const o of objects) {
     const g=geometry.get(o.id);
     if (!o.hidden && isPoint(g)) points.push(g.p);
     if (o.type==="tangent" && g && distance(g.a,geometry.get(o.refs[1]).p)<eps) {
@@ -580,7 +582,7 @@ function calculate() {
       tangentDirections.set(o.refs[1],list);
     }
   }
-  for (const o of scene.objects) {
+  for (const o of objects) {
     const g=geometry.get(o.id);
     if (o.hidden || g?.kind!=="straight") continue;
     if (["tangent","secant","secantInAngle"].includes(o.type)) {
@@ -645,22 +647,47 @@ function restore(history,other) {
   message = "";
   refresh();
 }
-function loadScene(title,objects) {
-  if (annotationTarget) closedAnnotation();
+function createWorkspace(title="Bài dựng mới",objects=[]) {
+  return {scene:{format:"bang-hinh",version:1,title,objects},undo:[],redo:[],view:null,grid:false};
+}
+function storeWorkspace() {
+  if (workspaceIndex<0) return;
+  Object.assign(workspaces[workspaceIndex],{scene,undo,redo,view:{...view},grid:$("grid").checked});
+}
+function showWorkspace(index) {
   clearConstruction();
   drag=null;
-  scene = {format:"bang-hinh",version:1,title,objects:structuredClone(objects)};
-  undo = [];
-  redo = [];
+  workspaceIndex=index;
+  const page=workspaces[index];
+  ({scene,undo,redo}=page);
+  $("grid").checked=page.grid;
+  Object.assign(view,page.view??{scale:1,x:0,y:0});
   selection.clear();
   hovered = null;
   picks = [];
   active = "select";
   message = "";
-  savedSnapshot = snapshot();
+  const selector=$("workspace-page");
+  selector.replaceChildren(...workspaces.map((workspace,i)=>{
+    const option=document.createElement("option");
+    option.value=String(i);
+    option.textContent="Trang "+(i+1);
+    option.title=workspace.scene.title;
+    return option;
+  }));
+  selector.value=String(index);
   refresh();
-  if (width > 1 && height > 1) fit();
-  else nextFit = true;
+  nextFit=!page.view && (width<=1 || height<=1);
+  if (!page.view && !nextFit) fit();
+}
+function addWorkspaces(pages) {
+  if (!finishInlineAnnotation()) return false;
+  storeWorkspace();
+  const empty=scene.objects.length===0 && !undo.length && !redo.length;
+  const index=empty && workspaceIndex===workspaces.length-1 ? workspaceIndex : workspaces.length;
+  workspaces.splice(index,index<workspaces.length?1:0,...pages);
+  showWorkspace(index);
+  return true;
 }
 
 function toScreen(p) {
@@ -673,9 +700,9 @@ function local(e) {
   const rect = canvas.getBoundingClientRect();
   return point(e.clientX-rect.left,e.clientY-rect.top);
 }
-function fit() {
+function fittedView(objects) {
   const bounds = [];
-  for (const o of scene.objects) {
+  for (const o of objects) {
     const g = drawGeometry(o);
     if (o.hidden || !g) continue;
     if (g.kind === "point") bounds.push(g.p);
@@ -692,9 +719,12 @@ function fit() {
     x1=Math.min(x1,p.x); x2=Math.max(x2,p.x);
     y1=Math.min(y1,p.y); y2=Math.max(y2,p.y);
   }
-  view.scale = bounds.length ? clamp(Math.min(width*.79/Math.max(1,x2-x1),height*.73/Math.max(1,y2-y1),1.4),minScale,maxScale) : 1;
-  view.x = bounds.length ? -(x1+x2)/2*view.scale : 0;
-  view.y = bounds.length ? -(y1+y2)/2*view.scale : 0;
+  if (!bounds.length) return {scale:1,x:0,y:0};
+  const scale=clamp(Math.min(width*.79/Math.max(1,x2-x1),height*.73/Math.max(1,y2-y1),1.4),minScale,maxScale);
+  return {scale,x:-(x1+x2)/2*scale,y:-(y1+y2)/2*scale};
+}
+function fit() {
+  Object.assign(view,fittedView(scene.objects));
   draw();
 }
 function zoom(factor, at=point(width/2,height/2)) {
@@ -2219,9 +2249,6 @@ function validate(data) {
   });
   return {title:data.title||"Bài dựng",objects};
 }
-function safeToReplace() {
-  return true;
-}
 function download(url,name) {
   const a=document.createElement("a");
   a.href=url;
@@ -3666,13 +3693,10 @@ aiForm.addEventListener("submit",async event=>{
         aiStatus.textContent="Đang đọc lại giả thiết…";
       }
     }
-    if (!safeToReplace()) {
-      aiStatus.textContent="Đã giữ bài dựng đang mở.";
+    if (!addWorkspaces([createWorkspace(result.title,result.objects)])) {
+      aiStatus.textContent="Hãy chờ công thức đang dán rồi bấm Vẽ lại.";
       return;
     }
-    $("grid").checked=false;
-    loadScene(result.title,result.objects);
-    savedSnapshot="";
     aiStatus.textContent="";
     aiDialog.close();
     setStatus("Đã dựng hình từ đề bài. Kéo các điểm tự do để kiểm tra hình.");
@@ -3704,26 +3728,46 @@ $("clear-canvas").addEventListener("click",()=>{
   switchTool("select");
   setStatus("Đã xóa trang vẽ. Nhấn Ctrl+Z để hoàn tác.");
 });
-$("new").addEventListener("click",()=>{if (safeToReplace()) loadScene("Bài dựng mới",[]);});
+$("workspace-page").addEventListener("change",event=>{
+  const index=Number(event.target.value);
+  if (index===workspaceIndex) return;
+  if (!finishInlineAnnotation()) {
+    event.target.value=String(workspaceIndex);
+    return;
+  }
+  storeWorkspace();
+  showWorkspace(index);
+});
+$("new").addEventListener("click",()=>addWorkspaces([createWorkspace()]));
 $("open").addEventListener("click",()=>$("file").click());
 $("file").addEventListener("change",async()=>{
   const file=$("file").files[0];
   $("file").value="";
-  if (!file || !safeToReplace()) return;
+  if (!file) return;
   try {
-    if (file.size>4_000_000) throw Error("Tệp vượt quá 4 MB.");
-    const imported=validate(JSON.parse(await file.text()));
-    loadScene(imported.title,imported.objects);
-    setStatus("Đã mở bài dựng "+imported.title+".");
+    const data=JSON.parse(await file.text());
+    const multiple=data?.format==="bang-hinh-nhieu-trang";
+    if (multiple && (data.version!==1 || !Array.isArray(data.pages) || !data.pages.length)) {
+      throw Error("Tệp nhiều trang không đúng định dạng.");
+    }
+    if (!multiple && file.size>4_000_000) throw Error("Tệp vượt quá 4 MB.");
+    const pages=(multiple?data.pages:[data]).map(item=>{
+      const {title,objects}=validate(item);
+      return createWorkspace(title,objects);
+    });
+    if (addWorkspaces(pages)) setStatus("Đã mở "+pages.length+" trang vẽ.");
   } catch(error) {
     setStatus(error instanceof SyntaxError ? "Tệp không đọc được. Hãy chọn tệp JSON đã lưu từ CT Sketch." : error.message);
   }
 });
 $("save").addEventListener("click",()=>{
-  const url=URL.createObjectURL(new Blob([JSON.stringify(scene,null,2)],{type:"application/json"}));
+  if (!finishInlineAnnotation()) return;
+  storeWorkspace();
+  const data=workspaces.length===1 ? scene :
+    {format:"bang-hinh-nhieu-trang",version:1,pages:workspaces.map(page=>page.scene)};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
   download(url,fileStem()+".bang-hinh.json");
   setTimeout(()=>URL.revokeObjectURL(url),30000);
-  savedSnapshot=snapshot();
   setStatus("Đã tải xuống tệp bài dựng JSON.");
 });
 $("undo").addEventListener("click",()=>restore(undo,redo));
@@ -3733,7 +3777,7 @@ $("plus").addEventListener("click",()=>zoom(1.2));
 $("minus").addEventListener("click",()=>zoom(1/1.2));
 $("fit").addEventListener("click",fit);
 document.addEventListener("keydown",event=>{
-  if (aiDialog.open || settingsDialog.open || event.target.closest("input,textarea,[contenteditable]")) return;
+  if (aiDialog.open || settingsDialog.open || event.target.closest("input,select,textarea,[contenteditable]")) return;
   const key=event.key.toLowerCase();
   if (key==="c" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
     if (hasCopyableSelection() && !window.getSelection?.()?.toString()) {
@@ -4332,12 +4376,7 @@ document.addEventListener("paste",async event=>{
   }
 });
 
-function drawingPdf(jpeg,pixelWidth,pixelHeight) {
-  const portrait=pixelHeight>=pixelWidth;
-  const pageWidth=portrait?595.28:841.89, pageHeight=portrait?841.89:595.28;
-  const margin=28.35, scale=Math.min((pageWidth-2*margin)/pixelWidth,(pageHeight-2*margin)/pixelHeight);
-  const w=pixelWidth*scale,h=pixelHeight*scale;
-  const commands=`q\n${w.toFixed(3)} 0 0 ${h.toFixed(3)} ${((pageWidth-w)/2).toFixed(3)} ${((pageHeight-h)/2).toFixed(3)} cm\n/Im0 Do\nQ\n`;
+function drawingPdf(pages) {
   const encoder=new TextEncoder(), chunks=[], offsets=[0];
   let length=0;
   function append(chunk) {
@@ -4353,43 +4392,95 @@ function drawingPdf(jpeg,pixelWidth,pixelHeight) {
   }
   append("%PDF-1.4\n");
   object(1,"<< /Type /Catalog /Pages 2 0 R >>");
-  object(2,"<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
-  object(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
-  object(4,`<< /Type /XObject /Subtype /Image /Width ${pixelWidth} /Height ${pixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.byteLength} >>\nstream\n`,jpeg,"\nendstream");
-  object(5,`<< /Length ${commands.length} >>\nstream\n`,commands,"endstream");
+  let next=3;
+  const pageNumbers=pages.map(page=>{
+    const number=next;
+    next+=page?3:2;
+    return number;
+  });
+  object(2,`<< /Type /Pages /Kids [${pageNumbers.map(number=>number+" 0 R").join(" ")}] /Count ${pages.length} >>`);
+  for (const [index,page] of pages.entries()) {
+    const number=pageNumbers[index];
+    if (!page) {
+      object(number,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << >> /Contents ${number+1} 0 R >>`);
+      object(number+1,"<< /Length 0 >>\nstream\nendstream");
+      continue;
+    }
+    const {jpeg,pixelWidth,pixelHeight}=page;
+    const portrait=pixelHeight>=pixelWidth;
+    const pageWidth=portrait?595.28:841.89, pageHeight=portrait?841.89:595.28;
+    const margin=28.35, scale=Math.min((pageWidth-2*margin)/pixelWidth,(pageHeight-2*margin)/pixelHeight);
+    const w=pixelWidth*scale,h=pixelHeight*scale;
+    const commands=`q\n${w.toFixed(3)} 0 0 ${h.toFixed(3)} ${((pageWidth-w)/2).toFixed(3)} ${((pageHeight-h)/2).toFixed(3)} cm\n/Im0 Do\nQ\n`;
+    object(number,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageWidth} ${pageHeight}] /Resources << /XObject << /Im0 ${number+1} 0 R >> >> /Contents ${number+2} 0 R >>`);
+    object(number+1,`<< /Type /XObject /Subtype /Image /Width ${pixelWidth} /Height ${pixelHeight} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.byteLength} >>\nstream\n`,jpeg,"\nendstream");
+    object(number+2,`<< /Length ${commands.length} >>\nstream\n`,commands,"endstream");
+  }
   const xref=length;
-  append("xref\n0 6\n0000000000 65535 f \n");
+  append(`xref\n0 ${next}\n0000000000 65535 f \n`);
   for(const offset of offsets.slice(1)) append(String(offset).padStart(10,"0")+" 00000 n \n");
-  append(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  append(`trailer\n<< /Size ${next} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(chunks,{type:"application/pdf"});
 }
 
-$("export").addEventListener("click",async ()=>{
-  if (!finishInlineAnnotation()) return;
-  const exportingScene=scene, name=fileStem()+".pdf";
+function workspaceRaster(objects,camera) {
+  const previousGeometry=geometry, previousStrokes=displayStrokes, previousView={...view};
+  const previousAnglePreview=angleSizePreview;
   try {
-    await waitForAnnotationImages(scene.objects);
-    if (scene!==exportingScene) return;
-    const artwork=visibleArt(scene.objects);
-    if (!artwork) {
+    calculate(objects);
+    angleSizePreview=null;
+    Object.assign(view,camera??{scale:1,x:0,y:0});
+    if (!camera) Object.assign(view,fittedView(objects));
+    const artwork=visibleArt(objects);
+    if (!artwork) return null;
+    artwork.density=Math.min(Math.max(2,ratio),4096/Math.max(artwork.w,artwork.h));
+    return artworkCanvas(artwork,true);
+  } finally {
+    geometry=previousGeometry;
+    displayStrokes=previousStrokes;
+    angleSizePreview=previousAnglePreview;
+    Object.assign(view,previousView);
+  }
+}
+
+$("export").addEventListener("click",async event=>{
+  const button=event.currentTarget;
+  if (button.disabled || !finishInlineAnnotation()) return;
+  storeWorkspace();
+  const pages=workspaces.map(page=>({objects:structuredClone(page.scene.objects),view:page.view}));
+  const name=fileStem()+".pdf";
+  button.disabled=true;
+  try {
+    const images=[];
+    for (const page of pages) {
+      await waitForAnnotationImages(page.objects);
+      const raster=workspaceRaster(page.objects,page.view);
+      if (!raster) {
+        images.push(null);
+        continue;
+      }
+      const image=await new Promise((resolve,reject)=>raster.toBlob(blob=>
+        blob?resolve(blob):reject(Error("Không kết xuất được hình.")),"image/jpeg",.97));
+      images.push({jpeg:new Uint8Array(await image.arrayBuffer()),pixelWidth:raster.width,pixelHeight:raster.height});
+    }
+    if (!images.some(Boolean)) {
       setStatus("Bài dựng chưa có hình để xuất PDF.");
       return;
     }
-    artwork.density=Math.min(Math.max(2,ratio),4096/Math.max(artwork.w,artwork.h));
-    const raster=artworkCanvas(artwork,true);
-    const image=await new Promise((resolve,reject)=>raster.toBlob(blob=>
-      blob?resolve(blob):reject(Error("Không kết xuất được hình.")),"image/jpeg",.97));
-    const url=URL.createObjectURL(drawingPdf(new Uint8Array(await image.arrayBuffer()),raster.width,raster.height));
+    const url=URL.createObjectURL(drawingPdf(images));
     download(url,name);
     setTimeout(()=>URL.revokeObjectURL(url),30000);
-    setStatus("Đã tải xuống tệp PDF.");
+    setStatus("Đã tải xuống PDF "+pages.length+" trang.");
   } catch(error) {
     setStatus("Không xuất được PDF. "+error.message);
+  } finally {
+    button.disabled=false;
   }
 });
 
 makeTools();
-loadScene("Bài dựng mới",[]);
+workspaces.push(createWorkspace());
+showWorkspace(0);
 new ResizeObserver(()=>{
   const rect=canvas.getBoundingClientRect();
   width=Math.max(1,rect.width);
