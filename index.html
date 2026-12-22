@@ -20,6 +20,14 @@
 .workspace-title,.workspace-title-input{color:inherit;text-align:left;font-size:14px;font-weight:750}
 .workspace-title{border:0;background:none;padding:4px 0;cursor:text}
 .workspace-title-input{width:260px;border:1px solid var(--blue);border-radius:5px;padding:4px 6px}
+.tool-bundle{position:relative;display:flex;align-items:stretch;min-width:0;margin-bottom:2px}
+.tool-bundle>.tool{flex:1;min-width:0;margin:0;padding-right:2px}
+.tool-bundle-arrow{flex:none;width:24px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--muted);font-size:11px;line-height:1}
+.tool-bundle-arrow:hover,.tool-bundle-arrow[aria-expanded="true"]{background:#eaf1ff;color:var(--blue)}
+.tool-popup{position:fixed;z-index:90;display:flex;flex-wrap:wrap;gap:4px;padding:6px;border:1px solid var(--line);border-radius:9px;background:#fff;box-shadow:0 7px 24px #16284833;max-width:calc(100vw - 16px)}
+.tool-popup[hidden]{display:none}
+.tool-popup button{display:grid;place-items:center;min-width:39px;height:38px;border:1px solid var(--line);border-radius:6px;background:#fff;color:#233755;font-size:19px}
+.tool-popup button:hover,.tool-popup button:focus-visible,.tool-popup button[aria-pressed="true"]{background:#e8f0ff;color:var(--blue)}
 </style>
 </head>
 <body>
@@ -166,6 +174,17 @@ const groups = [
   ]]
 ];
 const tools = Object.fromEntries(groups.flatMap(([, items]) => items.map(item => [item[0], item])));
+const toolBundles=[
+  ["segment","annotationArrow","ray","line"],
+  ["circle","arc"],
+  ["perpendicularBisector","tangent","bisector"],
+  ["parallel","perpendicular"]
+];
+const bundleByTool=new Map(toolBundles.flatMap(keys=>keys.map(key=>[key,keys])));
+const bundleButtons=new Map();
+let toolPopup=null, openBundle=null, popupReturn=null;
+let pointToolCursor=null;
+const pointSnapColor="#dc2424";
 const types = {
   annotation:"Chữ / Công thức", annotationArrow:"Mũi tên", point:"Điểm tự do", on:"Điểm trên đường", segment:"Đoạn thẳng", ray:"Tia", line:"Đường thẳng",
   circle:"Đường tròn", arc:"Cung tròn", chordArc:"Cung theo dây", intersection:"Giao điểm", midpoint:"Trung điểm", parallel:"Song song",
@@ -974,12 +993,15 @@ function annotationArrowPaths(start,end) {
   return [[start,end],[add(base,mul(normal,head*.47)),end,sub(base,mul(normal,head*.47))]];
 }
 function paintObjects(objects,exporting,wholeSegments=false) {
+  const pointPreview=!exporting && active==="point" && pointToolCursor && !drag
+    ? pointToolTarget(toWorld(pointToolCursor)) : null;
   for (const o of objects) {
     const g = drawGeometry(o);
     if (o.hidden || !g || !drawable.has(o.type)) continue;
     const focus = !exporting && (selection.has(o.id) || picks.includes(o.id) || hovered===o.id);
-    const color = focus ? colors.select : strokeColors[o.color] ?? (g.kind==="circle" ? drawingColors.circle : drawingColors.line);
-    const size = focus ? Math.max(2.7,o.lineWidth??0) : o.lineWidth??1.8;
+    const pointHot=pointPreview?.ids.includes(o.id);
+    const color = pointHot ? pointSnapColor : focus ? colors.select : strokeColors[o.color] ?? (g.kind==="circle" ? drawingColors.circle : drawingColors.line);
+    const size = focus || pointHot ? Math.max(2.7,o.lineWidth??0) : o.lineWidth??1.8;
     if (o.style==="median") context.setLineDash([6,5]);
     if (g.kind==="straight") {
       // Đoạn thẳng chỉ nối đúng hai đầu mút; đường thẳng/tia mới được vẽ thừa/cắt theo khung.
@@ -1048,6 +1070,18 @@ function paintObjects(objects,exporting,wholeSegments=false) {
     context.restore();
   }
   for (const o of objects) if (measurements.has(o.type) && !o.hidden) drawMeasurement(o,exporting);
+  if(pointPreview?.kind==="intersection"){
+    const p=toScreen(pointPreview.q);
+    context.save();
+    context.beginPath();
+    context.arc(p.x,p.y,4.2,0,tau);
+    context.fillStyle="#fff";
+    context.fill();
+    context.strokeStyle=pointSnapColor;
+    context.lineWidth=1.7;
+    context.stroke();
+    context.restore();
+  }
 }
 function draw(exporting=false) {
   context.setTransform(ratio,0,0,ratio,0,0);
@@ -1172,7 +1206,7 @@ function updateHint() {
   else if (active==="box") $("hint").textContent="Kéo khung để chọn các đối tượng cần sao chép. Giữ Shift khi kéo để chọn thêm.";
   else if (active==="annotationArrow") $("hint").textContent="Kéo từ bước trước đến bước sau để vẽ mũi tên.";
   else if (active==="annotation") $("hint").textContent="Bấm để nhập chữ trên hình. Dán công thức tại con trỏ. Bấm ra ngoài hoặc nhấn Ctrl+Enter để lưu.";
-  else if (active==="point") $("hint").textContent="Bấm vào vùng trống để tạo điểm tự do, hoặc bấm lên đường để tạo điểm di động trên đường.";
+  else if (active==="point") $("hint").textContent="Bấm vào vùng trống để tạo điểm tự do, lên một nét để đặt điểm trên nét, hoặc vào chỗ hai nét cùng đỏ để lấy giao điểm.";
   else if (active==="angleMark" && !picks.length) $("hint").textContent="Bấm lên đoạn để tạo vạch, hoặc kéo từ đỉnh vào trong góc. Bấm lại ký hiệu để đổi số vạch hoặc cung.";
   else if (active==="circle") $("hint").textContent=circleCenter
     ? "Đường tròn · Kéo rồi thả hoặc bấm tại vị trí điểm trên đường tròn. Esc để hủy."
@@ -1186,6 +1220,9 @@ function updateHint() {
   else $("hint").textContent=tools[active][2]+" · Chọn "+tools[active][4][picks.length]+".";
 }
 function switchTool(key) {
+  closeToolPopup();
+  const bundle=bundleButtons.get(bundleByTool.get(key));
+  if (bundle) updateBundleButton(bundle,key);
   clearConstruction();
   drag=null;
   active = key;
@@ -1271,6 +1308,38 @@ function hit(p,accept,radius=12) {
   }
   return found;
 }
+function pointToolTarget(p) {
+  const nearby=[];
+  const radius=9/view.scale;
+  const duplicate=hit(p,o=>pointTypes.has(o.type),8);
+  for (const o of scene.objects) {
+    if(o.hidden || !drawable.has(o.type)) continue;
+    const drawn=drawGeometry(o);
+    if(!drawn) continue;
+    const offset=distance(evaluateOn(drawn,projected(p,drawn)),p);
+    if(offset<=radius) nearby.push({id:o.id,drawn,offset});
+  }
+  nearby.sort((a,b)=>a.offset-b.offset || a.id-b.id);
+  let result=null, best=radius;
+  for(let i=0;i<nearby.length;i++) for(let j=i+1;j<nearby.length;j++){
+    const [a,b]=[nearby[i],nearby[j]].sort((u,v)=>u.id-v.id);
+    const points=intersections(geometry.get(a.id),geometry.get(b.id));
+    points.forEach((q,branch)=>{
+      if(!q || !pointOnGeometry(q,a.drawn) || !pointOnGeometry(q,b.drawn)) return;
+      const d=distance(q,p);
+      if(d>best || (result && d>=best-eps)) return;
+      best=d;result={kind:"intersection",ids:[a.id,b.id],q,branch};
+    });
+  }
+  if(result){
+    const actual=hit(result.q,o=>pointTypes.has(o.type),0.75);
+    if(actual) return {kind:"existing",ids:[],pointId:actual.id};
+    return result;
+  }
+  if(duplicate) return {kind:"existing",ids:[],pointId:duplicate.id};
+  if(nearby.length) return {kind:"on",ids:[nearby[0].id]};
+  return {kind:"free",ids:[]};
+}
 function accepts(o) {
   if (active==="intersection" || active==="point") return drawable.has(o.type);
   if (active==="parallel" || active==="perpendicular") return picks.length ? pointTypes.has(o.type) : lines.has(o.type);
@@ -1310,6 +1379,7 @@ function angleInDirection(vertexId,world) {
   return null;
 }
 function clearConstruction() {
+  pointToolCursor=null;
   circleCenter=null;
   circleEdge=null;
   circlePointer=null;
@@ -1460,17 +1530,22 @@ function markAt(p) {
   return true;
 }
 function construct(p) {
-  const target = hit(p,accepts);
   if (active==="point") {
-    if (hit(p,o=>pointTypes.has(o.type))) {
+    const pick=pointToolTarget(p);
+    if (pick.kind==="existing") {
       setStatus("Vị trí này đã có điểm. Chọn vị trí khác để tạo điểm mới.");
-    } else if (target) {
-      insert("on",{refs:[target.id],...onPointAttributes(p,geometry.get(target.id))});
+    } else if(pick.kind==="intersection") {
+      pointToolCursor=null;
+      insert("intersection",{refs:pick.ids,branch:pick.branch});
+    } else if(pick.kind==="on") {
+      const [id]=pick.ids;
+      insert("on",{refs:[id],...onPointAttributes(p,geometry.get(id))});
     } else {
       insert("point",{x:p.x,y:p.y});
     }
     return;
   }
+  const target=hit(p,accepts);
   if (!target) {
     setStatus("Hãy bấm vào "+tools[active][4][picks.length]+" trên bảng.");
     return;
@@ -1817,7 +1892,7 @@ function refresh() {
   $("redo").disabled=!redo.length;
   $("clear-canvas").disabled=!scene.objects.length;
   $("count").textContent=scene.objects.length;
-  for (const button of $("tools").querySelectorAll("button")) {
+  for (const button of $("tools").querySelectorAll("button[data-tool]")) {
     const current=button.dataset.tool===active;
     button.classList.toggle("active",current);
     button.setAttribute("aria-pressed",String(current));
@@ -1828,32 +1903,128 @@ function refresh() {
   $("objects").replaceChildren(...(objects.length?objects.map(makeRow):[emptyLabel("Chọn công cụ Điểm để bắt đầu.")]));
   updateProps([...selection].map(get));
 }
+function updateToolButton(button,key) {
+  const [,symbol,label,shortcut]=tools[key];
+  button.dataset.tool=key;
+  const icon=document.createElement("span");
+  icon.className="ico";
+  icon.setAttribute("aria-hidden","true");
+  icon.textContent=symbol;
+  button.replaceChildren(icon,document.createTextNode(label));
+  if(shortcut){
+    const keyboard=document.createElement("kbd");
+    keyboard.textContent=shortcut;
+    keyboard.setAttribute("aria-hidden","true");
+    button.setAttribute("aria-keyshortcuts",shortcut);
+    button.append(keyboard);
+  }else button.removeAttribute("aria-keyshortcuts");
+}
+function updateBundleButton(bundle,key){
+  updateToolButton(bundle.main,key);
+  bundle.main.title=tools[key][2]+" · Bấm phải để mở nhóm";
+}
+function closeToolPopup(restoreFocus=false){
+  if(!openBundle)return false;
+  const bundle=openBundle, focus=popupReturn;
+  openBundle=null;popupReturn=null;
+  toolPopup.hidden=true;
+  bundle.main.setAttribute("aria-expanded","false");
+  bundle.arrow.setAttribute("aria-expanded","false");
+  if(restoreFocus)focus?.focus({preventScroll:true});
+  return true;
+}
+function showToolPopup(bundle,trigger){
+  if(openBundle===bundle){closeToolPopup();return;}
+  closeToolPopup();
+  const buttons=bundle.keys.map(key=>{
+    const button=document.createElement("button");
+    const [,symbol,label]=tools[key];
+    button.type="button";
+    button.textContent=symbol;
+    button.title=label;
+    button.setAttribute("aria-label",label);
+    button.setAttribute("aria-pressed",String(bundle.main.dataset.tool===key));
+    button.addEventListener("click",()=>{
+      switchTool(key);
+      bundle.main.focus({preventScroll:true});
+    });
+    return button;
+  });
+  openBundle=bundle;popupReturn=trigger;
+  toolPopup.replaceChildren(...buttons);
+  toolPopup.setAttribute("aria-label",bundle.keys.map(key=>tools[key][2]).join(", "));
+  toolPopup.hidden=false;
+  bundle.main.setAttribute("aria-expanded","true");
+  bundle.arrow.setAttribute("aria-expanded","true");
+  const box=bundle.frame.getBoundingClientRect(), width=toolPopup.offsetWidth, height=toolPopup.offsetHeight;
+  const beside=box.right+4;
+  const left=Math.max(8,Math.min(beside,window.innerWidth-width-8));
+  const top=Math.max(8,Math.min(left<beside-1?box.bottom+4:box.top,window.innerHeight-height-8));
+  toolPopup.style.left=left+"px";toolPopup.style.top=top+"px";
+  (buttons.find(button=>button.getAttribute("aria-pressed")==="true")??buttons[0]).focus({preventScroll:true});
+}
 function makeTools() {
+  toolPopup=document.createElement("div");
+  toolPopup.className="tool-popup";
+  toolPopup.id="tool-popup";
+  toolPopup.hidden=true;
+  toolPopup.setAttribute("role","group");
+  document.body.append(toolPopup);
+  toolPopup.addEventListener("keydown",event=>{
+    const keys=["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End","Escape"];
+    if(!keys.includes(event.key))return;
+    event.preventDefault();event.stopPropagation();
+    if(event.key==="Escape"){closeToolPopup(true);return;}
+    const buttons=[...toolPopup.querySelectorAll("button")], index=buttons.indexOf(document.activeElement);
+    const next=event.key==="Home"?0:event.key==="End"?buttons.length-1:
+      (index+(["ArrowLeft","ArrowUp"].includes(event.key)?-1:1)+buttons.length)%buttons.length;
+    buttons[next]?.focus({preventScroll:true});
+  });
+  document.addEventListener("pointerdown",event=>{
+    if(openBundle && !toolPopup.contains(event.target) && !openBundle.frame.contains(event.target)) closeToolPopup();
+  });
+  window.addEventListener("resize",()=>closeToolPopup());
+  $("tools").addEventListener("scroll",()=>closeToolPopup(),{passive:true});
   for (const [name,items] of groups) {
     const group=document.createElement("section");
     group.className="group";
     const heading=document.createElement("h2");
     heading.textContent=name;
     group.append(heading);
-    for (const [key,symbol,label,shortcut] of items) {
+    for (const [key] of items) {
+      const keys=bundleByTool.get(key);
+      if(keys && keys[0]!==key) continue;
       const button=document.createElement("button");
       button.className="tool";
       button.type="button";
-      button.dataset.tool=key;
-      const icon=document.createElement("span");
-      icon.className="ico";
-      icon.setAttribute("aria-hidden","true");
-      icon.textContent=symbol;
-      button.append(icon,document.createTextNode(label));
-      if (shortcut) {
-        const keyboard=document.createElement("kbd");
-        keyboard.textContent=shortcut;
-        keyboard.setAttribute("aria-hidden","true");
-        button.setAttribute("aria-keyshortcuts",shortcut);
-        button.append(keyboard);
+      updateToolButton(button,key);
+      button.addEventListener("click",()=>switchTool(button.dataset.tool));
+      if(!keys){group.append(button);continue;}
+      const frame=document.createElement("div"), arrow=document.createElement("button");
+      frame.className="tool-bundle";
+      arrow.className="tool-bundle-arrow";
+      arrow.type="button";
+      arrow.textContent="▸";
+      arrow.setAttribute("aria-label","Mở nhóm "+keys.map(k=>tools[k][2]).join(", "));
+      for(const control of [button,arrow]){
+        control.setAttribute("aria-controls","tool-popup");
+        control.setAttribute("aria-expanded","false");
       }
-      button.addEventListener("click",()=>switchTool(key));
-      group.append(button);
+      const bundle={keys,main:button,arrow,frame};
+      bundleButtons.set(keys,bundle);
+      updateBundleButton(bundle,key);
+      arrow.addEventListener("click",()=>showToolPopup(bundle,arrow));
+      frame.addEventListener("contextmenu",event=>{
+        event.preventDefault();
+        showToolPopup(bundle,button);
+      });
+      button.addEventListener("keydown",event=>{
+        if(event.key!=="ContextMenu" && !(event.key==="F10" && event.shiftKey) && !(event.key==="ArrowDown" && event.altKey))return;
+        event.preventDefault();event.stopPropagation();
+        showToolPopup(bundle,button);
+      });
+      frame.append(button,arrow);
+      group.append(frame);
     }
     $("tools").append(group);
   }
@@ -2062,6 +2233,14 @@ canvas.addEventListener("pointermove",event=>{
     draw();
     return;
   }
+  if(active==="point"){
+    pointToolCursor=p;
+    hovered=null;
+    lastBoardPosition=p;
+    canvas.style.cursor="crosshair";
+    draw();
+    return;
+  }
   const target=active==="select"?selectionTarget(p):null;
   const marking=active==="angleMark" && !picks.length;
   const o=target?target.o:active==="box"?null:hit(toWorld(p),marking
@@ -2076,6 +2255,10 @@ canvas.addEventListener("pointermove",event=>{
   }
 });
 canvas.addEventListener("pointerleave",()=>{
+  if(pointToolCursor){
+    pointToolCursor=null;
+    draw();
+  }
   if (angleCursor) {
     angleCursor=null;
     draw();
@@ -3903,6 +4086,7 @@ document.addEventListener("keydown",event=>{
   }
   if (event.altKey) return;
   if (key==="escape") {
+    if(closeToolPopup(true)){event.preventDefault();return;}
     clearConstruction();
     if (["angle","box","annotationArrow"].includes(drag?.kind)) drag=null;
     picks=[];
