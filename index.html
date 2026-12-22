@@ -153,20 +153,20 @@ const groups = [
     ["annotation","Aa","Chữ / Công thức","",[]]
   ]],
   ["Dựng hình", [
-    ["point","•","Điểm","P",[]],["segment","╱","Đoạn thẳng","D",["điểm đầu","điểm cuối"]],
-    ["ray","↗","Tia","",["gốc tia","điểm chỉ hướng"]],
+    ["point","•","Điểm","",[]],["segment","╱","Đoạn thẳng","",["điểm đầu","điểm cuối"]],
+    ["ray","↗","Tia","",["điểm đầu tiên","điểm thứ hai"]],
     ["annotationArrow","→","Mũi tên","",[]],
-    ["line","⟷","Đường thẳng","L",["điểm thứ nhất","điểm thứ hai"]],
-    ["circle","○","Đường tròn","C",[]],
-    ["arc","⌒","Cung tròn","",["điểm đầu cung","điểm trên cung","điểm cuối cung"]],
-    ["intersection","×","Giao điểm","I",["đường thứ nhất","đường thứ hai"]],
-    ["midpoint","⊙","Trung điểm","M",["điểm thứ nhất hoặc một đoạn thẳng","điểm thứ hai"]],
+    ["line","⟷","Đường thẳng","",["điểm thứ nhất","điểm thứ hai"]],
+    ["circle","○","Đường tròn","",[]],
+    ["arc","⌒","Cung tròn qua 3 điểm","",["điểm đầu cung","điểm trên cung","điểm cuối cung"]],
+    ["intersection","×","Giao điểm","",["đường thứ nhất","đường thứ hai"]],
+    ["midpoint","⊙","Trung điểm","",["điểm thứ nhất hoặc một đoạn thẳng","điểm thứ hai"]],
     ["perpendicularBisector","⟂","Đường trung trực","",["một đoạn thẳng hoặc điểm thứ nhất","điểm thứ hai"]],
     ["parallel","∥","Song song","",["đoạn, tia hoặc đường thẳng","điểm đường mới đi qua"]],
     ["perpendicular","⟂","Vuông góc","",["đoạn, tia hoặc đường thẳng","điểm đường mới đi qua"]],
-    ["tangent","⟋","Tiếp tuyến","T",["đường tròn","điểm trên hoặc ngoài đường tròn"]],
+    ["tangent","⟋","Tiếp tuyến","",["đường tròn","điểm trên hoặc ngoài đường tròn"]],
     ["bisector","∠","Tia phân giác","",["điểm trên cạnh thứ nhất","đỉnh góc","điểm trên cạnh thứ hai"]],
-    ["angleMark","⌝","Ký hiệu","G",["điểm trên cạnh thứ nhất","đỉnh góc","điểm trên cạnh thứ hai"]]
+    ["angleMark","⌝","Ký hiệu","",["điểm trên cạnh thứ nhất","đỉnh góc","điểm trên cạnh thứ hai"]]
   ]],
   ["Đo đạc", [
     ["distance","↔","Độ dài","",["điểm thứ nhất hoặc một đoạn thẳng","điểm thứ hai"]],
@@ -187,7 +187,7 @@ let pointToolCursor=null;
 const pointSnapColor="#dc2424";
 const types = {
   annotation:"Chữ / Công thức", annotationArrow:"Mũi tên", point:"Điểm tự do", on:"Điểm trên đường", segment:"Đoạn thẳng", ray:"Tia", line:"Đường thẳng",
-  circle:"Đường tròn", arc:"Cung tròn", chordArc:"Cung theo dây", intersection:"Giao điểm", midpoint:"Trung điểm", parallel:"Song song",
+  circle:"Đường tròn", arc:"Cung tròn qua 3 điểm", chordArc:"Cung theo dây", intersection:"Giao điểm", midpoint:"Trung điểm", parallel:"Song song",
   perpendicular:"Vuông góc", tangent:"Tiếp tuyến", tangentPoint:"Tiếp điểm", bisector:"Tia phân giác",
   tangentPointOffLine:"Tiếp điểm ngoài đường thẳng", tangentPointMinorArc:"Tiếp điểm theo cung nhỏ", perpendicularBisector:"Đường trung trực",
   secant:"Cát tuyến", secantInAngle:"Cát tuyến trong góc", secantPoint:"Giao điểm cát tuyến",
@@ -1214,6 +1214,7 @@ function updateHint() {
   else if (active==="segment") $("hint").textContent=segmentStart
     ? "Đoạn thẳng · Bấm để đặt điểm thứ hai. Esc để hủy."
     : "Đoạn thẳng · Bấm vào vị trí điểm đầu hoặc chọn một điểm đã có.";
+  else if (active==="ray") $("hint").textContent=picks.length ? "Chọn điểm thứ hai" : "Chọn điểm đầu tiên";
   else if (active==="tangent") $("hint").textContent=!picks.length
     ? "Tiếp tuyến · Chọn đường tròn và một điểm trên hoặc ngoài đường tròn."
     : "Tiếp tuyến · Chọn "+(get(picks[0]).type==="circle"?"điểm trên hoặc ngoài đường tròn.":"đường tròn.");
