@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <head>
+<meta name="ct-report-endpoint" content="/api/bug-reports">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CT Sketch</title>
@@ -27,6 +28,7 @@
   <div class="brand"><span class="mark" aria-hidden="true">△</span>CT Sketch</div>
   <div class="actions" aria-label="Tệp bài dựng">
     <button type="button" class="btn" id="ai-open" aria-haspopup="dialog">Vẽ từ đề bài</button>
+    <button type="button" class="btn" id="report-open" aria-haspopup="dialog">Báo lỗi</button>
     <button type="button" class="btn" id="new">Bài mới</button>
     <button type="button" class="btn" id="open">Mở bài</button>
     <button type="button" class="btn" id="save">Lưu bài</button>
@@ -128,8 +130,31 @@
     </details>
     <p id="ai-status" class="ai-status" role="status" aria-live="polite"></p>
     <div class="ai-actions">
+      <button type="button" class="btn" id="ai-report-open">Báo lỗi</button>
       <button type="button" class="btn" id="ai-close">Đóng</button>
       <button type="submit" class="btn primary" id="ai-draw">Vẽ</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="report-dialog" class="ai-dialog" aria-labelledby="report-title">
+  <form id="report-form" class="ai-form">
+    <h2 id="report-title">Báo lỗi</h2>
+    <label for="report-note">Bạn gặp lỗi gì?</label>
+    <textarea id="report-note" maxlength="2000" placeholder="Mô tả lỗi hoặc hình đúng mà bạn mong đợi"></textarea>
+    <div class="ai-attachment">
+      <button type="button" class="btn" id="report-pick">Chọn ảnh</button>
+      <input type="file" id="report-file" accept="image/png,image/jpeg,image/webp" hidden>
+      <span class="ai-note">Hoặc dán ảnh bằng Ctrl+V.</span>
+    </div>
+    <figure id="report-preview" class="ai-preview" hidden>
+      <div class="ai-preview-header"><span>Ảnh báo lỗi</span><button type="button" class="btn" id="report-remove">Bỏ ảnh</button></div>
+      <img id="report-image" alt="Ảnh báo lỗi">
+    </figure>
+    <label><input type="checkbox" id="report-context" style="display:inline;width:auto"> Gửi kèm đề và dữ liệu dựng gần nhất</label>
+    <p id="report-status" class="ai-status" role="status"></p>
+    <div class="ai-actions">
+      <button type="button" class="btn" id="report-close">Đóng</button>
+      <button type="submit" class="btn primary">Gửi báo lỗi</button>
     </div>
   </form>
 </dialog>
@@ -2426,6 +2451,7 @@ const aiKey = $("ai-key");
 const aiModel = $("ai-model");
 const aiDraw = $("ai-draw");
 const aiStatus = $("ai-status");
+let lastConstructionReport;
 const aiFileInput = $("ai-image-file");
 const aiImagePreview = $("ai-image");
 const aiImagePicker = $("ai-image-pick");
@@ -3727,6 +3753,7 @@ aiForm.addEventListener("submit",async event=>{
     return;
   }
   rememberAiKey();
+  lastConstructionReport={problem};
   const request=new AbortController();
   aiRequest=request;
   const fields=[aiDraw,aiPrompt,aiKey,aiModel,aiImagePicker,aiImageRemove];
@@ -3745,6 +3772,7 @@ aiForm.addEventListener("submit",async event=>{
         status=>aiStatus.textContent=status
       );
       request.signal.throwIfAborted();
+      if (output.length<=100000) lastConstructionReport.output=output;
       let hypotheses, parsed;
       try {
         parsed=JSON.parse(output);
@@ -3764,6 +3792,7 @@ aiForm.addEventListener("submit",async event=>{
       } catch(error) {
         if (hypotheses && !error.missingPoint && !error.invalidIntersection && !error.badPlan) throw error;
         const issue=error instanceof SyntaxError ? "Kết quả đọc đề sai định dạng." : error.message;
+        lastConstructionReport.error=issue;
         if (attempt===1) throw Error(issue);
         const previous=hypotheses ? {facts:hypotheses.facts,steps:hypotheses.steps,checks:hypotheses.checks} : output.length<=20000 ? parsed : null;
         feedback={loiTrichXuat:issue,...(previous ? {banDocTruoc:previous} : {})};
@@ -3787,6 +3816,7 @@ aiForm.addEventListener("submit",async event=>{
       return;
     }
     aiStatus.textContent="";
+    delete lastConstructionReport.error;
     aiDialog.close();
     setStatus("Đã dựng hình từ đề bài. Kéo các điểm tự do để kiểm tra hình.");
   } catch(error) {
@@ -3800,6 +3830,7 @@ aiForm.addEventListener("submit",async event=>{
         aiStatus.textContent=error.message;
       }
     }
+    lastConstructionReport.error=aiStatus.textContent;
   } finally {
     clearTimeout(timer);
     aiRequest=undefined;
@@ -3879,7 +3910,7 @@ $("plus").addEventListener("click",()=>zoom(1.2));
 $("minus").addEventListener("click",()=>zoom(1/1.2));
 $("fit").addEventListener("click",fit);
 document.addEventListener("keydown",event=>{
-  if (aiDialog.open || settingsDialog.open || event.target.closest("input,select,textarea,[contenteditable]")) return;
+  if (aiDialog.open || $("report-dialog").open || settingsDialog.open || event.target.closest("input,select,textarea,[contenteditable]")) return;
   const key=event.key.toLowerCase();
   if (key==="c" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
     if (hasCopyableSelection() && !window.getSelection?.()?.toString()) {
@@ -4449,7 +4480,7 @@ annotationInput.addEventListener("paste",async event=>{
 });
 
 document.addEventListener("paste",async event=>{
-  if (!event.clipboardData || annotationTarget || aiDialog.open || settingsDialog.open ||
+  if (!event.clipboardData || annotationTarget || aiDialog.open || $("report-dialog").open || settingsDialog.open ||
       event.target.closest("input,textarea,[contenteditable]")) return;
   try {
     const clipboard=event.clipboardData;
@@ -4617,6 +4648,100 @@ new ResizeObserver(()=>{
     fit();
   } else draw();
 }).observe(canvas);
+</script>
+<script>
+const reportDialog=$("report-dialog"), reportForm=$("report-form"), reportStatus=$("report-status");
+const reportEndpoint=document.querySelector('meta[name="ct-report-endpoint"]').content.replace(/\/$/,"");
+let reportAttachment, reportSending=false, reportPoll;
+function removeReportImage() {
+  if (reportAttachment) URL.revokeObjectURL(reportAttachment.url);
+  reportAttachment=undefined;
+  $("report-image").removeAttribute("src");
+  $("report-preview").hidden=true;
+}
+function setReportImage(file) {
+  if (!aiImageTypes.has(file.type) || !file.size || file.size>5*1024*1024) {
+    reportStatus.textContent="Hãy chọn ảnh PNG, JPG hoặc WebP tối đa 5 MB.";
+    return;
+  }
+  removeReportImage();
+  reportAttachment={file,url:URL.createObjectURL(file)};
+  $("report-image").src=reportAttachment.url;
+  $("report-preview").hidden=false;
+  reportStatus.textContent="";
+}
+function openReport() {
+  clearTimeout(reportPoll);
+  $("report-context").disabled=!lastConstructionReport;
+  $("report-context").checked=false;
+  reportStatus.textContent="";
+  reportDialog.showModal();
+  $("report-note").focus();
+}
+for (const id of ["report-open","ai-report-open"]) $(id).addEventListener("click",openReport);
+$("report-close").addEventListener("click",()=>reportDialog.close());
+reportDialog.addEventListener("close",()=>clearTimeout(reportPoll));
+$("report-pick").addEventListener("click",()=>$("report-file").click());
+$("report-remove").addEventListener("click",removeReportImage);
+$("report-file").addEventListener("change",event=>{
+  if (event.target.files[0]) setReportImage(event.target.files[0]);
+  event.target.value="";
+});
+reportDialog.addEventListener("paste",event=>{
+  const item=Array.from(event.clipboardData?.items??[]).find(entry=>entry.kind==="file" && aiImageTypes.has(entry.type));
+  const file=item?.getAsFile();
+  if (file) {
+    event.preventDefault();
+    setReportImage(file);
+  }
+});
+async function showReportStatus(id) {
+  if (!reportDialog.open) return;
+  try {
+    const response=await fetch(reportEndpoint+"/"+encodeURIComponent(id),{cache:"no-store",credentials:"omit"});
+    if (!response.ok) return;
+    const {status}=await response.json();
+    const messages={
+      queued:"Đã nhận, đang chờ xử lý.", running:"Đang dựng lại lỗi và kiểm thử.",
+      published:"Bản sửa đã được gửi lên để phát hành.",
+      unresolved:"Đã lưu báo cáo. Chưa có bản sửa được kiểm chứng."
+    };
+    reportStatus.textContent=(messages[status]??"Đã nhận báo cáo.")+" Mã: "+id;
+    if (status==="queued" || status==="running") reportPoll=setTimeout(()=>showReportStatus(id),8000);
+  } catch {}
+}
+reportForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if (reportSending) return;
+  const note=$("report-note").value.trim(), file=reportAttachment?.file;
+  if (!note && !file) {
+    reportStatus.textContent="Hãy mô tả lỗi hoặc dán một ảnh.";
+    return;
+  }
+  const button=reportForm.querySelector('[type="submit"]');
+  reportSending=true;
+  button.disabled=true;
+  reportStatus.textContent="Đang gửi báo lỗi…";
+  clearTimeout(reportPoll);
+  try {
+    const payload={note,context:$("report-context").checked ? lastConstructionReport : undefined};
+    if (file) payload.image=(await readAiImage(file)).inlineData;
+    const response=await fetch(reportEndpoint,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if (response.status===429) throw Error("Đã gửi nhiều báo cáo. Hãy thử lại sau.");
+    if (!response.ok) throw Error("Dịch vụ báo lỗi chưa nhận được báo cáo.");
+    const result=await response.json();
+    if (!result.id) throw Error("Dịch vụ báo lỗi chưa trả mã xác nhận.");
+    reportStatus.textContent="Đã gửi báo lỗi. Mã: "+result.id;
+    $("report-note").value="";
+    removeReportImage();
+    void showReportStatus(result.id);
+  } catch(error) {
+    reportStatus.textContent=error instanceof TypeError ? "Chưa kết nối được dịch vụ báo lỗi." : error.message;
+  } finally {
+    reportSending=false;
+    button.disabled=false;
+  }
+});
 </script>
 </body>
 </html>
