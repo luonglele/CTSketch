@@ -633,11 +633,11 @@ function calculate(objects=scene.objects) {
         (o.short || (o.type==="ray" && tangentDirections.get(o.refs[0])?.some(v=>Math.abs(cross(v,g.v))<eps)))) {
       const through=geometry.get(o.refs[1]).p;
       const span=distance(g.a,through);
-      displayStrokes.set(o.id,shortStroke(g,points,span>eps ? span : 120,through));
+      displayStrokes.set(o.id,shortStroke(g,points,span>eps ? span : 120,through,0,o.type!=="line"));
     }
   }
 }
-function shortStroke(g,points,base,required,minimumHalfSpan=0) {
+function shortStroke(g,points,base,required,minimumHalfSpan=0,padEnds=true) {
   const requiredPosition=dot(sub(required,g.a),g.v);
   let min=Math.min(-minimumHalfSpan,requiredPosition), max=Math.max(minimumHalfSpan,requiredPosition);
   for (const p of points) {
@@ -651,7 +651,7 @@ function shortStroke(g,points,base,required,minimumHalfSpan=0) {
     min=-base*.4;
     max=base*.4;
   }
-  const margin=clamp((max-min)*.08,base*.04,base*.14);
+  const margin=padEnds ? clamp((max-min)*.08,base*.04,base*.14) : 0;
   return {...g,min:Math.max(g.min,min-margin),max:Math.min(g.max,max+margin)};
 }
 function drawGeometry(o) {
