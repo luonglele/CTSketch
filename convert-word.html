@@ -37,7 +37,7 @@ main{max-width:1370px;margin:auto;padding:18px;display:grid;grid-template-column
         <input id="gemini-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="256" placeholder="Nhập API key của gateway">
       </label>
       <label for="gemini-model">Model Gemini
-        <select id="gemini-model"><option value="gemini-4-hydrogen">gemini-4-hydrogen</option></select>
+        <select id="gemini-model"><option value="gemini-3.8-flash">gemini-3.8-flash</option></select>
       </label>
       <label class="check"><input type="checkbox" id="gemini-fallback"> Tự đổi model khi lỗi (có thể tốn thêm credit)</label>
       <p class="note ai-note"><a href="https://genzshop.vn/vi/san-pham/gemini/api-gemini-10" target="_blank" rel="noopener noreferrer">Danh sách model GenzShop</a></p>
@@ -591,10 +591,9 @@ Chỉ trả về nội dung đã trích xuất.`;
 const GZ_SOURCE='https://genzshop.vn/vi/san-pham/gemini/api-gemini-10';
 const GZ_URL='https://1gw.gwai.cloud/v1/messages';
 const GW_KEY_STORAGE='ct-workspace.convert-word.gwai-key';
-const GZ_DEFAULT='gemini-4-hydrogen';
+const GZ_DEFAULT='gemini-3.8-flash';
 const GZ_PRICED=['gemini-4-hydrogen','gemini-4-carbon','gemini-4-neon'];
-const GZ_ADVERTISED=['gemini-4-argon','gemini-3.8-flash'];
-const GZ_ALL=[...GZ_PRICED,...GZ_ADVERTISED];
+const GZ_ALL=[GZ_DEFAULT,...GZ_PRICED,'gemini-4-argon'];
 const GZ_CAN_SWITCH=new Set(['model','quota','server']);
 function gwCleanKey(value){
   let key=String(value??'').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').trim();
@@ -612,10 +611,8 @@ function gwRememberKey(key){
 function gzModelSelect(select){
   const existing=select.value;
   select.replaceChildren();
-  for(const [title,ids] of [['Theo bảng giá GenzShop',GZ_PRICED],['Model GenzShop giới thiệu',GZ_ADVERTISED]]){
-    const group=document.createElement('optgroup');group.label=title;
-    for(const id of ids){const o=document.createElement('option');o.textContent=id;o.value=id;group.append(o);}
-    select.append(group);
+  for(const id of GZ_ALL){
+    const o=document.createElement('option');o.textContent=id;o.value=id;select.append(o);
   }
   select.value=GZ_ALL.includes(existing)?existing:GZ_DEFAULT;
 }
@@ -683,7 +680,7 @@ async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch
 function gzRun(model,key,allowFallback,signal,read){
   // A different model can cost credit, so retry only after the user opts in
   // and only for explicit gateway responses. Never retry transport failures.
-  const preference=[model,...(allowFallback?GZ_PRICED.filter(id=>id!==model):[])];
+  const preference=[model,...(allowFallback?[GZ_DEFAULT,...GZ_PRICED].filter(id=>id!==model):[])];
   const exhausted=new Set();
   let current='',lastError;
   return async(input,onSwitch)=>{
