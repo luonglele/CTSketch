@@ -124,6 +124,22 @@
 @media(max-width:570px){.ct-home-cards{grid-template-columns:1fr}}
 @media(max-width:380px){.ct-app-nav{padding-inline:7px}.ct-app-links a{gap:4px;padding-inline:5px;font-size:13px}.ct-app-links .ct-app-icon{width:19px}}
 .ai-form .ai-fallback-line{display:flex;align-items:start;gap:7px}.ai-form .ai-fallback-line input{width:auto;margin:3px 0 0;padding:0}
+
+.ct-drawing-heading{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.ct-tutorial-link{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:5px 9px;border:1px solid #f2b5b5;border-radius:7px;background:#fff;color:#a52626;font-size:13px;font-weight:650;text-decoration:none;line-height:1.35}
+.ct-tutorial-link:hover{background:#fff2f2}
+.ct-tutorial-link:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+#ct-api-guide{padding:clamp(14px,4vw,42px);min-height:100dvh}
+.ct-api-card{max-width:850px;margin:auto;background:#fff;border:1px solid var(--line);border-radius:14px;padding:clamp(16px,4vw,34px)}
+.ct-api-card h1{margin:0 0 8px;font-size:clamp(22px,3vw,30px)}
+.ct-api-card p{margin:0 0 16px;color:var(--muted)}
+.ct-api-card .ct-tutorial-link{margin:4px 0 0 7px}
+#ct-api-video{width:min(900px,calc(100% - 20px));max-height:calc(100dvh - 20px);overflow:auto;border:1px solid var(--line);border-radius:14px;padding:0;background:#fff;color:#192941;box-shadow:0 18px 60px #12234838}
+#ct-api-video::backdrop{background:#14243a99}
+.ct-api-video-head,.ct-api-video-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px}
+.ct-api-video-head h2{margin:0;font-size:clamp(14px,2.5vw,19px)}
+#ct-api-video-frame{display:block;border:0;width:100%;aspect-ratio:16 / 9;background:#111}
+@media(max-width:1270px){#ct-draw>header{min-height:62px;height:auto;flex-wrap:wrap}}
 </style>
 </head>
 <body>
@@ -136,6 +152,7 @@
       <a href="#convert-word" data-ct-view="convert" aria-controls="ct-convert"><span class="ct-app-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v5h4M8.5 12l1.2 4 2.3-3 2.3 3 1.2-4"/></svg></span><span>Convert Word</span></a>
       <a href="#ghep-pdf" data-ct-view="pdf" aria-controls="ct-pdf"><span class="ct-app-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4H4v14m3 2h12V8l-4-4H7z"/><path d="M15 4v5h4m-9 4h6m-6 3h6"/></svg></span><span>Ghép PDF</span></a>
       <a href="#white-board" data-ct-view="white" aria-controls="ct-white"><span class="ct-app-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v13H4zM8 21l4-4 4 4m-8-8l5-5m-3 8l5-5"/></svg></span><span>White Board</span></a>
+      <a href="#huong-dan-mua-api" data-ct-view="api-guide" aria-controls="ct-api-guide"><span class="ct-app-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8 2 2-3 3 1 1-2 2-1-1-3 3"/></svg></span><span>Hướng dẫn mua API</span></a>
     </nav>
   </aside>
   <div id="ct-menu-resize" class="ct-menu-resize" role="separator" tabindex="0" aria-label="Độ rộng menu bên trái" aria-controls="ct-app-nav" aria-orientation="vertical" aria-valuemin="136" aria-valuemax="360" aria-valuenow="224" title="Kéo trái/phải để chỉnh độ rộng. Bấm đúp để về mặc định."></div>
@@ -157,7 +174,10 @@
     </main>
     <div id="ct-draw" hidden>
 <header>
-  <div class="brand">Bảng dựng hình</div>
+  <div class="ct-drawing-heading">
+    <div class="brand">Bảng dựng hình</div>
+    <a class="ct-tutorial-link" href="https://www.youtube.com/watch?v=WxgkDm-QXPo" target="_blank" rel="noopener noreferrer">Mở video hướng dẫn</a>
+  </div>
   <div class="actions" aria-label="Tệp bài dựng">
     <button type="button" class="btn" id="ai-open" aria-haspopup="dialog">Vẽ từ đề bài</button>
     <button type="button" class="btn" id="new">Bài mới</button>
@@ -242,7 +262,15 @@
     </main>
     <main id="ct-convert" aria-labelledby="ct-convert-title" hidden>
       <h1 id="ct-convert-title" class="ct-screen-reader" tabindex="-1">Convert Word</h1>
-      <iframe id="ct-convert-frame" title="Convert Word" data-src="./convert-word.html?v=claude-compat-1"></iframe>
+      <iframe id="ct-convert-frame" title="Convert Word" data-src="./convert-word.html?v=video-guide-1"></iframe>
+    </main>
+    <main id="ct-api-guide" aria-labelledby="ct-api-guide-title" hidden>
+      <section class="ct-api-card">
+        <h1 id="ct-api-guide-title" tabindex="-1">Hướng dẫn mua API</h1>
+        <p>Xem cách mua và nhập API key để sử dụng Dựng hình và Convert Word.</p>
+        <button id="ct-api-play" class="btn primary" type="button" aria-haspopup="dialog">▶ Xem video hướng dẫn</button>
+        <a class="ct-tutorial-link" href="https://www.youtube.com/watch?v=V_1DiqzJmKs" target="_blank" rel="noopener noreferrer">Mở trên YouTube</a>
+      </section>
     </main>
     <main id="ct-white" aria-labelledby="ct-white-title" hidden>
       <h1 id="ct-white-title" class="ct-screen-reader" tabindex="-1">White Board</h1>
@@ -250,6 +278,14 @@
     </main>
   </div>
 </div>
+<dialog id="ct-api-video" aria-labelledby="ct-api-video-title">
+  <div class="ct-api-video-head">
+    <h2 id="ct-api-video-title">Mua API sử dụng CT Workspace</h2>
+    <form method="dialog"><button class="btn" type="submit" autofocus>Đóng</button></form>
+  </div>
+  <iframe id="ct-api-video-frame" title="Video hướng dẫn mua API" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  <div class="ct-api-video-foot"><a class="ct-tutorial-link" href="https://www.youtube.com/watch?v=V_1DiqzJmKs" target="_blank" rel="noopener noreferrer">Không phát được? Mở trên YouTube</a></div>
+</dialog>
 <dialog id="settings-dialog" class="color-dialog" aria-labelledby="settings-title">
   <form method="dialog" class="color-form">
     <h2 id="settings-title">Cài đặt</h2>
@@ -2671,12 +2707,19 @@ function hasCopyableSelection() {
   }
   return false;
 }
-function artworkExtent(o,g) {
+function artworkExtent(o,g,tightArcs=false) {
   if (g.kind==="annotationArrow") return annotationArrowPaths(toScreen(g.p),toScreen(g.end)).flat();
   if (g.kind==="annotation") return annotationBounds(o);
   if (g.kind==="straight") return lineEnds(displayStrokes.get(o.id)??g,true)??[];
   if (g.kind==="circle") {
     const center=toScreen(g.c), radius=g.r*view.scale, offset=point(radius,radius);
+    if (tightArcs && Number.isFinite(g.arcStart) && Number.isFinite(g.arcSweep) && Math.abs(g.arcSweep)>eps) {
+      const angles=[g.arcStart,g.arcStart+g.arcSweep];
+      for (const a of [0,Math.PI/2,Math.PI,3*Math.PI/2]) {
+        if (arcOffset(a,g)<=Math.abs(g.arcSweep)+eps) angles.push(a);
+      }
+      return angles.map(a=>add(center,point(radius*Math.cos(a),radius*Math.sin(a))));
+    }
     return [sub(center,offset),add(center,offset)];
   }
   if (isPoint(g)) {
@@ -2692,13 +2735,13 @@ function artworkExtent(o,g) {
   return [...objectMarkPaths(o,g).flat(),...(measureBounds(o)??[])];
 }
 function selectionArt() {
-  return visibleArt(scene.objects.filter(o=>selection.has(o.id)));
+  return visibleArt(scene.objects.filter(o=>selection.has(o.id)),true);
 }
-function visibleArt(candidates) {
+function visibleArt(candidates,tightArcs=false) {
   const objects=candidates.filter(o=>!o.hidden && geometry.get(o.id));
   let left=Infinity, top=Infinity, right=-Infinity, bottom=-Infinity;
   for (const o of objects) {
-    for (const p of artworkExtent(o,geometry.get(o.id))) {
+    for (const p of artworkExtent(o,geometry.get(o.id),tightArcs)) {
       if (!coordinate(p)) continue;
       left=Math.min(left,p.x);
       top=Math.min(top,p.y);
@@ -2730,8 +2773,29 @@ function artworkCanvas({objects,left,top,w,h,density},whiteBackground=false) {
   }
   return image;
 }
+function trimTransparentArtwork(image,padding) {
+  const {width:w,height:h}=image;
+  const pixels=image.getContext("2d").getImageData(0,0,w,h).data;
+  let minX=w,minY=h,maxX=-1,maxY=-1;
+  for (let y=0,i=3;y<h;y++) {
+    for (let x=0;x<w;x++,i+=4) {
+      if (!pixels[i]) continue;
+      if (x<minX) minX=x;
+      if (x>maxX) maxX=x;
+      if (y<minY) minY=y;
+      if (y>maxY) maxY=y;
+    }
+  }
+  if (maxX<0) return image;
+  const clean=document.createElement("canvas");
+  clean.width=maxX-minX+1+2*padding;
+  clean.height=maxY-minY+1+2*padding;
+  clean.getContext("2d").drawImage(image,minX,minY,maxX-minX+1,maxY-minY+1,
+    padding,padding,maxX-minX+1,maxY-minY+1);
+  return clean;
+}
 function selectionPng(artwork) {
-  const image=artworkCanvas(artwork);
+  const image=trimTransparentArtwork(artworkCanvas(artwork),Math.max(2,Math.ceil(5*artwork.density)));
   return new Promise((resolve,reject)=>{
     image.toBlob(blob=>{
       if (blob) resolve(blob);
@@ -2824,13 +2888,26 @@ function gzMessageError(status,data,requestedModel=''){
   return new ClaudeReadError('input','Gateway từ chối yêu cầu (HTTP '+status+').');
 }
 function gzMessageText(data){
-  if(data?.stop_reason==='max_tokens'||data?.stop_reason==='model_context_window_exceeded')
-    throw new ClaudeReadError('truncated','Kết quả bị cắt vì quá dài. Hãy thử với ảnh hoặc trang nhỏ hơn.');
-  if(data?.stop_reason&&!['end_turn','stop_sequence'].includes(data.stop_reason))
-    throw new ClaudeReadError('format','Gateway dừng trước khi đọc xong đề.');
-  const raw=(Array.isArray(data?.content)?data.content:[]).filter(p=>p?.type==='text'&&typeof p.text==='string').map(p=>p.text).join('').trim();
-  const clean=raw.replace(/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/i,'$1').trim();
-  if(!clean||clean.length>160000)throw new ClaudeReadError('format','Gateway không trả nội dung đọc được.');
+  const choice=Array.isArray(data?.choices)?data.choices[0]:null;
+  const stop=String(data?.stop_reason||choice?.finish_reason||'');
+  if(['max_tokens','model_context_window_exceeded','length'].includes(stop))
+    throw new ClaudeReadError('truncated','Claude trả kết quả chưa đầy đủ vì đạt giới hạn độ dài.');
+  if(['refusal','content_filter'].includes(stop)||choice?.message?.refusal)
+    throw new ClaudeReadError('format','Claude từ chối xử lý nội dung này.');
+  if(stop&&!['end_turn','stop_sequence','stop','completed'].includes(stop))
+    throw new ClaudeReadError('format','Claude dừng trước khi trả kết quả dựng hình.');
+  const textOf=value=>{
+    if(typeof value==='string')return value.trim();
+    if(!Array.isArray(value))return '';
+    return value.filter(p=>['text','output_text'].includes(p?.type)&&typeof p.text==='string')
+      .map(p=>p.text).join('').trim();
+  };
+  // Keep the Anthropic request, but accept the reply formats the standalone
+  // converter already understands. Never interpret reasoning as an answer.
+  const raw=textOf(data?.content)||textOf(choice?.message?.content)||textOf(data?.text);
+  const clean=raw.replace(/^\x60\x60\x60(?:json)?\s*\n?([\s\S]*?)\n?\s*\x60\x60\x60$/i,'$1').trim();
+  if(!clean)throw new ClaudeReadError('format','Gateway đã phản hồi nhưng không có nội dung dựng hình.');
+  if(clean.length>160000)throw new ClaudeReadError('format','Phản hồi của Claude quá dài để đọc an toàn.');
   return clean;
 }
 function gzImage(mimeType,data){
@@ -2858,7 +2935,10 @@ async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch
       headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
       body:JSON.stringify({model,max_tokens:maxTokens,messages:[{role:'user',content:[...content,{type:'text',text:system}]}]})});
     let data;
-    try{data=await res.json();}catch(e){if(ctl.signal.aborted)throw e;}
+    try{data=await res.json();}catch(e){
+      if(ctl.signal.aborted)throw e;
+      if(res.ok)throw new ClaudeReadError('format','Gateway phản hồi nhưng không trả JSON (HTTP '+res.status+').');
+    }
     if(!res.ok||data?.type==='error'||data?.error)throw gzMessageError(res.status,data,model);
     return gzMessageText(data);
   })();
@@ -5071,24 +5151,35 @@ new ResizeObserver(()=>{
   }, {rootMargin:"220px"}) : null;
 
   function route(focus = false) {
-    const routes = {"#ghep-pdf":"pdf","#dung-hinh":"draw","#white-board":"white","#convert-word":"convert"};
+    const routes = {"#ghep-pdf":"pdf","#dung-hinh":"draw","#white-board":"white","#convert-word":"convert","#huong-dan-mua-api":"api-guide"};
     const target = routes[location.hash] ?? "home";
-    const pages = {home:id("ct-home"),draw:drawing,pdf:view,white:id("ct-white"),convert:id("ct-convert")};
+    const pages = {home:id("ct-home"),draw:drawing,pdf:view,white:id("ct-white"),convert:id("ct-convert"),"api-guide":id("ct-api-guide")};
     for (const [name,page] of Object.entries(pages)) page.hidden = name !== target;
     const frame = target === "white" ? id("ct-white-frame") : target === "convert" ? id("ct-convert-frame") : null;
     if (frame && !frame.hasAttribute("src")) frame.setAttribute("src",frame.dataset.src);
     if (target !== "draw") closeToolPopup();
+    if (target !== "api-guide" && id("ct-api-video").open) id("ct-api-video").close();
     links.forEach(link => {
       if (link.dataset.ctView === target) link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     });
-    const pageTitle = {pdf:"Ghép PDF",draw:"Dựng hình",white:"White Board",convert:"Convert Word"}[target];
+    const pageTitle = {pdf:"Ghép PDF",draw:"Dựng hình",white:"White Board",convert:"Convert Word","api-guide":"Hướng dẫn mua API"}[target];
     document.title = pageTitle ? pageTitle+" | CT Workspace" : "CT Workspace";
     if (focus) {
       window.scrollTo(0,0);
-      (target === "pdf" ? id("pdf-title") : target === "home" ? id("ct-home-title") : links.find(link => link.dataset.ctView === target))?.focus({preventScroll:true});
+      (target === "pdf" ? id("pdf-title") : target === "home" ? id("ct-home-title") : target === "api-guide" ? id("ct-api-guide-title") : links.find(link => link.dataset.ctView === target))?.focus({preventScroll:true});
     }
   }
+  const apiVideo=id("ct-api-video"), apiFrame=id("ct-api-video-frame"), apiPlay=id("ct-api-play");
+  apiPlay.addEventListener("click",()=>{
+    if (apiVideo.open) return;
+    apiVideo.showModal();
+    apiFrame.src="https://www.youtube-nocookie.com/embed/V_1DiqzJmKs?autoplay=1";
+  });
+  apiVideo.addEventListener("close",()=>{
+    apiFrame.removeAttribute("src");
+    if (location.hash==="#huong-dan-mua-api") apiPlay.focus({preventScroll:true});
+  });
   window.addEventListener("hashchange", () => route(true));
   document.addEventListener("paste", event => {
     if (location.hash !== "#convert-word" || location.origin === "null" ||
