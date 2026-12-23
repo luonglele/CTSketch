@@ -12,7 +12,7 @@ header{display:flex;gap:12px;align-items:center;justify-content:space-between;ba
 main{max-width:1370px;margin:auto;padding:18px;display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start;gap:15px}.panel,.item{border:1px solid var(--border);border-radius:13px;background:white;padding:15px;min-width:0}aside.panel{display:grid;gap:13px;position:sticky;top:12px}.mode{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#edf2fb;padding:4px;border-radius:9px}.mode button{border:0;border-radius:6px;background:transparent;padding:8px 4px;font-size:13px;font-weight:700;color:#374f75}.mode [aria-pressed=true]{background:white;color:#184bb8;box-shadow:0 1px 4px #1425411c}
 .button,button.action{border:1px solid var(--border);background:#fff;color:#294363;border-radius:8px;padding:7px 11px;font-weight:650;font-size:13px}.primary,button.primary{background:var(--blue);color:white;border-color:var(--blue)}.button:hover:not(:disabled){filter:brightness(.95)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.drop{padding:16px 8px;border:2px dashed #bfcfe5;border-radius:10px;text-align:center;display:grid;justify-items:center;gap:5px;background:#f9fbff}.drop.over{background:#e9f2ff;border-color:var(--blue)}
 #files{padding:0;margin:0;list-style:none;display:grid;gap:6px}.file{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;border:1px solid var(--border);border-radius:8px;padding:6px;min-width:0}.file-title{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file button{padding:3px 5px}
-.settings{display:grid;gap:7px}.settings label{display:grid;gap:3px;font-size:13px}.settings input,.settings select,#output-name{padding:7px 8px;width:100%;min-width:0;border:1px solid var(--border);border-radius:7px;background:white}.settings .check{display:flex;align-items:start;gap:6px}.status{padding:10px 12px;background:#eef4fe;border-radius:8px;color:#294363;overflow-wrap:anywhere}.status[data-tone=error]{color:#992a2d;background:#fff2f1}.status[data-tone=ok]{color:#16613f;background:#e8f8ef}progress{width:100%;height:8px;accent-color:var(--blue)}
+.settings{display:grid;gap:7px}.settings label{display:grid;gap:3px;font-size:13px}.settings input,.settings select,#output-name{padding:7px 8px;width:100%;min-width:0;border:1px solid var(--border);border-radius:7px;background:white}.settings .check{display:flex;align-items:start;gap:6px}.settings .check input{width:auto;margin:3px 0 0;padding:0}.status{padding:10px 12px;background:#eef4fe;border-radius:8px;color:#294363;overflow-wrap:anywhere}.status[data-tone=error]{color:#992a2d;background:#fff2f1}.status[data-tone=ok]{color:#16613f;background:#e8f8ef}progress{width:100%;height:8px;accent-color:var(--blue)}
 #results{display:grid;gap:10px}.topline,.item-title,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.topline{justify-content:space-between}.item-title{justify-content:space-between;overflow-wrap:anywhere}.topline h2{font-size:19px}.item-title h3{margin:0;font-size:15px}.item-body{display:grid;gap:8px;margin-top:9px}.item-body.with-image{grid-template-columns:minmax(110px,1fr) minmax(0,2fr)}.edit{min-width:0;padding:9px 10px;resize:vertical;width:100%;min-height:166px;border:1px solid var(--border);border-radius:8px;line-height:1.5;color:inherit}.item img{display:block;width:100%;max-height:370px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#fafbfe}.warning{font-size:12px;color:#8a4d0d}.result-panel{display:grid;gap:10px}.export{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}code{overflow-wrap:anywhere}
 @media(max-width:770px){main{grid-template-columns:1fr;padding:9px}aside.panel{position:static}.item-body.with-image{grid-template-columns:1fr}.item img{max-height:220px}.export{grid-template-columns:1fr 1fr}.export input{grid-column:1/-1}}
 </style>
@@ -37,9 +37,10 @@ main{max-width:1370px;margin:auto;padding:18px;display:grid;grid-template-column
         <input id="gemini-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="256" placeholder="Nhập API key của gateway">
       </label>
       <label for="gemini-model">Model Gemini
-        <select id="gemini-model"><option value="">Nhập key để tải model</option></select>
+        <select id="gemini-model"><option value="gemini-4-hydrogen">gemini-4-hydrogen</option></select>
       </label>
-      <button type="button" class="button" id="gemini-model-retry" hidden>Tải lại model</button>
+      <label class="check"><input type="checkbox" id="gemini-fallback"> Tự đổi model khi lỗi (có thể tốn thêm credit)</label>
+      <p class="note ai-note"><a href="https://genzshop.vn/vi/san-pham/gemini/api-gemini-10" target="_blank" rel="noopener noreferrer">Danh sách model GenzShop</a></p>
     </div>
     <div class="actions"><button type="button" class="button primary" id="convert" title="Gửi ảnh hoặc từng trang PDF qua gateway 1gw.gwai.cloud" disabled>Chuyển đổi</button><button type="button" class="button" id="cancel" hidden>Dừng</button></div>
     <progress id="progress" max="1" value="0" hidden></progress>
@@ -434,8 +435,7 @@ function refreshControls(){
   $('pick').textContent=mode==='pdf'?'Chọn PDF':'Thêm ảnh';
   $('drop-hint').textContent=mode==='pdf'?'Hoặc kéo thả PDF vào đây':'Kéo thả hoặc dán ảnh bằng Ctrl+V';
   for(const id of ['pick','gemini-key','file'])$(id).disabled=busy;
-  $('gemini-model').disabled=busy||!gwCatalog.result?.models.length;
-  $('gemini-model-retry').disabled=busy;
+  $('gemini-model').disabled=busy;$('gemini-fallback').disabled=busy;
   $('cancel').hidden=!busy;
   $('convert').hidden=mode==='text';$('convert').disabled=busy||!canRead();
   $('export').hidden=!s.pages[mode].length;
@@ -444,8 +444,6 @@ function refreshControls(){
 function selectMode(mode){
   const s=browserState;if(s.control||s.exporting||!Object.hasOwn(s.pages,mode))return;
   s.current=mode;$('output-name').value=s.stem[mode]+'.docx';
-  if(mode!=='text'&&gwKeyIsValid(gwCleanKey($('gemini-key').value))&&!gwCatalog.result&&!gwCatalog.pending)
-    void gwLoad(gwCleanKey($('gemini-key').value)).catch(()=>{});
   status(mode==='text'?'Dán văn bản hoặc LaTeX vào khung rồi tải Word.':'Chọn file hoặc kéo thả. Có thể soát và sửa kết quả trước khi tải Word.');
   showFiles();showPages();refreshControls();
 }
@@ -588,308 +586,121 @@ Ví dụ đúng:
 Giữ nguyên cấu trúc đoạn văn. Không thêm lời giải thích.
 Trang trống → trả về: [Trang trống]
 Chỉ trả về nội dung đã trích xuất.`;
-const GEMINI_DEFAULT='gemini-3.6-flash';
-// Models with free Standard input/output and image ingestion (Google pricing, 2026-12-23).
-// models.list exposes supported methods, not an account's billing tier or model pricing.
-const GEMINI_FREE_MODELS=Object.freeze([
-  ['gemini-3.8-flash','Gemini 3.8 Flash'],
-  ['gemini-3.6-flash','Gemini 3.6 Flash'],
-  ['gemini-3.5-flash-lite','Gemini 3.5 Flash-Lite'],
-  ['gemini-3.1-flash-lite','Gemini 3.1 Flash-Lite'],
-  ['gemini-3-flash-preview','Gemini 3 Flash Preview'],
-  ['gemini-2.5-flash-lite','Gemini 2.5 Flash-Lite']
-]);
-const GATEWAY_BASE='https://1gw.gwai.cloud';
+// GenzShop API Gemini 10$ product page, publication checked 2026-12-23.
+// These are model identifiers, not a guarantee of current gateway availability or rates.
+const GZ_SOURCE='https://genzshop.vn/vi/san-pham/gemini/api-gemini-10';
+const GZ_URL='https://1gw.gwai.cloud/v1/messages';
 const GW_KEY_STORAGE='ct-workspace.convert-word.gwai-key';
-const GW_MODEL_ID=/^(?:(?:[a-z0-9._-]+)\/){0,3}gemini-[a-z0-9][a-z0-9._-]{0,100}$/i;
-const GW_METHODS=Object.freeze([
-  {id:'openai',path:'/v1/models',keyHeader:'Authorization'},
-  {id:'gemini',path:'/v1beta/models',keyHeader:'x-goog-api-key'}
-]);
-const GW_RETRY=new Set(['model','quota','server','modelUnavailable']);
-const gwCatalog={key:'',result:null,controller:null,pending:null,debounce:0};
-function gwHeaders(route,key,json=false){
-  return {...(json?{'Content-Type':'application/json'}:{}),[route.keyHeader]:route.id==='openai'?'Bearer '+key:key};
-}
-function gwSafeModel(id){
-  return typeof id==='string'&&GW_MODEL_ID.test(id)&&
-    !/(?:^|[-/])(?:tts|live|audio|image|embedding|embed|exp-vision|robotics|computer-use)(?:-|$)/i.test(id);
-}
-function gwRank(id){
-  const short=id.split('/').pop().toLowerCase();
-  const normalized=short.replace(/-(?:free|stable|latest)$/,'');
-  return GEMINI_FREE_MODELS.findIndex(([known])=>known===normalized);
-}
-function gwSort(a,b){
-  const rank=id=>gwRank(id)<0?999:gwRank(id);
-  if(rank(a)!==rank(b))return rank(a)-rank(b);
-  return b.localeCompare(a,'en',{numeric:true,sensitivity:'base'});
-}
-function gwBuildCatalog(models,route){
-  return {route,models:[...new Set(models.filter(gwSafeModel))].sort(gwSort)};
-}
-function gwKeyIsValid(key){
-  return /^[\x21-\x7e]{1,256}$/.test(key);
-}
-function gwPreferred(models,prefer=''){
-  if(models.includes(prefer))return prefer;
-  return models.find(id=>id.split('/').pop()==='gemini-3.6-flash')||models.find(id=>gwRank(id)>=0)||'';
-}
-function gwOption(label,value){
-  const o=document.createElement('option');o.textContent=label;o.value=value;
-  return o;
-}
-function gwSetOptions(result,prefer='',message='Nhập key để tải model'){
-  const select=$('gemini-model');select.replaceChildren();
-  if(!result){
-    select.append(gwOption(message,''));select.value='';return;
-  }
-  const known=result.models.filter(id=>gwRank(id)>=0),other=result.models.filter(id=>gwRank(id)<0);
-  if(!known.length)select.append(gwOption(other.length?'Chọn model Gemini':'Không có model Gemini phù hợp',''));
-  for(const [name,models] of [['Có gói miễn phí theo Google',known],['Model khác: chỉ chọn thủ công',other]]){
-    if(!models.length)continue;
-    const group=document.createElement('optgroup');group.label=name;
-    for(const id of models)group.append(gwOption(id,id));
-    select.append(group);
-  }
-  select.value=gwPreferred(result.models,prefer);
-}
-function gwStoredKey(){
-  try{return gwCleanKey(localStorage.getItem(GW_KEY_STORAGE));}catch{return '';}
-}
-function gwRememberKey(key){
-  try{
-    if(key)localStorage.setItem(GW_KEY_STORAGE,key);
-    else localStorage.removeItem(GW_KEY_STORAGE);
-  }catch{}
-}
+const GZ_DEFAULT='gemini-4-hydrogen';
+const GZ_PRICED=['gemini-4-hydrogen','gemini-4-carbon','gemini-4-neon'];
+const GZ_ADVERTISED=['gemini-4-argon','gemini-3.8-flash'];
+const GZ_ALL=[...GZ_PRICED,...GZ_ADVERTISED];
+const GZ_CAN_SWITCH=new Set(['model','quota','server']);
 function gwCleanKey(value){
   let key=String(value??'').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').trim();
   if((key.startsWith('"')&&key.endsWith('"'))||(key.startsWith("'")&&key.endsWith("'")))key=key.slice(1,-1).trim();
   return key.replace(/^Bearer\s+/i,'').trim();
 }
-async function gwCall(path,route,key,signal,body=null,send=fetch){
-  if(!gwKeyIsValid(key))throw new GeminiReadError('auth','Nhập API key hợp lệ của gateway, không có khoảng trắng bên trong.');
+function gwKeyIsValid(key){return /^[\x21-\x7e]{1,256}$/.test(key);}
+function gwStoredKey(){try{return gwCleanKey(localStorage.getItem(GW_KEY_STORAGE));}catch{return '';}}
+function gwRememberKey(key){
+  try{
+    if(gwKeyIsValid(key))localStorage.setItem(GW_KEY_STORAGE,key);
+    else if(!key)localStorage.removeItem(GW_KEY_STORAGE);
+  }catch{}
+}
+function gzModelSelect(select){
+  const existing=select.value;
+  select.replaceChildren();
+  for(const [title,ids] of [['Theo bảng giá GenzShop',GZ_PRICED],['Model GenzShop giới thiệu',GZ_ADVERTISED]]){
+    const group=document.createElement('optgroup');group.label=title;
+    for(const id of ids){const o=document.createElement('option');o.textContent=id;o.value=id;group.append(o);}
+    select.append(group);
+  }
+  select.value=GZ_ALL.includes(existing)?existing:GZ_DEFAULT;
+}
+function gzMessageError(status,data){
+  const error=data?.error||{},type=String(error.type||error.code||'');
+  const m=typeof error.message==='string'?error.message:'';
+  if(status===402||/insufficient_(?:balance|credit|funds)|billing_error/i.test(type)||/insufficient (?:balance|credit)/i.test(m))
+    return new GeminiReadError('billing','GenzShop báo không đủ credit. Kiểm tra số dư hoặc quyền của key.');
+  if(status===401||status===403||/authentication_error|invalid_api_key/i.test(type))
+    return new GeminiReadError('auth','Gateway từ chối API key (HTTP '+status+'). Hãy dùng key do GenzShop cấp.');
+  if(status===404||/model_not_found|model_not_available|model_not_supported|no_available_channel/i.test(type)||
+     /no (?:available|active) channel|model.{0,80}(?:not found|not available|not supported)/i.test(m))
+    return new GeminiReadError('model','Model không khả dụng qua gateway (HTTP '+status+').');
+  if(status===429||/rate_limit_error/i.test(type))return new GeminiReadError('quota','Gateway báo quá hạn mức (HTTP '+status+').');
+  if(status===408||status>=500||/overloaded_error/i.test(type))return new GeminiReadError('server','Gateway hoặc model đang bận (HTTP '+status+').');
+  return new GeminiReadError('input','Gateway từ chối yêu cầu (HTTP '+status+').');
+}
+function gzMessageText(data){
+  if(data?.stop_reason==='max_tokens'||data?.stop_reason==='model_context_window_exceeded')
+    throw new GeminiReadError('truncated','Kết quả bị cắt vì quá dài. Hãy thử với ảnh hoặc trang nhỏ hơn.');
+  if(data?.stop_reason&&!['end_turn','stop_sequence'].includes(data.stop_reason))
+    throw new GeminiReadError('format','Gateway dừng trước khi đọc xong đề.');
+  const raw=(Array.isArray(data?.content)?data.content:[]).filter(p=>p?.type==='text'&&typeof p.text==='string').map(p=>p.text).join('').trim();
+  const clean=raw.replace(/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/i,'$1').trim();
+  if(!clean||clean.length>160000)throw new GeminiReadError('format','Gateway không trả nội dung đọc được.');
+  return clean;
+}
+function gzImage(mimeType,data){
+  if(!/^image\/(?:png|jpeg|webp)$/.test(mimeType)||typeof data!=='string'||
+    data.length>14_000_000||!(/^[a-z0-9+/]+=*$/i.test(data)))
+    throw new GeminiReadError('image','Ảnh quá lớn hoặc không đọc được. Hãy thử giảm kích thước ảnh.');
+  return {type:'image',source:{type:'base64',media_type:mimeType,data}};
+}
+async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch){
+  if(!gwKeyIsValid(key))throw new GeminiReadError('auth','Nhập API key do GenzShop cấp.');
+  if(!GZ_ALL.includes(model))throw new GeminiReadError('model','Chọn model trong danh sách GenzShop.');
   if(signal.aborted)throw new DOMException('Đã dừng','AbortError');
-  const controller=new AbortController();
+  const ctl=new AbortController();
   let timer,stop;
   const boundary=new Promise((_,reject)=>{
-    stop=()=>{controller.abort();reject(new DOMException('Đã dừng','AbortError'));};
+    stop=()=>{ctl.abort();reject(new DOMException('Đã dừng','AbortError'));};
     signal.addEventListener('abort',stop,{once:true});
     timer=setTimeout(()=>{
-      controller.abort();
-      reject(new GeminiReadError('timeout','Gateway phản hồi quá lâu. Hãy thử lại.'));
-    },body===null?10000:110000);
+      ctl.abort();
+      reject(new GeminiReadError('timeout','Gateway chưa trả kết quả. Kiểm tra Usage trước khi gửi lại để tránh tốn credit hai lần.'));
+    },110000);
   });
   const work=(async()=>{
-    const response=await send(GATEWAY_BASE+path,{
-      method:body===null?'GET':'POST',mode:'cors',credentials:'omit',redirect:'error',
-      referrerPolicy:'no-referrer',cache:'no-store',signal:controller.signal,
-      headers:gwHeaders(route,key,body!==null),...(body===null?{}:{body:JSON.stringify(body)})
-    });
-    let data;try{data=await response.json();}catch(e){if(controller.signal.aborted)throw e;}
-    return {response,data};
+    const res=await send(GZ_URL,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:ctl.signal,
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model,max_tokens:maxTokens,system,messages:[{role:'user',content}],stream:false})});
+    let data;
+    try{data=await res.json();}catch(e){if(ctl.signal.aborted)throw e;}
+    if(!res.ok||data?.type==='error'||data?.error)throw gzMessageError(res.status,data);
+    return gzMessageText(data);
   })();
   try{return await Promise.race([boundary,work]);}
   catch(e){
     if(signal.aborted)throw new DOMException('Đã dừng','AbortError');
     if(e instanceof GeminiReadError)throw e;
-    if(controller.signal.aborted)throw new GeminiReadError('timeout','Gateway phản hồi quá lâu. Hãy thử lại.');
-    throw new GeminiReadError('network','Không kết nối được gateway từ trình duyệt. Kiểm tra mạng hoặc quyền CORS của gateway.');
+    if(ctl.signal.aborted)throw new GeminiReadError('timeout','Gateway phản hồi quá lâu. Kiểm tra Usage trước khi gửi lại.');
+    throw new GeminiReadError('network','Không kết nối được GenzShop từ trình duyệt. Kiểm tra mạng hoặc quyền gọi web (CORS) của gateway.');
   }finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
 }
-const GW_CATALOG_DEADLINE=10000;
-async function gwListModels(key,signal,send=fetch){
-  if(signal.aborted)throw new DOMException('Đã dừng','AbortError');
-  const controller=new AbortController(), diagnostics=[], progress=[];
-  let timer,stop;
-  const deadline=new Promise((_,reject)=>{
-    stop=()=>{controller.abort();reject(new DOMException('Đã dừng','AbortError'));};
-    signal.addEventListener('abort',stop,{once:true});
-    timer=setTimeout(()=>reject(new GeminiReadError('catalogTimeout','Gateway chưa trả danh sách model sau 10 giây. Bấm Tải lại model để thử lại.')),GW_CATALOG_DEADLINE);
-  });
-  const safeNonEmpty=result=>result?.models.length;
-  const routes=GW_METHODS.map(route=>({
-    route, get value(){return progress.find(x=>x.route===route)?.result;}
-  }));
-  async function read(r){
-    const route=r.route,ids=[],seen=new Set();
-    let cursor='';
-    for(let i=0;i<8;i++){
-      if(controller.signal.aborted)throw new DOMException('Đã dừng','AbortError');
-      const token=cursor?'?'+(route.id==='gemini'?'pageToken=':'after=')+encodeURIComponent(cursor):'';
-      const {response:res,data}=await gwCall(route.path+token,route,key,controller.signal,null,send);
-      if(!res.ok)throw gwHttpError(res.status,data);
-      const arr=route.id==='openai'?data?.data:data?.models;
-      if(!Array.isArray(arr))throw new GeminiReadError('catalog','Gateway không trả danh sách model ở định dạng được hỗ trợ.');
-      for(const x of arr){
-        const id=route.id==='openai'?x?.id:x?.name?.replace?.(/^models\//,'');
-        if(!gwSafeModel(id))continue;
-        if(route.id==='gemini'&&Array.isArray(x.supportedGenerationMethods)&&!x.supportedGenerationMethods.includes('generateContent'))continue;
-        ids.push(id);
-      }
-      const result=gwBuildCatalog(ids,route);
-      const entry=progress.find(x=>x.route===route);
-      if(entry)entry.result=result;else progress.push({route,result});
-      cursor=route.id==='gemini'?data.nextPageToken:data.has_more?(data.last_id||arr.at(-1)?.id):'';
-      if(!cursor)return result;
-      if(typeof cursor!=='string'||seen.has(cursor))throw new GeminiReadError('catalogPartial','Gateway lặp phân trang danh sách model.');
-      seen.add(cursor);
-    }
-    throw new GeminiReadError('catalogPartial','Gateway còn trang model chưa tải.');
-  }
-  try{
-    const attempts=routes.map(r=>read(r).then(result=>{
-      if(safeNonEmpty(result))return result;
-      throw new GeminiReadError('catalogEmpty','Gateway không trả model Gemini phù hợp.');
-    }).catch(e=>{diagnostics.push(e);throw e;}));
-    try{return await Promise.race([deadline,Promise.any(attempts)]);}
-    catch(e){
-      if(signal.aborted)throw new DOMException('Đã dừng','AbortError');
-      const partial=routes.map(r=>r.value).find(safeNonEmpty);
-      if(partial)return {...partial,partial:true};
-      if(e instanceof GeminiReadError)throw e;
-      const denied=diagnostics.find(x=>x.code==='auth');
-      if(denied)throw denied;
-      const empty=diagnostics.find(x=>x.code==='catalogEmpty');
-      if(empty)return routes.map(r=>r.value).find(Boolean);
-      throw diagnostics.find(x=>['billing','quota','server','network','timeout'].includes(x.code))||
-        diagnostics[0]||new GeminiReadError('catalog','Không lấy được danh sách model từ gateway.');
-    }
-  }finally{
-    clearTimeout(timer);signal.removeEventListener('abort',stop);controller.abort();
-  }
-}
-
-function gwHttpError(status,data){
-  const err=data?.error,reason=err?.details?.find?.(d=>typeof d?.reason==='string')?.reason||err?.code||err?.type;
-  if([401,403].includes(status)||/invalid_api_key|API_KEY_INVALID|API_KEY_SERVICE_BLOCKED/i.test(String(reason||'')))
-    return new GeminiReadError('auth','Gateway từ chối API key. Hãy dùng key được cấp cho gateway này.');
-  if(status===402)return new GeminiReadError('billing','Gateway báo không đủ số dư hoặc cần thanh toán. Kiểm tra tài khoản của bạn.');
-  if(status===404||/model_not_found|model_not_available|model_not_supported|model_access_denied/i.test(String(reason||'')))
-    return new GeminiReadError('model','Model không khả dụng qua gateway (HTTP '+status+').');
-  if(status===429)return new GeminiReadError('quota','Gateway báo quá hạn mức (HTTP 429).');
-  if(status===408||status>=500)return new GeminiReadError('server','Gateway hoặc model đang bận (HTTP '+status+').');
-  return new GeminiReadError('input','Gateway từ chối yêu cầu (HTTP '+status+').');
-}
-function gwExtractOpenAI(data){
-  const choice=data?.choices?.[0];
-  if(!choice||choice.message?.refusal)throw new GeminiReadError('format','Gateway không trả nội dung đọc được.');
-  if(choice.finish_reason!=='stop'){
-    if(choice.finish_reason==='length')throw new GeminiReadError('truncated','Kết quả bị cắt vì quá dài. Thử gửi ảnh nhỏ hơn.');
-    throw new GeminiReadError('format','Gateway dừng trước khi đọc xong trang.');
-  }
-  const content=choice.message?.content;
-  let raw=typeof content==='string'?content:Array.isArray(content)?
-    content.filter(x=>x?.type==='text'&&typeof x.text==='string').map(x=>x.text).join(''):'';
-  raw=raw.trim().replace(/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/i,'$1').trim();
-  if(!raw||raw.length>160000)throw new GeminiReadError('format','Gateway trả nội dung trống hoặc quá dài.');
-  try{
-    const obj=JSON.parse(raw);
-    if(typeof obj?.transcription!=='string'||!obj.transcription.trim()||obj.transcription.length>120000)throw Error();
-    return obj.transcription.trim().replace(/\r\n?/g,'\n');
-  }catch{throw new GeminiReadError('format','Gateway trả kết quả không đúng định dạng. Hãy thử lại hoặc chọn model Gemini khác.');}
-}
-async function gwRead(image,key,model,signal,catalog,send=fetch){
-  if(!gwSafeModel(model)||!catalog.models.includes(model))throw new GeminiReadError('model','Chọn model Gemini có trong danh sách của gateway.');
-  const data=image.match(/^data:(image\/(?:png|jpeg));base64,([a-zA-Z0-9+/]+=*)$/);
-  if(!data||data[2].length>12_000_000)throw new GeminiReadError('image','Ảnh quá lớn hoặc không đọc được. Hãy thử cắt hoặc giảm kích thước ảnh.');
-  const route=catalog.route, system=OCR_PROMPT+EXTRA_OCR_RULES+
-    '\nDạng kết quả bắt buộc: {"transcription":"văn bản và công thức LaTeX đã chép"}. Trả JSON thuần, không thêm giải thích.';
-  const open=route.id==='openai';
-  const body=open?{
-    model,stream:false,messages:[
-      {role:'system',content:system},
-      {role:'user',content:[{type:'text',text:'Chép nguyên văn đề toán trên ảnh.'},{type:'image_url',image_url:{url:image}}]}
-    ]
-  }:{
-    systemInstruction:{parts:[{text:system}]},
-    contents:[{role:'user',parts:[{text:'Chép nguyên văn đề toán trên ảnh.'},{inlineData:{mimeType:data[1],data:data[2]}}]}],
-    generationConfig:{temperature:.15,maxOutputTokens:14000,candidateCount:1,responseMimeType:'application/json',
-      responseSchema:{type:'OBJECT',required:['transcription'],properties:{transcription:{type:'STRING'}}}}
-  };
-  const {response,data:answer}=await gwCall(open?'/v1/chat/completions':
-    route.path+'/'+encodeURIComponent(model)+':generateContent',route,key,signal,body,send);
-  if(!response.ok||answer?.error)throw gwHttpError(response.ok?(Number(answer?.error?.status)||400):response.status,answer);
-  return open?gwExtractOpenAI(answer):geminiTranscription(answer);
-}
-function gwCreateRun(key,primary,catalog,signal,read=gwRead){
-  const backup=catalog.models.filter(id=>gwRank(id)>=0).sort(gwSort);
-  const canonical=id=>{const rank=gwRank(id);return rank>=0?GEMINI_FREE_MODELS[rank][0]:id;};
-  const unique=new Set();
-  const order=[primary,...backup].filter(id=>id&&catalog.models.includes(id)&&!unique.has(canonical(id))&&unique.add(canonical(id)));
-  const failed=new Set();
-  let recent='';
-  return async(image,onSwitch)=>{
-    let last,previous='';
-    for(const id of [...new Set([recent,...order])].filter(m=>m&&!failed.has(m))){
-      if(signal.aborted)throw new DOMException('Đã dừng','AbortError');
-      if(previous&&onSwitch)onSwitch(previous,id,last?.code);
+function gzRun(model,key,allowFallback,signal,read){
+  // A different model can cost credit, so retry only after the user opts in
+  // and only for explicit gateway responses. Never retry transport failures.
+  const preference=[model,...(allowFallback?GZ_PRICED.filter(id=>id!==model):[])];
+  const exhausted=new Set();
+  let current='',lastError;
+  return async(input,onSwitch)=>{
+    const order=[...new Set([current,...preference])].filter(id=>id&&!exhausted.has(id));
+    for(let i=0;i<order.length;i++){
+      const id=order[i];
+      if(i)onSwitch?.(order[i-1],id,lastError?.code);
       try{
-        const text=await read(image,key,id,signal,catalog);
-        recent=id;return {text,model:id};
+        const text=await read(input,key,id,signal);
+        current=id;return {text,model:id};
       }catch(e){
-        if(!(e instanceof GeminiReadError)||!GW_RETRY.has(e.code))throw e;
-        previous=id;last=e;failed.add(id);
+        if(!(e instanceof GeminiReadError)||!GZ_CAN_SWITCH.has(e.code)||!allowFallback)throw e;
+        exhausted.add(id);lastError=e;
       }
     }
-    if(last)throw last;
-    throw new GeminiReadError('model','Không còn model dự phòng tương thích trên gateway.');
+    throw lastError||new GeminiReadError('model','Không còn model dự phòng đã bật.');
   };
-}
-function gwClearCatalog(){
-  clearTimeout(gwCatalog.debounce);
-  gwCatalog.controller?.abort();
-  Object.assign(gwCatalog,{key:'',result:null,controller:null,pending:null,debounce:0});
-}
-async function gwLoad(key,display=true){
-  if(gwCatalog.key===key&&gwCatalog.result)return gwCatalog.result;
-  if(gwCatalog.key===key&&gwCatalog.pending)return gwCatalog.pending;
-  gwClearCatalog();
-  $('gemini-model-retry').hidden=true;
-  const controller=new AbortController(),previous=$('gemini-model').value;
-  Object.assign(gwCatalog,{controller,key});
-  gwSetOptions(null,'','Đang tải model Gemini…');
-  if(display&&!browserState.control)status('Đang tải danh sách model Gemini từ gateway…');
-  gwCatalog.pending=gwListModels(key,controller.signal).then(result=>{
-    if(gwCatalog.controller!==controller)throw new DOMException('Đã đổi key','AbortError');
-    gwCatalog.result=result;
-    gwSetOptions(result,previous);
-    $('gemini-model-retry').hidden=result.models.length>0&&!result.partial;
-    if(display&&!browserState.control)status(result.models.length?
-      (result.partial?'Đã tải một phần: ':'Đã tải ')+result.models.length+' model Gemini từ gateway.':
-      'Gateway không trả model Gemini phù hợp.',result.models.length?'ok':'error');
-    return result;
-  }).catch(e=>{
-    if(gwCatalog.controller===controller&&!controller.signal.aborted){
-      gwSetOptions(null,'','Chưa tải được model');
-      $('gemini-model-retry').hidden=false;
-      if(display&&!browserState.control)status(localError(e),'error');
-    }
-    throw e;
-  }).finally(()=>{
-    if(gwCatalog.controller===controller){gwCatalog.pending=null;gwCatalog.controller=null;refreshControls();}
-  });
-  refreshControls();
-  return gwCatalog.pending;
-}
-function gwKeyChanged(save=true){
-  gwClearCatalog();
-  const raw=$('gemini-key').value,key=gwCleanKey(raw);
-  if(save)gwRememberKey(gwKeyIsValid(key)?key:'');
-  $('gemini-model-retry').hidden=true;
-  if(!key)gwSetOptions(null,'','Nhập key để tải model');
-  else if(!gwKeyIsValid(key)){
-    gwSetOptions(null,'','API key không hợp lệ');
-    status('API key có khoảng trắng hoặc ký tự không hợp lệ. Hãy sao chép lại key từ gateway.','error');
-  }else{
-    gwSetOptions(null,'','Đang tải danh sách model…');
-    gwCatalog.debounce=setTimeout(()=>{
-      if(browserState.current!=='text')void gwLoad(key).catch(()=>{});
-      else gwSetOptions(null,'','Danh sách sẽ tải khi mở trang');
-    },300);
-  }
-  refreshControls();
 }
 
 const EXTRA_OCR_RULES=String.raw`
@@ -904,21 +715,19 @@ const EXTRA_OCR_RULES=String.raw`
 class GeminiReadError extends Error{
   constructor(code,message){super(message);this.name='GeminiReadError';this.code=code;}
 }
-function geminiTranscription(data){
-  const candidate=data?.candidates?.[0];
-  if(!candidate||data?.promptFeedback?.blockReason)
-    throw new GeminiReadError('blocked','Gemini không trả nội dung cho trang này.');
-  if(candidate.finishReason!=='STOP')
-    throw new GeminiReadError(candidate.finishReason==='MAX_TOKENS'?'truncated':'blocked',
-      candidate.finishReason==='MAX_TOKENS'?'Gemini trả kết quả chưa đầy đủ. Thử lại hoặc gửi ảnh cắt nhỏ hơn.':'Gemini dừng trước khi đọc xong trang này.');
-  const raw=(candidate.content?.parts||[]).filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join('').trim();
-  if(!raw||raw.length>160000)throw new GeminiReadError('format','Gemini trả dữ liệu trống hoặc quá dài.');
+async function requestGzWord(image,key,model,signal,send=fetch){
+  const p=image.match(/^data:(image\/(?:png|jpeg|webp));base64,([a-zA-Z0-9+/]+=*)$/);
+  if(!p)throw new GeminiReadError('image','Không đọc được ảnh trang này.');
+  const system=OCR_PROMPT+EXTRA_OCR_RULES+
+    '\nTrả JSON thuần với đúng trường transcription, ví dụ {"transcription":"nội dung đã chép"}. Không trả lời ngoài đối tượng JSON.';
+  const raw=await gzMessages({key,model,system,maxTokens:8192,content:[{type:'text',text:'Chép nguyên văn đề toán trong ảnh này.'},gzImage(p[1],p[2])]},signal,send);
   try{
-    const obj=JSON.parse(raw),text=obj?.transcription?.trim();
-    if(typeof text!=='string'||!text||text.length>120000)throw Error();
-    return text.replace(/\r\n?/g,'\n');
-  }catch{throw new GeminiReadError('format','Gemini trả kết quả không đúng định dạng. Hãy thử chuyển đổi lại.');}
+    const obj=JSON.parse(raw);
+    if(typeof obj?.transcription!=='string'||!obj.transcription.trim()||obj.transcription.length>120000)throw Error();
+    return obj.transcription.trim().replace(/\r\n?/g,'\n');
+  }catch{throw new GeminiReadError('format','Gateway không trả đúng JSON chứa đề. Thử model khác hoặc ảnh rõ hơn.');}
 }
+
 function geminiImage(canvas){
   const png=canvas.toDataURL('image/png');
   return png.length<=10_500_000?png:canvas.toDataURL('image/jpeg',.93);
@@ -926,7 +735,7 @@ function geminiImage(canvas){
 async function convert(){
   const s=browserState;if(s.control||!canRead())return;
   const mode=s.current,files=[...s.files[mode]],old=s.pages[mode];
-  const box=$('gemini-key'), key=gwCleanKey(box.value),preferred=$('gemini-model').value;
+  const box=$('gemini-key'), key=gwCleanKey(box.value),model=$('gemini-model').value;
   if(!gwKeyIsValid(key)){status('Nhập API key của gateway để chuyển đổi PDF hoặc ảnh.','error');box.focus();return;}
   if(old.some(p=>p.edited)&&!confirm('Chuyển lại sẽ thay phần bạn đã sửa. Tiếp tục?'))return;
   const ctrl=new AbortController(),signal=ctrl.signal;
@@ -959,14 +768,7 @@ async function convert(){
     setPage(page);
   }
   try{
-    if(!gwCatalog.result||gwCatalog.key!==key)status('Đang tải danh sách model Gemini từ gateway…');
-    const catalog=await abortable(gwLoad(key,false),signal);
-    const model=gwPreferred(catalog.models,preferred);
-    if(!model){status(catalog.models.length?
-      'Gateway không có model dự phòng đã biết. Chọn một model Gemini trong danh sách trước khi chuyển đổi.':
-      'Gateway không trả model Gemini phù hợp.','error');return;}
-    if(gwRank(model)<0&&!confirm('Model này không nằm trong danh sách gói miễn phí đã biết. Gateway có thể tính phí. Bạn muốn dùng '+model+'?'))return;
-    readPage=gwCreateRun(key,model,catalog,signal);
+    readPage=gzRun(model,key,$('gemini-fallback').checked,signal,requestGzWord);
     if(mode==='pdf'){
       status('Đang mở PDF…');
       const lib=await abortable(pdfLib(),signal);
@@ -1034,12 +836,10 @@ function bindUI(){
   $('convert').onclick=convert;
   $('cancel').onclick=()=>s.control?.abort();
   $('gemini-key').value=gwStoredKey();
-  $('gemini-key').addEventListener('input',()=>gwKeyChanged());
-  $('gemini-model-retry').addEventListener('click',()=>{const k=gwCleanKey($('gemini-key').value);if(k){gwClearCatalog();void gwLoad(k).catch(()=>{});}});
-  window.addEventListener('storage',e=>{if((e.key===GW_KEY_STORAGE||e.key===null)&&!s.control){$('gemini-key').value=gwStoredKey();gwKeyChanged(false);}});
-  window.addEventListener('pagehide',()=>{s.control?.abort();gwClearCatalog();});
-  window.addEventListener('pageshow',e=>{if(e.persisted)gwKeyChanged(false);});
-  gwKeyChanged(false);
+  gzModelSelect($('gemini-model'));
+  $('gemini-key').addEventListener('input',()=>gwRememberKey(gwCleanKey($('gemini-key').value)));
+  window.addEventListener('storage',e=>{if((e.key===GW_KEY_STORAGE||e.key===null)&&!s.control)$('gemini-key').value=gwStoredKey();});
+  window.addEventListener('pagehide',()=>s.control?.abort());
   $('save-text').onclick=()=>{const text=s.pages[s.current].map(p=>p.text).join('\n\n');download(new Blob([text],{type:'text/plain;charset=utf-8'}),filename()+'.txt');};
   $('save-word').onclick=async()=>{
     if(s.exporting||s.control)return;
