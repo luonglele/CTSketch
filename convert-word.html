@@ -669,8 +669,8 @@ async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch
   });
   const work=(async()=>{
     const res=await send(GZ_URL,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:ctl.signal,
-      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'},
-      body:JSON.stringify({model,max_tokens:maxTokens,system,messages:[{role:'user',content}],stream:false})});
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model,max_tokens:maxTokens,messages:[{role:'user',content:[...content,{type:'text',text:system}]}]})});
     let data;
     try{data=await res.json();}catch(e){if(ctl.signal.aborted)throw e;}
     if(!res.ok||data?.type==='error'||data?.error)throw gzMessageError(res.status,data,model);
@@ -731,7 +731,7 @@ async function requestGzWord(image,key,model,signal,send=fetch){
   if(!p)throw new ClaudeReadError('image','Không đọc được ảnh trang này.');
   const system=OCR_PROMPT+EXTRA_OCR_RULES+
     '\nTrả JSON thuần với đúng trường transcription, ví dụ {"transcription":"nội dung đã chép"}. Không trả lời ngoài đối tượng JSON.';
-  const raw=await gzMessages({key,model,system,maxTokens:8192,content:[{type:'text',text:'Chép nguyên văn đề toán trong ảnh này.'},gzImage(p[1],p[2])]},signal,send);
+  const raw=await gzMessages({key,model,system,maxTokens:4096,content:[gzImage(p[1],p[2])]},signal,send);
   try{
     const obj=JSON.parse(raw);
     if(typeof obj?.transcription!=='string'||!obj.transcription.trim()||obj.transcription.length>120000)throw Error();

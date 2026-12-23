@@ -242,7 +242,7 @@
     </main>
     <main id="ct-convert" aria-labelledby="ct-convert-title" hidden>
       <h1 id="ct-convert-title" class="ct-screen-reader" tabindex="-1">Convert Word</h1>
-      <iframe id="ct-convert-frame" title="Convert Word" data-src="./convert-word.html"></iframe>
+      <iframe id="ct-convert-frame" title="Convert Word" data-src="./convert-word.html?v=claude-compat-1"></iframe>
     </main>
     <main id="ct-white" aria-labelledby="ct-white-title" hidden>
       <h1 id="ct-white-title" class="ct-screen-reader" tabindex="-1">White Board</h1>
@@ -2851,8 +2851,8 @@ async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch
   });
   const work=(async()=>{
     const res=await send(GZ_URL,{method:'POST',mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',signal:ctl.signal,
-      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01'},
-      body:JSON.stringify({model,max_tokens:maxTokens,system,messages:[{role:'user',content}],stream:false})});
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model,max_tokens:maxTokens,messages:[{role:'user',content:[...content,{type:'text',text:system}]}]})});
     let data;
     try{data=await res.json();}catch(e){if(ctl.signal.aborted)throw e;}
     if(!res.ok||data?.type==='error'||data?.error)throw gzMessageError(res.status,data,model);
