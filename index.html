@@ -298,12 +298,12 @@
       <img id="ai-image" alt="Ảnh đề bài đã chọn">
     </figure>
     <details id="ai-settings">
-      <summary>Cấu hình Gemini</summary>
-      <label for="ai-key">API key gateway
-        <input id="ai-key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="256" placeholder="Nhập API key của gateway">
+      <summary>Cấu hình Claude</summary>
+      <label for="ai-key">API key Claude
+        <input id="ai-key" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="256" placeholder="Nhập API key Claude của GenzShop">
       </label>
-      <label for="ai-model">Model Gemini
-        <select id="ai-model"><option value="gemini-3.8-flash">gemini-3.8-flash</option></select>
+      <label for="ai-model">Model Claude
+        <select id="ai-model"><option value="claude-sonnet-5-5">claude-sonnet-5-5</option></select>
       </label>
       <label class="ai-fallback-line"><input type="checkbox" id="ai-model-fallback"> Tự đổi model khi lỗi (có thể tốn thêm credit)</label>
     </details>
@@ -2764,17 +2764,18 @@ async function copySelectedObjects() {
 $("copy-selection").addEventListener("click",()=>{
   if (hasCopyableSelection()) void copySelectedObjects();
 });
-class GeminiReadError extends Error{
-  constructor(code,message){super(message);this.name='GeminiReadError';this.code=code;}
+class ClaudeReadError extends Error{
+  constructor(code,message){super(message);this.name='ClaudeReadError';this.code=code;}
 }
-// GenzShop API Gemini 10$ product page, publication checked 2026-12-23.
+// GenzShop API Claude 10$ Max product page, publication checked 2026-12-23.
 // These are model identifiers, not a guarantee of current gateway availability or rates.
-const GZ_SOURCE='https://genzshop.vn/vi/san-pham/gemini/api-gemini-10';
+const GZ_SOURCE='https://genzshop.vn/vi/san-pham/claude/api-claude-10-max';
 const GZ_URL='https://1gw.gwai.cloud/v1/messages';
-const GW_KEY_STORAGE='ct-workspace.convert-word.gwai-key';
-const GZ_DEFAULT='gemini-3.8-flash';
-const GZ_PRICED=['gemini-4-hydrogen','gemini-4-carbon','gemini-4-neon'];
-const GZ_ALL=[GZ_DEFAULT,...GZ_PRICED,'gemini-4-argon'];
+const GW_KEY_STORAGE='ct-workspace.claude-max.gwai-key';
+const GZ_DEFAULT='claude-sonnet-5-5';
+// Standard input and output rates from the vendor listing, USD credit per million tokens.
+const GZ_PRICES=Object.freeze({"claude-sonnet-5-5":[2,10],"claude-haiku-5-5":[0.1,0.5],"claude-haiku-4-5":[1,5],"claude-haiku-4-5-high":[1,5],"claude-sonnet-5":[2,10],"claude-sonnet-5-6":[2,10],"claude-sonnet-5-5-high":[2,10],"claude-sonnet-5-high":[2,10],"claude-haiku-5-5-max":[3,13],"claude-sonnet-4-6":[3,15],"claude-sonnet-4-6-high":[3,15],"claude-opus-5-5":[4,20],"claude-opus-5-6":[4,20],"claude-opus-5-5-high":[4,20],"claude-opus-4-6":[5,25],"claude-opus-4-7":[5,25],"claude-opus-4-8":[5,25],"claude-opus-5":[5,25],"claude-opus-4-6-high":[5,25],"claude-opus-4-7-high":[5,25],"claude-opus-4-8-high":[5,25],"claude-opus-5-high":[5,25],"claude-haiku-4-5-max":[5,25],"claude-fable-5-2":[8,40],"claude-fable-5":[10,50],"claude-fable-5-1":[10,50],"claude-sonnet-5-5-max":[10,50],"claude-sonnet-5-max":[11,50],"claude-sonnet-4-6-max":[15,75],"claude-opus-5-5-max":[21,100],"claude-opus-5-6-max":[21,100],"claude-sonnet-5-6-max":[21,100],"claude-opus-4-6-max":[25,120],"claude-opus-4-7-max":[25,120],"claude-opus-4-8-max":[25,120],"claude-opus-5-max":[25,120],"claude-fable-5-2-max":[40,200],"claude-fable-5-1-max":[52,252],"claude-fable-5-max":[52,252]});
+const GZ_ALL=Object.keys(GZ_PRICES);
 const GZ_CAN_SWITCH=new Set(['model','quota','server']);
 function gwCleanKey(value){
   let key=String(value??'').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').trim();
@@ -2797,39 +2798,46 @@ function gzModelSelect(select){
   }
   select.value=GZ_ALL.includes(existing)?existing:GZ_DEFAULT;
 }
-function gzMessageError(status,data){
-  const error=data?.error||{},type=String(error.type||error.code||'');
+function gzMessageError(status,data,requestedModel=''){
+  const error=data?.error||{},types=[error.type,error.code].filter(x=>typeof x==='string').join(' ');
   const m=typeof error.message==='string'?error.message:'';
-  if(status===402||/insufficient_(?:balance|credit|funds)|billing_error/i.test(type)||/insufficient (?:balance|credit)/i.test(m))
-    return new GeminiReadError('billing','GenzShop báo không đủ credit. Kiểm tra số dư hoặc quyền của key.');
-  if(status===401||status===403||/authentication_error|invalid_api_key/i.test(type))
-    return new GeminiReadError('auth','Gateway từ chối API key (HTTP '+status+'). Hãy dùng key do GenzShop cấp.');
-  if(status===404||/model_not_found|model_not_available|model_not_supported|no_available_channel/i.test(type)||
+  const id=GZ_ALL.includes(requestedModel)?requestedModel:'Model đã chọn';
+  if(status===402||/insufficient_(?:balance|credit|funds)|billing_error/i.test(types)||/insufficient (?:balance|credit)/i.test(m))
+    return new ClaudeReadError('billing','GenzShop báo không đủ credit. Kiểm tra số dư hoặc quyền của key.');
+  // A documented model-specific denial takes precedence over the generic HTTP 403.
+  if(/(?:^|\s)model_(?:not_allowed|access_denied)(?:\s|$)/i.test(types)
+      ||/requested model.{0,45}(?:not allowed|not permitted)/i.test(m))
+    return new ClaudeReadError('model','Key hiện tại không được phép dùng '+id+'. Chọn model khác hoặc hỏi GenzShop mã model được cấp quyền (HTTP '+status+').');
+  if(status===401||/authentication_error|invalid_api_key|invalid_token|api_key_invalid/i.test(types))
+    return new ClaudeReadError('auth','Gateway không xác thực được API key (HTTP '+status+'). Kiểm tra key tại GenzShop.');
+  if(status===403)
+    return new ClaudeReadError('forbidden','Gateway từ chối yêu cầu (HTTP 403). Phản hồi chưa xác định được là do key hay quyền truy cập.');
+  if(status===404||/model_not_found|model_not_available|model_not_supported|no_available_channel/i.test(types)||
      /no (?:available|active) channel|model.{0,80}(?:not found|not available|not supported)/i.test(m))
-    return new GeminiReadError('model','Model không khả dụng qua gateway (HTTP '+status+').');
-  if(status===429||/rate_limit_error/i.test(type))return new GeminiReadError('quota','Gateway báo quá hạn mức (HTTP '+status+').');
-  if(status===408||status>=500||/overloaded_error/i.test(type))return new GeminiReadError('server','Gateway hoặc model đang bận (HTTP '+status+').');
-  return new GeminiReadError('input','Gateway từ chối yêu cầu (HTTP '+status+').');
+    return new ClaudeReadError('model','Model không khả dụng qua gateway (HTTP '+status+').');
+  if(status===429||/rate_limit_error/i.test(types))return new ClaudeReadError('quota','Gateway báo quá hạn mức (HTTP '+status+').');
+  if(status===408||status>=500||/overloaded_error/i.test(types))return new ClaudeReadError('server','Gateway hoặc model đang bận (HTTP '+status+').');
+  return new ClaudeReadError('input','Gateway từ chối yêu cầu (HTTP '+status+').');
 }
 function gzMessageText(data){
   if(data?.stop_reason==='max_tokens'||data?.stop_reason==='model_context_window_exceeded')
-    throw new GeminiReadError('truncated','Kết quả bị cắt vì quá dài. Hãy thử với ảnh hoặc trang nhỏ hơn.');
+    throw new ClaudeReadError('truncated','Kết quả bị cắt vì quá dài. Hãy thử với ảnh hoặc trang nhỏ hơn.');
   if(data?.stop_reason&&!['end_turn','stop_sequence'].includes(data.stop_reason))
-    throw new GeminiReadError('format','Gateway dừng trước khi đọc xong đề.');
+    throw new ClaudeReadError('format','Gateway dừng trước khi đọc xong đề.');
   const raw=(Array.isArray(data?.content)?data.content:[]).filter(p=>p?.type==='text'&&typeof p.text==='string').map(p=>p.text).join('').trim();
   const clean=raw.replace(/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/i,'$1').trim();
-  if(!clean||clean.length>160000)throw new GeminiReadError('format','Gateway không trả nội dung đọc được.');
+  if(!clean||clean.length>160000)throw new ClaudeReadError('format','Gateway không trả nội dung đọc được.');
   return clean;
 }
 function gzImage(mimeType,data){
   if(!/^image\/(?:png|jpeg|webp)$/.test(mimeType)||typeof data!=='string'||
     data.length>14_000_000||!(/^[a-z0-9+/]+=*$/i.test(data)))
-    throw new GeminiReadError('image','Ảnh quá lớn hoặc không đọc được. Hãy thử giảm kích thước ảnh.');
+    throw new ClaudeReadError('image','Ảnh quá lớn hoặc không đọc được. Hãy thử giảm kích thước ảnh.');
   return {type:'image',source:{type:'base64',media_type:mimeType,data}};
 }
 async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch){
-  if(!gwKeyIsValid(key))throw new GeminiReadError('auth','Nhập API key do GenzShop cấp.');
-  if(!GZ_ALL.includes(model))throw new GeminiReadError('model','Chọn model trong danh sách GenzShop.');
+  if(!gwKeyIsValid(key))throw new ClaudeReadError('auth','Nhập API key Claude do GenzShop cấp.');
+  if(!GZ_ALL.includes(model))throw new ClaudeReadError('model','Chọn model trong danh sách GenzShop.');
   if(signal.aborted)throw new DOMException('Đã dừng','AbortError');
   const ctl=new AbortController();
   let timer,stop;
@@ -2838,7 +2846,7 @@ async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch
     signal.addEventListener('abort',stop,{once:true});
     timer=setTimeout(()=>{
       ctl.abort();
-      reject(new GeminiReadError('timeout','Gateway chưa trả kết quả. Kiểm tra Usage trước khi gửi lại để tránh tốn credit hai lần.'));
+      reject(new ClaudeReadError('timeout','Gateway chưa trả kết quả. Kiểm tra Usage trước khi gửi lại để tránh tốn credit hai lần.'));
     },110000);
   });
   const work=(async()=>{
@@ -2847,21 +2855,28 @@ async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch
       body:JSON.stringify({model,max_tokens:maxTokens,system,messages:[{role:'user',content}],stream:false})});
     let data;
     try{data=await res.json();}catch(e){if(ctl.signal.aborted)throw e;}
-    if(!res.ok||data?.type==='error'||data?.error)throw gzMessageError(res.status,data);
+    if(!res.ok||data?.type==='error'||data?.error)throw gzMessageError(res.status,data,model);
     return gzMessageText(data);
   })();
   try{return await Promise.race([boundary,work]);}
   catch(e){
     if(signal.aborted)throw new DOMException('Đã dừng','AbortError');
-    if(e instanceof GeminiReadError)throw e;
-    if(ctl.signal.aborted)throw new GeminiReadError('timeout','Gateway phản hồi quá lâu. Kiểm tra Usage trước khi gửi lại.');
-    throw new GeminiReadError('network','Không kết nối được GenzShop từ trình duyệt. Kiểm tra mạng hoặc quyền gọi web (CORS) của gateway.');
+    if(e instanceof ClaudeReadError)throw e;
+    if(ctl.signal.aborted)throw new ClaudeReadError('timeout','Gateway phản hồi quá lâu. Kiểm tra Usage trước khi gửi lại.');
+    throw new ClaudeReadError('network','Không kết nối được GenzShop từ trình duyệt. Kiểm tra mạng hoặc quyền gọi web (CORS) của gateway.');
   }finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
 }
 function gzRun(model,key,allowFallback,signal,read){
   // A different model can cost credit, so retry only after the user opts in
   // and only for explicit gateway responses. Never retry transport failures.
-  const preference=[model,...(allowFallback?[GZ_DEFAULT,...GZ_PRICED].filter(id=>id!==model):[])];
+  const ceiling=GZ_PRICES[model];
+  // A retry can run only after opt-in and never silently select a high/Max or
+  // higher-priced model. Manual model selection still exposes the full list.
+  const backup=allowFallback&&ceiling?GZ_ALL.filter(id=>{
+    if(id===model||/-(?:high|max)$/.test(id))return false;
+    const p=GZ_PRICES[id];return p[0]<=ceiling[0]&&p[1]<=ceiling[1];
+  }):[];
+  const preference=[model,...backup];
   const exhausted=new Set();
   let current='',lastError;
   return async(input,onSwitch)=>{
@@ -2873,11 +2888,11 @@ function gzRun(model,key,allowFallback,signal,read){
         const text=await read(input,key,id,signal);
         current=id;return {text,model:id};
       }catch(e){
-        if(!(e instanceof GeminiReadError)||!GZ_CAN_SWITCH.has(e.code)||!allowFallback)throw e;
+        if(!(e instanceof ClaudeReadError)||!GZ_CAN_SWITCH.has(e.code)||!allowFallback)throw e;
         exhausted.add(id);lastError=e;
       }
     }
-    throw lastError||new GeminiReadError('model','Không còn model dự phòng đã bật.');
+    throw lastError||new ClaudeReadError('model','Không còn model dự phòng đã bật.');
   };
 }
 
@@ -3157,7 +3172,7 @@ function readHypotheses(data,{problem="",hasImage=false}={}) {
     throw Error("Danh sách giả thiết hoặc bước dựng sai định dạng.");
   }
   const sourceText=typeof data.sourceText==="string" ? data.sourceText.trim().slice(0,16000) : "";
-  if (hasImage && !sourceText) throw Error("Gemini chưa chép lại được đề trong ảnh để kiểm tra giả thiết.");
+  if (hasImage && !sourceText) throw Error("Claude chưa chép lại được đề trong ảnh để kiểm tra giả thiết.");
   const facts=mergeCyclicQuadrilaterals(data.facts.map((fact,index)=>{
     const {kind,names,legLengths}=fact??{};
     const signature=Object.hasOwn(geometryFacts,kind) && geometryFacts[kind];
@@ -3273,7 +3288,7 @@ function checkConstructionDependencies(namedSteps,definitions,anchorDirections) 
     if (finished.has(name) || !dependencies.has(name)) return;
     if (active.has(name)) {
       const cycle=[...trail.slice(active.get(name)),name];
-      throw Object.assign(Error("Gemini lập thứ tự dựng bị vòng: "+cycle.join(" → ")+
+      throw Object.assign(Error("Claude lập thứ tự dựng bị vòng: "+cycle.join(" → ")+
         ". Mỗi đối tượng cần được dựng từ các dữ kiện đã có."),{badPlan:true,dependencyCycle:cycle});
     }
     active.set(name,trail.length);
@@ -4123,7 +4138,7 @@ aiForm.addEventListener("submit",async event=>{
   }
   if (!gwKeyIsValid(key)) {
     $("ai-settings").open=true;
-    aiStatus.textContent="Nhập API key của gateway để bắt đầu.";
+    aiStatus.textContent="Nhập API key Claude của GenzShop để bắt đầu.";
     aiKey.focus();
     return;
   }
@@ -4191,7 +4206,7 @@ aiForm.addEventListener("submit",async event=>{
     aiDialog.close();
     setStatus("Đã dựng hình từ đề bài. Kéo các điểm tự do để kiểm tra hình.");
   } catch(error) {
-    if (timedOut) aiStatus.textContent="Gemini phản hồi quá lâu. Hãy thử lại.";
+    if (timedOut) aiStatus.textContent="Claude phản hồi quá lâu. Hãy thử lại.";
     else if (!request.signal.aborted) aiStatus.textContent=error.message||"Không đọc được đề qua gateway.";
   } finally {
     clearTimeout(timer);

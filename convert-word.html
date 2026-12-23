@@ -32,14 +32,14 @@ main{max-width:1370px;margin:auto;padding:18px;display:grid;grid-template-column
       <p class="note" id="drop-hint">Hoặc kéo thả PDF vào đây</p>
     </div>
     <ul id="files" aria-label="Các file đã chọn"></ul>
-    <div class="settings" id="gemini-settings">
-      <label for="gemini-key">API key gateway
-        <input id="gemini-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="256" placeholder="Nhập API key của gateway">
+    <div class="settings" id="claude-settings">
+      <label for="claude-key">API key Claude
+        <input id="claude-key" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="256" placeholder="Nhập API key Claude của GenzShop">
       </label>
-      <label for="gemini-model">Model Gemini
-        <select id="gemini-model"><option value="gemini-3.8-flash">gemini-3.8-flash</option></select>
+      <label for="claude-model">Model Claude
+        <select id="claude-model"><option value="claude-sonnet-5-5">claude-sonnet-5-5</option></select>
       </label>
-      <label class="check"><input type="checkbox" id="gemini-fallback"> Tự đổi model khi lỗi (có thể tốn thêm credit)</label>
+      <label class="check"><input type="checkbox" id="claude-fallback"> Tự đổi model khi lỗi (có thể tốn thêm credit)</label>
     </div>
     <div class="actions"><button type="button" class="button primary" id="convert" title="Gửi ảnh hoặc từng trang PDF qua gateway 1gw.gwai.cloud" disabled>Chuyển đổi</button><button type="button" class="button" id="cancel" hidden>Dừng</button></div>
     <progress id="progress" max="1" value="0" hidden></progress>
@@ -428,13 +428,13 @@ function refreshControls(){
   }
   $('drop').hidden=mode==='text';
   $('files').hidden=mode==='text';
-  $('gemini-settings').hidden=mode==='text';
+  $('claude-settings').hidden=mode==='text';
   $('file').accept=mode==='pdf'?'.pdf,application/pdf':'.jpg,.jpeg,.png,.webp,.gif,.bmp';
   $('file').multiple=mode==='image';
   $('pick').textContent=mode==='pdf'?'Chọn PDF':'Thêm ảnh';
   $('drop-hint').textContent=mode==='pdf'?'Hoặc kéo thả PDF vào đây':'Kéo thả hoặc dán ảnh bằng Ctrl+V';
-  for(const id of ['pick','gemini-key','file'])$(id).disabled=busy;
-  $('gemini-model').disabled=busy;$('gemini-fallback').disabled=busy;
+  for(const id of ['pick','claude-key','file'])$(id).disabled=busy;
+  $('claude-model').disabled=busy;$('claude-fallback').disabled=busy;
   $('cancel').hidden=!busy;
   $('convert').hidden=mode==='text';$('convert').disabled=busy||!canRead();
   $('export').hidden=!s.pages[mode].length;
@@ -585,14 +585,15 @@ Ví dụ đúng:
 Giữ nguyên cấu trúc đoạn văn. Không thêm lời giải thích.
 Trang trống → trả về: [Trang trống]
 Chỉ trả về nội dung đã trích xuất.`;
-// GenzShop API Gemini 10$ product page, publication checked 2026-12-23.
+// GenzShop API Claude 10$ Max product page, publication checked 2026-12-23.
 // These are model identifiers, not a guarantee of current gateway availability or rates.
-const GZ_SOURCE='https://genzshop.vn/vi/san-pham/gemini/api-gemini-10';
+const GZ_SOURCE='https://genzshop.vn/vi/san-pham/claude/api-claude-10-max';
 const GZ_URL='https://1gw.gwai.cloud/v1/messages';
-const GW_KEY_STORAGE='ct-workspace.convert-word.gwai-key';
-const GZ_DEFAULT='gemini-3.8-flash';
-const GZ_PRICED=['gemini-4-hydrogen','gemini-4-carbon','gemini-4-neon'];
-const GZ_ALL=[GZ_DEFAULT,...GZ_PRICED,'gemini-4-argon'];
+const GW_KEY_STORAGE='ct-workspace.claude-max.gwai-key';
+const GZ_DEFAULT='claude-sonnet-5-5';
+// Standard input and output rates from the vendor listing, USD credit per million tokens.
+const GZ_PRICES=Object.freeze({"claude-sonnet-5-5":[2,10],"claude-haiku-5-5":[0.1,0.5],"claude-haiku-4-5":[1,5],"claude-haiku-4-5-high":[1,5],"claude-sonnet-5":[2,10],"claude-sonnet-5-6":[2,10],"claude-sonnet-5-5-high":[2,10],"claude-sonnet-5-high":[2,10],"claude-haiku-5-5-max":[3,13],"claude-sonnet-4-6":[3,15],"claude-sonnet-4-6-high":[3,15],"claude-opus-5-5":[4,20],"claude-opus-5-6":[4,20],"claude-opus-5-5-high":[4,20],"claude-opus-4-6":[5,25],"claude-opus-4-7":[5,25],"claude-opus-4-8":[5,25],"claude-opus-5":[5,25],"claude-opus-4-6-high":[5,25],"claude-opus-4-7-high":[5,25],"claude-opus-4-8-high":[5,25],"claude-opus-5-high":[5,25],"claude-haiku-4-5-max":[5,25],"claude-fable-5-2":[8,40],"claude-fable-5":[10,50],"claude-fable-5-1":[10,50],"claude-sonnet-5-5-max":[10,50],"claude-sonnet-5-max":[11,50],"claude-sonnet-4-6-max":[15,75],"claude-opus-5-5-max":[21,100],"claude-opus-5-6-max":[21,100],"claude-sonnet-5-6-max":[21,100],"claude-opus-4-6-max":[25,120],"claude-opus-4-7-max":[25,120],"claude-opus-4-8-max":[25,120],"claude-opus-5-max":[25,120],"claude-fable-5-2-max":[40,200],"claude-fable-5-1-max":[52,252],"claude-fable-5-max":[52,252]});
+const GZ_ALL=Object.keys(GZ_PRICES);
 const GZ_CAN_SWITCH=new Set(['model','quota','server']);
 function gwCleanKey(value){
   let key=String(value??'').replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2069\ufeff]/g,'').trim();
@@ -615,39 +616,46 @@ function gzModelSelect(select){
   }
   select.value=GZ_ALL.includes(existing)?existing:GZ_DEFAULT;
 }
-function gzMessageError(status,data){
-  const error=data?.error||{},type=String(error.type||error.code||'');
+function gzMessageError(status,data,requestedModel=''){
+  const error=data?.error||{},types=[error.type,error.code].filter(x=>typeof x==='string').join(' ');
   const m=typeof error.message==='string'?error.message:'';
-  if(status===402||/insufficient_(?:balance|credit|funds)|billing_error/i.test(type)||/insufficient (?:balance|credit)/i.test(m))
-    return new GeminiReadError('billing','GenzShop báo không đủ credit. Kiểm tra số dư hoặc quyền của key.');
-  if(status===401||status===403||/authentication_error|invalid_api_key/i.test(type))
-    return new GeminiReadError('auth','Gateway từ chối API key (HTTP '+status+'). Hãy dùng key do GenzShop cấp.');
-  if(status===404||/model_not_found|model_not_available|model_not_supported|no_available_channel/i.test(type)||
+  const id=GZ_ALL.includes(requestedModel)?requestedModel:'Model đã chọn';
+  if(status===402||/insufficient_(?:balance|credit|funds)|billing_error/i.test(types)||/insufficient (?:balance|credit)/i.test(m))
+    return new ClaudeReadError('billing','GenzShop báo không đủ credit. Kiểm tra số dư hoặc quyền của key.');
+  // A documented model-specific denial takes precedence over the generic HTTP 403.
+  if(/(?:^|\s)model_(?:not_allowed|access_denied)(?:\s|$)/i.test(types)
+      ||/requested model.{0,45}(?:not allowed|not permitted)/i.test(m))
+    return new ClaudeReadError('model','Key hiện tại không được phép dùng '+id+'. Chọn model khác hoặc hỏi GenzShop mã model được cấp quyền (HTTP '+status+').');
+  if(status===401||/authentication_error|invalid_api_key|invalid_token|api_key_invalid/i.test(types))
+    return new ClaudeReadError('auth','Gateway không xác thực được API key (HTTP '+status+'). Kiểm tra key tại GenzShop.');
+  if(status===403)
+    return new ClaudeReadError('forbidden','Gateway từ chối yêu cầu (HTTP 403). Phản hồi chưa xác định được là do key hay quyền truy cập.');
+  if(status===404||/model_not_found|model_not_available|model_not_supported|no_available_channel/i.test(types)||
      /no (?:available|active) channel|model.{0,80}(?:not found|not available|not supported)/i.test(m))
-    return new GeminiReadError('model','Model không khả dụng qua gateway (HTTP '+status+').');
-  if(status===429||/rate_limit_error/i.test(type))return new GeminiReadError('quota','Gateway báo quá hạn mức (HTTP '+status+').');
-  if(status===408||status>=500||/overloaded_error/i.test(type))return new GeminiReadError('server','Gateway hoặc model đang bận (HTTP '+status+').');
-  return new GeminiReadError('input','Gateway từ chối yêu cầu (HTTP '+status+').');
+    return new ClaudeReadError('model','Model không khả dụng qua gateway (HTTP '+status+').');
+  if(status===429||/rate_limit_error/i.test(types))return new ClaudeReadError('quota','Gateway báo quá hạn mức (HTTP '+status+').');
+  if(status===408||status>=500||/overloaded_error/i.test(types))return new ClaudeReadError('server','Gateway hoặc model đang bận (HTTP '+status+').');
+  return new ClaudeReadError('input','Gateway từ chối yêu cầu (HTTP '+status+').');
 }
 function gzMessageText(data){
   if(data?.stop_reason==='max_tokens'||data?.stop_reason==='model_context_window_exceeded')
-    throw new GeminiReadError('truncated','Kết quả bị cắt vì quá dài. Hãy thử với ảnh hoặc trang nhỏ hơn.');
+    throw new ClaudeReadError('truncated','Kết quả bị cắt vì quá dài. Hãy thử với ảnh hoặc trang nhỏ hơn.');
   if(data?.stop_reason&&!['end_turn','stop_sequence'].includes(data.stop_reason))
-    throw new GeminiReadError('format','Gateway dừng trước khi đọc xong đề.');
+    throw new ClaudeReadError('format','Gateway dừng trước khi đọc xong đề.');
   const raw=(Array.isArray(data?.content)?data.content:[]).filter(p=>p?.type==='text'&&typeof p.text==='string').map(p=>p.text).join('').trim();
   const clean=raw.replace(/^```(?:json)?\s*\n?([\s\S]*?)\n?\s*```$/i,'$1').trim();
-  if(!clean||clean.length>160000)throw new GeminiReadError('format','Gateway không trả nội dung đọc được.');
+  if(!clean||clean.length>160000)throw new ClaudeReadError('format','Gateway không trả nội dung đọc được.');
   return clean;
 }
 function gzImage(mimeType,data){
   if(!/^image\/(?:png|jpeg|webp)$/.test(mimeType)||typeof data!=='string'||
     data.length>14_000_000||!(/^[a-z0-9+/]+=*$/i.test(data)))
-    throw new GeminiReadError('image','Ảnh quá lớn hoặc không đọc được. Hãy thử giảm kích thước ảnh.');
+    throw new ClaudeReadError('image','Ảnh quá lớn hoặc không đọc được. Hãy thử giảm kích thước ảnh.');
   return {type:'image',source:{type:'base64',media_type:mimeType,data}};
 }
 async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch){
-  if(!gwKeyIsValid(key))throw new GeminiReadError('auth','Nhập API key do GenzShop cấp.');
-  if(!GZ_ALL.includes(model))throw new GeminiReadError('model','Chọn model trong danh sách GenzShop.');
+  if(!gwKeyIsValid(key))throw new ClaudeReadError('auth','Nhập API key Claude do GenzShop cấp.');
+  if(!GZ_ALL.includes(model))throw new ClaudeReadError('model','Chọn model trong danh sách GenzShop.');
   if(signal.aborted)throw new DOMException('Đã dừng','AbortError');
   const ctl=new AbortController();
   let timer,stop;
@@ -656,7 +664,7 @@ async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch
     signal.addEventListener('abort',stop,{once:true});
     timer=setTimeout(()=>{
       ctl.abort();
-      reject(new GeminiReadError('timeout','Gateway chưa trả kết quả. Kiểm tra Usage trước khi gửi lại để tránh tốn credit hai lần.'));
+      reject(new ClaudeReadError('timeout','Gateway chưa trả kết quả. Kiểm tra Usage trước khi gửi lại để tránh tốn credit hai lần.'));
     },110000);
   });
   const work=(async()=>{
@@ -665,21 +673,28 @@ async function gzMessages({model,key,system,content,maxTokens},signal,send=fetch
       body:JSON.stringify({model,max_tokens:maxTokens,system,messages:[{role:'user',content}],stream:false})});
     let data;
     try{data=await res.json();}catch(e){if(ctl.signal.aborted)throw e;}
-    if(!res.ok||data?.type==='error'||data?.error)throw gzMessageError(res.status,data);
+    if(!res.ok||data?.type==='error'||data?.error)throw gzMessageError(res.status,data,model);
     return gzMessageText(data);
   })();
   try{return await Promise.race([boundary,work]);}
   catch(e){
     if(signal.aborted)throw new DOMException('Đã dừng','AbortError');
-    if(e instanceof GeminiReadError)throw e;
-    if(ctl.signal.aborted)throw new GeminiReadError('timeout','Gateway phản hồi quá lâu. Kiểm tra Usage trước khi gửi lại.');
-    throw new GeminiReadError('network','Không kết nối được GenzShop từ trình duyệt. Kiểm tra mạng hoặc quyền gọi web (CORS) của gateway.');
+    if(e instanceof ClaudeReadError)throw e;
+    if(ctl.signal.aborted)throw new ClaudeReadError('timeout','Gateway phản hồi quá lâu. Kiểm tra Usage trước khi gửi lại.');
+    throw new ClaudeReadError('network','Không kết nối được GenzShop từ trình duyệt. Kiểm tra mạng hoặc quyền gọi web (CORS) của gateway.');
   }finally{clearTimeout(timer);signal.removeEventListener('abort',stop);}
 }
 function gzRun(model,key,allowFallback,signal,read){
   // A different model can cost credit, so retry only after the user opts in
   // and only for explicit gateway responses. Never retry transport failures.
-  const preference=[model,...(allowFallback?[GZ_DEFAULT,...GZ_PRICED].filter(id=>id!==model):[])];
+  const ceiling=GZ_PRICES[model];
+  // A retry can run only after opt-in and never silently select a high/Max or
+  // higher-priced model. Manual model selection still exposes the full list.
+  const backup=allowFallback&&ceiling?GZ_ALL.filter(id=>{
+    if(id===model||/-(?:high|max)$/.test(id))return false;
+    const p=GZ_PRICES[id];return p[0]<=ceiling[0]&&p[1]<=ceiling[1];
+  }):[];
+  const preference=[model,...backup];
   const exhausted=new Set();
   let current='',lastError;
   return async(input,onSwitch)=>{
@@ -691,11 +706,11 @@ function gzRun(model,key,allowFallback,signal,read){
         const text=await read(input,key,id,signal);
         current=id;return {text,model:id};
       }catch(e){
-        if(!(e instanceof GeminiReadError)||!GZ_CAN_SWITCH.has(e.code)||!allowFallback)throw e;
+        if(!(e instanceof ClaudeReadError)||!GZ_CAN_SWITCH.has(e.code)||!allowFallback)throw e;
         exhausted.add(id);lastError=e;
       }
     }
-    throw lastError||new GeminiReadError('model','Không còn model dự phòng đã bật.');
+    throw lastError||new ClaudeReadError('model','Không còn model dự phòng đã bật.');
   };
 }
 
@@ -708,12 +723,12 @@ const EXTRA_OCR_RULES=String.raw`
 - Giữ bảng dưới dạng các dòng văn bản nếu đủ rõ. Với hình hoặc biểu đồ không thể giữ nguyên, ghi [Hình/biểu đồ trong đề gốc] tại vị trí tương ứng, và chép các nhãn hoặc dữ liệu nhìn thấy nếu có. Không suy ra giá trị còn thiếu. Word không chứa lại ảnh sơ đồ.
 - Trả về đúng đối tượng JSON theo schema; transcription là toàn bộ văn bản đã chép. Để chuỗi JSON biểu diễn các gạch ngược LaTeX chính xác.
 `;
-class GeminiReadError extends Error{
-  constructor(code,message){super(message);this.name='GeminiReadError';this.code=code;}
+class ClaudeReadError extends Error{
+  constructor(code,message){super(message);this.name='ClaudeReadError';this.code=code;}
 }
 async function requestGzWord(image,key,model,signal,send=fetch){
   const p=image.match(/^data:(image\/(?:png|jpeg|webp));base64,([a-zA-Z0-9+/]+=*)$/);
-  if(!p)throw new GeminiReadError('image','Không đọc được ảnh trang này.');
+  if(!p)throw new ClaudeReadError('image','Không đọc được ảnh trang này.');
   const system=OCR_PROMPT+EXTRA_OCR_RULES+
     '\nTrả JSON thuần với đúng trường transcription, ví dụ {"transcription":"nội dung đã chép"}. Không trả lời ngoài đối tượng JSON.';
   const raw=await gzMessages({key,model,system,maxTokens:8192,content:[{type:'text',text:'Chép nguyên văn đề toán trong ảnh này.'},gzImage(p[1],p[2])]},signal,send);
@@ -721,18 +736,18 @@ async function requestGzWord(image,key,model,signal,send=fetch){
     const obj=JSON.parse(raw);
     if(typeof obj?.transcription!=='string'||!obj.transcription.trim()||obj.transcription.length>120000)throw Error();
     return obj.transcription.trim().replace(/\r\n?/g,'\n');
-  }catch{throw new GeminiReadError('format','Gateway không trả đúng JSON chứa đề. Thử model khác hoặc ảnh rõ hơn.');}
+  }catch{throw new ClaudeReadError('format','Gateway không trả đúng JSON chứa đề. Thử model khác hoặc ảnh rõ hơn.');}
 }
 
-function geminiImage(canvas){
+function claudeImage(canvas){
   const png=canvas.toDataURL('image/png');
   return png.length<=10_500_000?png:canvas.toDataURL('image/jpeg',.93);
 }
 async function convert(){
   const s=browserState;if(s.control||!canRead())return;
   const mode=s.current,files=[...s.files[mode]],old=s.pages[mode];
-  const box=$('gemini-key'), key=gwCleanKey(box.value),model=$('gemini-model').value;
-  if(!gwKeyIsValid(key)){status('Nhập API key của gateway để chuyển đổi PDF hoặc ảnh.','error');box.focus();return;}
+  const box=$('claude-key'), key=gwCleanKey(box.value),model=$('claude-model').value;
+  if(!gwKeyIsValid(key)){status('Nhập API key Claude của GenzShop để chuyển đổi PDF hoặc ảnh.','error');box.focus();return;}
   if(old.some(p=>p.edited)&&!confirm('Chuyển lại sẽ thay phần bạn đã sửa. Tiếp tục?'))return;
   const ctrl=new AbortController(),signal=ctrl.signal;
   s.control=ctrl;refreshControls();showFiles();progress(0);
@@ -740,7 +755,7 @@ async function convert(){
   async function process(page,canvas){
     try{
       page.preview=previewImage(canvas);
-      const answer=await readPage(geminiImage(canvas),(from,to,code)=>{
+      const answer=await readPage(claudeImage(canvas),(from,to,code)=>{
         status(from+(code==='quota'?' hết hạn mức':code==='model'||code==='modelUnavailable'?' không khả dụng':' đang bận')+', đang thử '+to+'…');
       });
       page.text=answer.text;
@@ -754,17 +769,17 @@ async function convert(){
   async function runPage(num,label,draw){
     if(signal.aborted)throw new DOMException('Đã dừng','AbortError');
     const page={num,label,text:'',source:''};
-    status('Gemini đang đọc '+(mode==='pdf'?'trang ':'ảnh ')+num+'/'+total+'…');
+    status('Claude đang đọc '+(mode==='pdf'?'trang ':'ảnh ')+num+'/'+total+'…');
     try {await process(page,await draw());}
     catch(e){
       if(signal.aborted)throw e;
       failures++;page.warning=localError(e);
-      if(e instanceof GeminiReadError&&['auth','model','quota','timeout','network','server','billing'].includes(e.code))fatal=e.message;
+      if(e instanceof ClaudeReadError&&['auth','model','quota','timeout','network','server','billing','forbidden'].includes(e.code))fatal=e.message;
     }
     setPage(page);
   }
   try{
-    readPage=gzRun(model,key,$('gemini-fallback').checked,signal,requestGzWord);
+    readPage=gzRun(model,key,$('claude-fallback').checked,signal,requestGzWord);
     if(mode==='pdf'){
       status('Đang mở PDF…');
       const lib=await abortable(pdfLib(),signal);
@@ -773,7 +788,7 @@ async function convert(){
         BinaryDataFactory:ConvertPdfAssets,standardFontDataUrl:PDF_HOME+'standard_fonts/',wasmUrl:PDF_HOME+'wasm/',iccUrl:PDF_HOME+'iccs/'});
       const pdf=await abortable(pdfTask.promise,signal);
       total=pdf.numPages;
-      if(total>40){status('PDF quá 40 trang. Hãy tách file trước để tránh gửi quá nhiều lượt Gemini.','error');return;}
+      if(total>40){status('PDF quá 40 trang. Hãy tách file trước để tránh gửi quá nhiều lượt Claude.','error');return;}
       for(let i=1;i<=total&&!fatal;i++)await runPage(i,'',async()=>{
         const p=await abortable(pdf.getPage(i),signal);
         try{return await rasterPdf(p,signal);}finally{p.cleanup();}
@@ -786,7 +801,7 @@ async function convert(){
     else if(failures)status('Đọc được '+good+'/'+total+'. Xem lỗi ở trang hoặc ảnh chưa đọc được.','error');
     else status('Đã đọc '+good+'/'+total+'. So lại với bản gốc rồi bấm Tải Word.','ok');
   }catch(e){
-    status(signal.aborted?'Đã dừng. Các trang đã đọc vẫn được giữ.':e instanceof GeminiReadError?e.message:'Không mở được tài liệu: '+localError(e),signal.aborted?'':'error');
+    status(signal.aborted?'Đã dừng. Các trang đã đọc vẫn được giữ.':e instanceof ClaudeReadError?e.message:'Không mở được tài liệu: '+localError(e),signal.aborted?'':'error');
   }finally{
     if(pdfTask)void pdfTask.destroy().catch(()=>{});
     if(completed.length){
@@ -798,7 +813,7 @@ async function convert(){
 }
 
 function localError(e){
-  if(e instanceof GeminiReadError)return e.message;
+  if(e instanceof ClaudeReadError)return e.message;
   if(e?.name==='PasswordException')return 'PDF có mật khẩu';
   const msg=String(e?.message||e||'lỗi không xác định');
   if(/worker|network|load|fetch/i.test(msg))return 'Không tải được thư viện PDF. Kiểm tra kết nối và thư mục pdf-assets.';
@@ -831,10 +846,10 @@ function bindUI(){
   });
   $('convert').onclick=convert;
   $('cancel').onclick=()=>s.control?.abort();
-  $('gemini-key').value=gwStoredKey();
-  gzModelSelect($('gemini-model'));
-  $('gemini-key').addEventListener('input',()=>gwRememberKey(gwCleanKey($('gemini-key').value)));
-  window.addEventListener('storage',e=>{if((e.key===GW_KEY_STORAGE||e.key===null)&&!s.control)$('gemini-key').value=gwStoredKey();});
+  $('claude-key').value=gwStoredKey();
+  gzModelSelect($('claude-model'));
+  $('claude-key').addEventListener('input',()=>gwRememberKey(gwCleanKey($('claude-key').value)));
+  window.addEventListener('storage',e=>{if((e.key===GW_KEY_STORAGE||e.key===null)&&!s.control)$('claude-key').value=gwStoredKey();});
   window.addEventListener('pagehide',()=>s.control?.abort());
   $('save-text').onclick=()=>{const text=s.pages[s.current].map(p=>p.text).join('\n\n');download(new Blob([text],{type:'text/plain;charset=utf-8'}),filename()+'.txt');};
   $('save-word').onclick=async()=>{
