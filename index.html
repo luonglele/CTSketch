@@ -180,7 +180,7 @@
         <button type="button" class="btn" id="undo" title="Hoàn tác (Ctrl+Z)" aria-label="Hoàn tác">↶</button>
         <button type="button" class="btn" id="redo" title="Làm lại (Ctrl+Y)" aria-label="Làm lại">↷</button>
         <label class="toggle"><input id="grid" type="checkbox"> Lưới</label>
-        <button type="button" class="btn danger" id="clear-canvas" title="Xóa tất cả đối tượng trên trang hiện tại. Có thể hoàn tác." disabled>Xóa trang vẽ</button>
+        <button type="button" class="btn danger" id="clear-canvas" title="Xóa trang đang mở hoặc đặt lại trang duy nhất." disabled>Xóa trang vẽ</button>
       </div>
     </div>
     <div class="canvas-wrap">
@@ -2064,7 +2064,11 @@ function refresh() {
   if (currentPage) currentPage.title=scene.title;
   $("undo").disabled=!undo.length;
   $("redo").disabled=!redo.length;
-  $("clear-canvas").disabled=!scene.objects.length;
+  const clearButton=$("clear-canvas");
+  clearButton.disabled=workspaceIndex<0;
+  clearButton.title=workspaces.length>1
+    ? "Xóa hẳn trang đang mở. Các trang khác được giữ nguyên."
+    : "Đặt lại trang duy nhất về trạng thái ban đầu.";
   $("count").textContent=scene.objects.length;
   for (const button of $("tools").querySelectorAll("button[data-tool]")) {
     const current=button.dataset.tool===active;
@@ -4218,12 +4222,27 @@ aiForm.addEventListener("submit",async event=>{
 });
 
 $("clear-canvas").addEventListener("click",()=>{
-  if (!scene.objects.length) return;
-  const before=snapshot();
-  scene.objects=[];
-  record(before);
-  switchTool("select");
-  setStatus("Đã xóa trang vẽ. Nhấn Ctrl+Z để hoàn tác.");
+  if (workspaceIndex<0) return;
+  const index=workspaceIndex;
+  const multiple=workspaces.length>1;
+  const hasWork=scene.objects.length || scene.title!==defaultWorkspaceTitle ||
+    undo.length || redo.length || annotationTarget || !$("title-input").hidden;
+  if (hasWork && !window.confirm(multiple
+    ? "Xóa hẳn Trang "+(index+1)+"? Các trang khác sẽ được giữ nguyên."
+    : "Đặt lại Trang 1? Nội dung và lịch sử thao tác của trang sẽ bị xóa.")) return;
+
+  finishWorkspaceTitle(false);
+  if (annotationTarget) closedAnnotation();
+  closeToolPopup();
+  if (multiple) {
+    workspaces.splice(index,1);
+    showWorkspace(Math.max(0,index-1));
+    setStatus("Đã xóa Trang "+(index+1)+".");
+  } else {
+    workspaces[0]=createWorkspace();
+    showWorkspace(0);
+    setStatus("Đã đặt lại Trang 1.");
+  }
 });
 $("title").addEventListener("dblclick",editWorkspaceTitle);
 $("title").addEventListener("keydown",event=>{
