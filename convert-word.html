@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Convert Word</title>
+<style>
+:root{color-scheme:light;font:15px/1.5 system-ui,sans-serif;color:#21314a;background:#f2f5f9;--blue:#2457cd;--border:#d9e3ef;--muted:#53657c}*{box-sizing:border-box}body{margin:0}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}[hidden]{display:none!important}
+header{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid var(--border);padding:17px clamp(14px,4vw,50px)}h1,h2,p{margin:0}h1{font-size:23px}header p,.note{color:var(--muted);font-size:13px}.badge{border-radius:20px;padding:5px 11px;background:#e7f0ff;color:#1742a1;font-weight:700;font-size:12px;white-space:nowrap}
+main{max-width:1370px;margin:auto;padding:18px;display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start;gap:15px}.panel,.item{border:1px solid var(--border);border-radius:13px;background:white;padding:15px;min-width:0}aside.panel{display:grid;gap:13px;position:sticky;top:12px}.mode{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#edf2fb;padding:4px;border-radius:9px}.mode button{border:0;border-radius:6px;background:transparent;padding:8px 4px;font-size:13px;font-weight:700;color:#374f75}.mode [aria-pressed=true]{background:white;color:#184bb8;box-shadow:0 1px 4px #1425411c}
+.button,button.action{border:1px solid var(--border);background:#fff;color:#294363;border-radius:8px;padding:7px 11px;font-weight:650;font-size:13px}.primary,button.primary{background:var(--blue);color:white;border-color:var(--blue)}.button:hover:not(:disabled){filter:brightness(.95)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.drop{padding:16px 8px;border:2px dashed #bfcfe5;border-radius:10px;text-align:center;display:grid;justify-items:center;gap:5px;background:#f9fbff}.drop.over{background:#e9f2ff;border-color:var(--blue)}
+#files{padding:0;margin:0;list-style:none;display:grid;gap:6px}.file{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;border:1px solid var(--border);border-radius:8px;padding:6px;min-width:0}.file-title{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file button{padding:3px 5px}
+.settings{display:grid;gap:7px}.settings label{display:grid;gap:3px;font-size:13px}.settings select,#output-name{padding:7px 8px;width:100%;min-width:0;border:1px solid var(--border);border-radius:7px;background:white}.settings .check{display:flex;align-items:start;gap:6px}.status{padding:10px 12px;background:#eef4fe;border-radius:8px;color:#294363;overflow-wrap:anywhere}.status[data-tone=error]{color:#992a2d;background:#fff2f1}.status[data-tone=ok]{color:#16613f;background:#e8f8ef}progress{width:100%;height:8px;accent-color:var(--blue)}
+#results{display:grid;gap:10px}.topline,.item-title,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.topline{justify-content:space-between}.item-title{justify-content:space-between;overflow-wrap:anywhere}.topline h2{font-size:19px}.item-title h3{margin:0;font-size:15px}.item-body{display:grid;gap:8px;margin-top:9px}.item-body.with-image{grid-template-columns:minmax(110px,1fr) minmax(0,2fr)}.edit{min-width:0;padding:9px 10px;resize:vertical;width:100%;min-height:166px;border:1px solid var(--border);border-radius:8px;line-height:1.5;color:inherit}.item img{display:block;width:100%;max-height:370px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#fafbfe}.warning{font-size:12px;color:#8a4d0d}.result-panel{display:grid;gap:10px}.export{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}.tips{background:#fafbff;border:1px solid var(--border);border-radius:9px;padding:9px 11px;font-size:13px}.tips summary{cursor:pointer;font-weight:700}.tips p{margin:5px 0}code{overflow-wrap:anywhere}
+@media(max-width:770px){main{grid-template-columns:1fr;padding:9px}aside.panel{position:static}.item-body.with-image{grid-template-columns:1fr}.item img{max-height:220px}.export{grid-template-columns:1fr 1fr}.export input{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div><h1>Convert Word</h1><p>PDF, ảnh hoặc văn bản → Word có thể chỉnh sửa</p></div><span class="badge">Xử lý tại trình duyệt</span></header>
+<main>
+  <aside class="panel" aria-label="Nguồn tài liệu">
+    <div class="mode" role="group" aria-label="Đầu vào">
+      <button type="button" data-mode="pdf" aria-pressed="true">PDF</button>
+      <button type="button" data-mode="image" aria-pressed="false">Ảnh</button>
+      <button type="button" data-mode="text" aria-pressed="false">Văn bản</button>
+    </div>
+    <div class="drop" id="drop" aria-label="Thả file">
+      <input type="file" id="file" accept=".pdf,application/pdf" hidden>
+      <button type="button" class="button" id="pick">Chọn PDF</button>
+      <p class="note" id="drop-hint">Hoặc kéo thả PDF vào đây</p>
+    </div>
+    <ul id="files" aria-label="Các file đã chọn"></ul>
+    <div class="settings">
+      <label id="lang-wrap">Ngôn ngữ OCR<select id="lang"><option value="vie+eng">Tiếng Việt + Anh</option><option value="vie">Tiếng Việt</option><option value="eng">Tiếng Anh</option></select></label>
+      <label class="check" id="scan-wrap"><input type="checkbox" id="force-ocr"> Quét ảnh tất cả trang PDF</label>
+    </div>
+    <p class="note" id="local-note">Không cần key. Ảnh và PDF không được gửi đi. Khi nhận dạng ảnh, trình duyệt tải thư viện OCR và bộ chữ.</p>
+    <div class="actions"><button type="button" class="button primary" id="convert" disabled>Chuyển đổi</button><button type="button" class="button" id="cancel" hidden>Dừng</button></div>
+    <progress id="progress" max="1" value="0" hidden></progress>
+  </aside>
+  <section class="panel result-panel" aria-labelledby="review-title">
+    <div class="topline"><h2 id="review-title">Xem lại trước khi xuất</h2></div>
+    <p class="status" id="status" role="status" aria-live="polite">Chọn PDF hoặc ảnh. Bạn cũng có thể dán ảnh bằng Ctrl+V.</p>
+    <details class="tips"><summary>Cách giữ công thức chỉnh sửa được trong Word</summary>
+      <p>Đặt LaTeX giữa hai dấu <code>$</code>. Ví dụ <code>$x_1^2+\frac{1}{2}=\sqrt{3}$</code>. Dùng <code>$$</code> cho công thức đứng riêng, kể cả nhiều dòng.</p>
+      <p>Bôi đen biểu thức rồi bấm <b>Đánh dấu công thức</b>. OCR chữ không đọc ổn định phân số xếp tầng, căn, hệ phương trình hoặc chữ viết tay. So ảnh gốc và sửa tay nếu cần.</p>
+    </details>
+    <div class="export" id="export" hidden>
+      <input id="output-name" value="tai-lieu.docx" aria-label="Tên file Word" maxlength="120">
+      <button type="button" class="button primary" id="save-word">Tải Word</button>
+      <button type="button" class="button" id="save-text">Tải TXT</button>
+    </div>
+    <div id="results"></div>
+  </section>
+</main>
+<script>
+// ZIP store (no compression), used only for local OOXML export.
+const zipEncoder=new TextEncoder();
+const zipCRC=Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=i&1?0xedb88320^(i>>>1):i>>>1;return i>>>0;});
+class JSZip {
+  constructor(){this.files=[];}
+  file(name,value){this.files.push([zipEncoder.encode(name),zipEncoder.encode(value)]);}
+  async generateAsync(options){
+    const body=[],directory=[];
+    let offset=0, centralSize=0;
+    for(const [name,data] of this.files){
+      let crc=0xffffffff;
+      for(const x of data)crc=(crc>>>8)^zipCRC[(crc^x)&255];
+      crc=(crc^0xffffffff)>>>0;
+      const lh=new Uint8Array(30+name.length),lv=new DataView(lh.buffer);
+      lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0x0800,true);lv.setUint16(12,33,true);
+      lv.setUint32(14,crc,true);lv.setUint32(18,data.length,true);lv.setUint32(22,data.length,true);lv.setUint16(26,name.length,true);lh.set(name,30);
+      const cd=new Uint8Array(46+name.length),cv=new DataView(cd.buffer);
+      cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0x0800,true);cv.setUint16(14,33,true);
+      cv.setUint32(16,crc,true);cv.setUint32(20,data.length,true);cv.setUint32(24,data.length,true);cv.setUint16(28,name.length,true);cv.setUint32(42,offset,true);cd.set(name,46);
+      body.push(lh,data);directory.push(cd);offset+=lh.length+data.length;centralSize+=cd.length;
+    }
+    const end=new Uint8Array(22),ev=new DataView(end.buffer);
+    ev.setUint32(0,0x06054b50,true);ev.setUint16(8,this.files.length,true);ev.setUint16(10,this.files.length,true);
+    ev.setUint32(12,centralSize,true);ev.setUint32(16,offset,true);
+    return new Blob([...body,...directory,end],{type:options.mimeType});
+  }
+}
+
+function xe(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+const SYM_MAP = {
+  '\\alpha':'α','\\beta':'β','\\gamma':'γ','\\delta':'δ','\\epsilon':'ε','\\varepsilon':'ε',
+  '\\zeta':'ζ','\\eta':'η','\\theta':'θ','\\iota':'ι','\\kappa':'κ','\\lambda':'λ',
+  '\\mu':'μ','\\nu':'ν','\\xi':'ξ','\\pi':'π','\\rho':'ρ','\\sigma':'σ',
+  '\\tau':'τ','\\upsilon':'υ','\\phi':'φ','\\chi':'χ','\\psi':'ψ','\\omega':'ω',
+  '\\Gamma':'Γ','\\Delta':'Δ','\\Theta':'Θ','\\Lambda':'Λ','\\Xi':'Ξ','\\Pi':'Π',
+  '\\Sigma':'Σ','\\Upsilon':'Υ','\\Phi':'Φ','\\Psi':'Ψ','\\Omega':'Ω',
+  '\\geq':'≥','\\leq':'≤','\\neq':'≠','\\ge':'≥','\\le':'≤','\\ne':'≠',
+  '\\times':'×','\\cdot':'·','\\div':'÷','\\pm':'±','\\mp':'∓',
+  '\\infty':'∞','\\partial':'∂','\\nabla':'∇','\\forall':'∀','\\exists':'∃',
+  '\\in':'∈','\\notin':'∉','\\subset':'⊂','\\supset':'⊃','\\cup':'∪','\\cap':'∩',
+  '\\rightarrow':'→','\\leftarrow':'←','\\Rightarrow':'⇒','\\Leftrightarrow':'⟺',
+  '\\approx':'≈','\\equiv':'≡','\\sim':'∼','\\propto':'∝',
+  '\\ldots':'…','\\cdots':'⋯','\\vdots':'⋮','\\ddots':'⋱',
+  '\\lfloor':'⌊','\\rfloor':'⌋','\\lceil':'⌈','\\rceil':'⌉',
+  '\\left(':'(','\\right)':')','\\left[':'[','\\right]':']',
+  '\\left\\{':'{','\\right\\}':'}','\\left|':'|','\\right|':'|',
+  '\\{':'{','\\}':'}','\\|':'‖',
+  '\\ ':' ','\\,':' ','\\;':' ','\\quad':' ','\\qquad':'  ',
+  '\\ln':'ln','\\log':'log','\\sin':'sin','\\cos':'cos','\\tan':'tan',
+  '\\cot':'cot','\\sec':'sec','\\csc':'csc','\\arcsin':'arcsin','\\arccos':'arccos',
+  '\\arctan':'arctan','\\exp':'exp','\\lim':'lim','\\max':'max','\\min':'min',
+  '\\sup':'sup','\\inf':'inf','\\det':'det','\\dim':'dim','\\ker':'ker',
+  '\\gcd':'gcd','\\lcm':'lcm','\\mod':'mod',
+  '\\perp':'⊥','\\parallel':'∥','\\angle':'∠','\\triangle':'△','\\circ':'°',
+  '\\hat':null,'\\bar':null,'\\vec':null,'\\tilde':null,'\\dot':null,'\\ddot':null,
+  '\\widehat':null,'\\widetilde':null,'\\overrightarrow':null,
+};
+function tokenize(s) {
+  const tokens = [];
+  let i = 0;
+  while (i < s.length) {
+    if (s[i] === '\\') {
+      let cmd = '\\'; i++;
+      if (i < s.length && /[a-zA-Z]/.test(s[i])) {
+        while (i < s.length && /[a-zA-Z]/.test(s[i])) { cmd += s[i]; i++; }
+        while (i < s.length && s[i] === ' ') i++;
+      } else if (i < s.length) { cmd += s[i]; i++; }
+      tokens.push({type:'cmd', val:cmd});
+    } else if (s[i] === '{') { tokens.push({type:'lbrace'}); i++; }
+    else if (s[i] === '}') { tokens.push({type:'rbrace'}); i++; }
+    else if (s[i] === '_') { tokens.push({type:'sub'}); i++; }
+    else if (s[i] === '^') { tokens.push({type:'sup'}); i++; }
+    else if (s[i] === ' ' || s[i] === '\t') { i++; }
+    else { tokens.push({type:'char', val:s[i]}); i++; }
+  }
+  return tokens;
+}
+class OmmlParser {
+  constructor(tokens) { this.tok = tokens; this.pos = 0; }
+  peek() { return this.tok[this.pos] || null; }
+  next() { return this.tok[this.pos++] || null; }
+  done() { return this.pos >= this.tok.length; }
+  parseGroup() {
+    const t = this.peek();
+    if (!t) return '';
+    if (t.type === 'lbrace') {
+      this.next(); let inner = ''; let depth = 1;
+      while (!this.done()) {
+        const tt = this.peek();
+        if (tt.type === 'lbrace') { depth++; this.next(); inner += this.buildOne(); }
+        else if (tt.type === 'rbrace') { depth--; this.next(); if (depth === 0) break; }
+        else inner += this.buildOne();
+      }
+      return inner;
+    }
+    return this.buildOne();
+  }
+  parseGroupOmml() {
+    const t = this.peek();
+    if (!t) return '';
+    if (t.type === 'lbrace') {
+      this.next(); let result = '';
+      while (!this.done() && this.peek()?.type !== 'rbrace') result += this.buildOmml();
+      if (!this.done()) this.next();
+      return result;
+    }
+    return this.buildOmml();
+  }
+  buildOmml() {
+    const t = this.peek();
+    if (!t) return '';
+    if (t.type === 'rbrace') { this.next(); return ''; }
+    if (t.type === 'lbrace') {
+      this.next(); let result = '';
+      while (!this.done() && this.peek()?.type !== 'rbrace') result += this.buildOmml();
+      if (!this.done()) this.next();
+      return result;
+    }
+    if (t.type === 'cmd') return this.buildCmd();
+    if (t.type === 'char') { this.next(); return this.wrapSubSup(`<m:r><m:t>${xe(t.val)}</m:t></m:r>`); }
+    if (t.type === 'sub') { this.next(); const sub=this.parseGroupOmml(); return `<m:sSub><m:e><m:r><m:t></m:t></m:r></m:e><m:sub>${sub}</m:sub></m:sSub>`; }
+    if (t.type === 'sup') { this.next(); const sup=this.parseGroupOmml(); return `<m:sSup><m:e><m:r><m:t></m:t></m:r></m:e><m:sup>${sup}</m:sup></m:sSup>`; }
+    this.next(); return '';
+  }
+  parseScriptAtom() {
+    const t = this.peek();
+    if(t?.type==='char'){this.next();return `<m:r><m:t>${xe(t.val)}</m:t></m:r>`;}
+    if(t?.type==='cmd' && typeof SYM_MAP[t.val]==='string'){this.next();return `<m:r><m:t>${xe(SYM_MAP[t.val])}</m:t></m:r>`;}
+    if(!t || ['rbrace','sub','sup'].includes(t.type)) return '';
+    return this.parseGroupOmml();
+  }
+  wrapSubSup(base) {
+    const t = this.peek();
+    if (!t) return base;
+    if (t.type === 'sub') {
+      this.next(); const sub=this.parseScriptAtom(); const t2=this.peek();
+      if (t2?.type === 'sup') { this.next(); const sup=this.parseScriptAtom(); return `<m:sSubSup><m:e>${base}</m:e><m:sub>${sub}</m:sub><m:sup>${sup}</m:sup></m:sSubSup>`; }
+      return `<m:sSub><m:e>${base}</m:e><m:sub>${sub}</m:sub></m:sSub>`;
+    }
+    if (t.type === 'sup') {
+      this.next(); const sup=this.parseScriptAtom(); const t2=this.peek();
+      if (t2?.type === 'sub') { this.next(); const sub=this.parseScriptAtom(); return `<m:sSubSup><m:e>${base}</m:e><m:sub>${sub}</m:sub><m:sup>${sup}</m:sup></m:sSubSup>`; }
+      return `<m:sSup><m:e>${base}</m:e><m:sup>${sup}</m:sup></m:sSup>`;
+    }
+    return base;
+  }
+  buildCmd() {
+    const t = this.next(); const cmd = t.val;
+    if (cmd in SYM_MAP) {
+      const sym = SYM_MAP[cmd];
+      if (sym === null) {
+        const inner = this.parseGroupOmml();
+        const accMap = {
+          '\\hat':'&#x302;','\\widehat':'&#x302;','\\bar':'&#x304;','\\overline':'&#x305;',
+          '\\vec':'&#x20D7;','\\overrightarrow':'&#x20D7;','\\tilde':'&#x303;',
+          '\\widetilde':'&#x303;','\\dot':'&#x307;','\\ddot':'&#x308;'
+        };
+        const accChar = accMap[cmd] || '&#x302;';
+        return this.wrapSubSup('<m:acc><m:accPr><m:chr m:val="'+accChar+'"/></m:accPr><m:e>'+inner+'</m:e></m:acc>');
+      }
+      return this.wrapSubSup(`<m:r><m:t>${xe(sym)}</m:t></m:r>`);
+    }
+    if (cmd === '\\frac' || cmd === '\\dfrac' || cmd === '\\tfrac') { const num=this.parseGroupOmml(); const den=this.parseGroupOmml(); return this.wrapSubSup(`<m:f><m:num>${num}</m:num><m:den>${den}</m:den></m:f>`); }
+    if (cmd === '\\sqrt') {
+      let deg = '';
+      if (!this.done() && this.peek()?.type==='char' && this.peek()?.val==='[') {
+        this.next(); let di='';
+        while (!this.done() && !(this.peek()?.type==='char' && this.peek()?.val===']')) di+=this.buildOmml();
+        if(!this.done())this.next(); deg=`<m:deg>${di}</m:deg>`;
+      }
+      const rad=this.parseGroupOmml();
+      if(deg) return this.wrapSubSup(`<m:rad>${deg}<m:e>${rad}</m:e></m:rad>`);
+      return this.wrapSubSup(`<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr><m:deg/><m:e>${rad}</m:e></m:rad>`);
+    }
+    if (cmd === '\\overline') { const inner=this.parseGroupOmml(); return `<m:bar><m:barPr><m:pos m:val="top"/></m:barPr><m:e>${inner}</m:e></m:bar>`; }
+    if (cmd === '\\underline') { const inner=this.parseGroupOmml(); return `<m:bar><m:barPr><m:pos m:val="bot"/></m:barPr><m:e>${inner}</m:e></m:bar>`; }
+    if (cmd==='\\sum'||cmd==='\\prod'||cmd==='\\int'||cmd==='\\oint'||cmd==='\\bigcup'||cmd==='\\bigcap'||cmd==='\\lim') {
+      const opMap={'\\sum':'∑','\\prod':'∏','\\int':'∫','\\oint':'∮','\\bigcup':'⋃','\\bigcap':'⋂','\\lim':'lim'};
+      const sym=opMap[cmd]||cmd.slice(1); let lo='',hi='';
+      while(this.peek()?.type==='sub'||this.peek()?.type==='sup'){
+        if(this.peek().type==='sub'){this.next();lo=this.parseGroupOmml();}else{this.next();hi=this.parseGroupOmml();}
+      }
+      if(lo||hi) return `<m:nary><m:naryPr><m:chr m:val="${xe(sym)}"/></m:naryPr><m:sub>${lo}</m:sub><m:sup>${hi}</m:sup><m:e><m:r><m:t></m:t></m:r></m:e></m:nary>`;
+      return `<m:r><m:t>${xe(sym)}</m:t></m:r>`;
+    }
+    if(cmd==='\\text'||cmd==='\\mathrm'||cmd==='\\textit'||cmd==='\\mathit'||cmd==='\\mathbf'||cmd==='\\textbf'||cmd==='\\mathbb') return this.parseGroupOmml();
+    if(cmd==='\\left'||cmd==='\\right'){
+      const delim=this.peek();
+      if(delim){
+        if(delim.type==='cmd'){const ds=SYM_MAP[delim.val]||delim.val.slice(1);this.next();return `<m:r><m:t>${xe(ds)}</m:t></m:r>`;}
+        else if(delim.type==='char'){this.next();return `<m:r><m:t>${xe(delim.val)}</m:t></m:r>`;}
+      }
+      return '';
+    }
+    if(cmd==='\\begin') return this.buildEnvironment();
+    return this.wrapSubSup(`<m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>${xe(cmd.slice(1))}</m:t></m:r>`);
+  }
+  buildEnvironment() {
+    let envName='';
+    if(this.peek()?.type==='lbrace'){this.next();while(!this.done()&&this.peek()?.type!=='rbrace'){const t=this.next();envName+=(t.val||'');}if(!this.done())this.next();}
+    let rows=[[]]; let cell=[];
+    const flushCell=()=>{rows[rows.length-1].push(cell);cell=[];};
+    const flushRow=()=>{flushCell();rows.push([]);};
+    while(!this.done()){
+      const t=this.peek();
+      if(t?.type==='cmd'&&t.val==='\\end'){this.next();if(this.peek()?.type==='lbrace'){this.next();while(!this.done()&&this.peek()?.type!=='rbrace')this.next();if(!this.done())this.next();}flushCell();break;}
+      if(t?.type==='cmd'&&t.val==='\\\\'){this.next();flushRow();continue;}
+      if(t?.type==='cmd'&&t.val==='\\&'){this.next();cell.push({type:'char',val:'&'});continue;}
+      if(t?.type==='char'&&t.val==='&'){this.next();flushCell();continue;}
+      if(t?.type==='cmd'&&t.val==='\\hline'){this.next();continue;}
+      cell.push(this.next());
+    }
+    if(rows[rows.length-1].length===0||(rows[rows.length-1].length===1&&rows[rows.length-1][0].length===0))rows.pop();
+    if(envName.includes('matrix')||envName.includes('cases')||envName.includes('array')){
+      let matXml='<m:m>';
+      matXml+='<m:mPr><m:mcs><m:mc><m:mcPr><m:count m:val="'+Math.max(1,...rows.map(r=>r.length))+'"/><m:mcJc m:val="center"/></m:mcPr></m:mc></m:mcs></m:mPr>';
+      for(const row of rows){matXml+='<m:mr>';for(const cellToks of row){const cp=new OmmlParser(cellToks);let cx='';while(!cp.done())cx+=cp.buildOmml();matXml+=`<m:e>${cx}</m:e>`;}matXml+='</m:mr>';}
+      matXml+='</m:m>';
+      if(envName==='pmatrix')return `<m:d><m:dPr><m:begChr m:val="("/><m:endChr m:val=")"/></m:dPr><m:e>${matXml}</m:e></m:d>`;
+      else if(envName==='bmatrix')return `<m:d><m:dPr><m:begChr m:val="["/><m:endChr m:val="]"/></m:dPr><m:e>${matXml}</m:e></m:d>`;
+      else if(envName==='vmatrix')return `<m:d><m:dPr><m:begChr m:val="|"/><m:endChr m:val="|"/></m:dPr><m:e>${matXml}</m:e></m:d>`;
+      else if(envName==='cases')return `<m:d><m:dPr><m:begChr m:val="{"/><m:endChr m:val=""/></m:dPr><m:e>${matXml}</m:e></m:d>`;
+      return matXml;
+    }
+    let fallback='';
+    for(const row of rows){for(const cellToks of row){const p=new OmmlParser(cellToks);while(!p.done())fallback+=p.buildOmml();}}
+    return fallback;
+  }
+}
+function latexToOmml(latex, isDisplay=false) {
+  latex = latex.trim().replace(/\\displaystyle\s*/g, '');
+  if(latex.length>4500)throw Error("Công thức quá dài");
+  const tokens = tokenize(latex);
+  const parser = new OmmlParser(tokens);
+  let inner = '';
+  while (!parser.done()) inner += parser.buildOmml();
+  if (isDisplay) return `<m:oMathPara><m:oMath>${inner}</m:oMath></m:oMathPara>`;
+  return `<m:oMath>${inner}</m:oMath>`;
+}
+function countMath(t){let c=0,i=0;while(i<t.length){if(t[i]==='$'){const d=t[i+1]==='$';const e=d?t.indexOf('$$',i+2):t.indexOf('$',i+1);if(e>0){c++;i=e+(d?2:1);}else i++;}else i++;}return c;}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DOCX BUILDER
+// ══════════════════════════════════════════════════════════════════════════════
+function xmlEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'');}
+function sanitizeXml(s){return s.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g,'');}
+function lineToWordXml(line) {
+  if (!line.trim()) return '<w:p><w:pPr><w:spacing w:after="60"/></w:pPr></w:p>';
+  const parts = [];
+  let i = 0;
+  while (i < line.length) {
+    if (line[i]==='$'&&line[i+1]==='$') { const end=line.indexOf('$$',i+2); if(end>0){parts.push({type:'display',latex:line.slice(i+2,end)});i=end+2;}else{parts.push({type:'text',val:line[i]});i++;} }
+    else if (line[i]==='$') { const end=line.indexOf('$',i+1); if(end>0){parts.push({type:'inline',latex:line.slice(i+1,end)});i=end+1;}else{parts.push({type:'text',val:line[i]});i++;} }
+    else { let txt=''; while(i<line.length&&line[i]!=='$'){txt+=line[i];i++;} if(txt)parts.push({type:'text',val:txt}); }
+  }
+  if(parts.length===1&&parts[0].type==='display'){
+    const omml=latexToOmml(parts[0].latex,true);
+    return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="120" w:after="120"/></w:pPr>${omml}</w:p>`;
+  }
+  let content='';
+  for(const p of parts){
+    if(p.type==='text'){if(p.val)content+=`<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr><w:t xml:space="preserve">${xmlEsc(p.val)}</w:t></w:r>`;}
+    else{try{content+=latexToOmml(p.latex,false);}catch(e){content+=`<w:r><w:t>${xmlEsc('$'+p.latex+'$')}</w:t></w:r>`;}}
+  }
+  return `<w:p><w:pPr><w:spacing w:after="120"/></w:pPr>${content}</w:p>`;
+}
+async function buildDocx(pages, modeLabel='Trang') {
+  let body = '';
+  for (let i = 0; i < pages.length; i++) {
+    const pg = pages[i];
+    if(pages.length>1) body += `<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:spacing w:before="${i?320:0}" w:after="120"/></w:pPr><w:r><w:t>${xmlEsc(modeLabel)} ${pg.num}${pg.label?': '+xmlEsc(pg.label):''}</w:t></w:r></w:p>`;
+    const prepared=pg.text.replace(/\$\$([\s\S]*?)\$\$/g,(all,inside)=>inside.includes('\n')?'$$'+inside.replace(/[\r\n]+/g,' ')+'$$':all);
+    for (const line of prepared.split('\n')) {
+      try { body += lineToWordXml(line); }
+      catch(e) { body += `<w:p><w:pPr><w:spacing w:after="120"/></w:pPr><w:r><w:t xml:space="preserve">${xmlEsc(line)}</w:t></w:r></w:p>`; }
+    }
+  }
+  body += '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1134" w:bottom="1440" w:left="1701" w:header="720" w:footer="720"/></w:sectPr>';
+  const docXml = sanitizeXml(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+<w:body>${body}</w:body></w:document>`);
+  const stylesXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:spacing w:before="200" w:after="100"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:color w:val="E8854A"/><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/></w:rPr></w:style></w:styles>`;
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const wrels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const zip=new JSZip();
+  zip.file('[Content_Types].xml',ct);
+  zip.file('_rels/.rels',rels);
+  zip.file('word/document.xml',docXml);
+  zip.file('word/styles.xml',stylesXml);
+  zip.file('word/_rels/document.xml.rels',wrels);
+  return await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE',compressionOptions:{level:6}});
+}
+
+
+'use strict';
+const PDF_HOME=new URL('./pdf-assets/', document.baseURI).href;
+const OCR_HOME='https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/';
+const PLAIN_EXT=/\.(png|jpe?g|webp|gif|bmp|tiff?)$/i;
+const SUPS='⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ', SUP_VALUES='0123456789+-=()ni';
+const SUBS='₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₒₓ', SUB_VALUES='0123456789+-=()aeox';
+function scriptsToLatex(s){
+  const convert=(c,from,to)=>Array.from(c,x=>to[from.indexOf(x)]).join('');
+  return s.replace(new RegExp('['+SUPS+']+','gu'),xs=>'^{' + convert(xs,SUPS,SUP_VALUES) + '}')
+    .replace(new RegExp('['+SUBS+']+','gu'),xs=>'_{' + convert(xs,SUBS,SUB_VALUES) + '}');
+}
+function tagRecognizableMath(text){
+  // Only mark a complete short algebra line or an unmistakable superscript token.
+  return text.replace(/\r\n?/g,'\n').split('\n').map(line=>{
+    if(line.includes('$'))return line;
+    const m=line.match(/^(\s*(?:[a-zA-Z0-9]{1,2}[.)]\s+)?)(.*?)(\s*)$/u);
+    if(!m)return line;
+    const [,lead,body,end]=m, txt=scriptsToLatex(body);
+    const mathLine=body.length>1&&body.length<180&&
+      /^[\p{Script=Greek}A-Za-z\d\s{}_^+−–\-*/×÷=<>≤≥≠±∞√°()[\],.:|]+$/u.test(txt)&&
+      !/[A-Za-z]{2,}/.test(txt)&&(/[=≤≥≠]/.test(txt)||/[\^_]/.test(txt))&&/[0-9a-z\p{Script=Greek}]/iu.test(txt);
+    const marked=mathLine?'$'+txt+'$':body.replace(new RegExp('([A-Za-z0-9\u0370-\u03FF]+)(['+SUPS+SUBS+']+)','gu'),(all,base,ss)=>{
+      return base.length===1 || /^\d+$/.test(base)?'$'+base+scriptsToLatex(ss)+'$':all;
+    });
+    return lead+marked+end;
+  }).join('\n');
+}
+function pdfText(items){
+  let lines=[], line='', prev=null;
+  const finish=()=>{if(line.trim())lines.push(line.trim()); line='';prev=null;};
+  for(const it of items){
+    if(typeof it.str!=='string')continue;
+    if(it.str){
+      const [,,,,x,y]=it.transform||[0,0,0,0,0,0];
+      const h=Math.abs(it.height||it.transform?.[3]||10)||10;
+      if(prev){
+        const dy=Math.abs(y-prev.y),gap=x-prev.end;
+        if(dy>Math.max(h,prev.h)*.72 || (gap < -Math.max(h,prev.h)*1.4 && dy>.35))finish();
+        else if(gap > Math.min(h,prev.h)*.2 && !/\s$/.test(line) && !/^\s/.test(it.str))line+=' ';
+      }
+      line+=it.str;prev={end:x+(it.width||0),y,h};
+    }
+    if(it.hasEOL)finish();
+  }
+  finish();
+  return lines.join('\n');
+}
+function hasUsablePdfText(s){
+  const chars=s.replace(/\s/g,'');
+  if(/^(?:(?:trang|page)\s*)?\d{1,4}$/iu.test(s.trim()))return false;
+  return /[\p{L}\p{N}]/u.test(chars) &&
+    (chars.match(/[\uFFFD\uE000-\uF8FF]/gu)||[]).length/Math.max(1,chars.length)<.12;
+}
+const browserState={
+  current:'pdf', files:{pdf:[],image:[]},
+  pages:{pdf:[],image:[],text:[{num:1,text:'',source:'Văn bản'}]},
+  stem:{pdf:'tai-lieu',image:'tai-lieu-anh',text:'tai-lieu'},
+  control:null, exporting:false
+};
+const $=id=>document.getElementById(id);
+const textEl=(tag,text,cls)=>{const el=document.createElement(tag);if(text!=null)el.textContent=text;if(cls)el.className=cls;return el;};
+let pdfLibPromise, ocrLibPromise;
+let cmapLibrary;
+class ConvertPdfAssets {
+  async fetch({kind,filename}){
+    if(typeof filename!=="string"||!(/^[a-z0-9_.-]+$/i.test(filename))||filename.includes(".."))throw Error("Tài nguyên PDF không hợp lệ");
+    if(kind==="cMapUrl"){
+      cmapLibrary ||= new Promise((resolve,reject)=>{
+        const script=document.createElement('script');
+        script.src=PDF_HOME+'cmaps.js';
+        script.onload=()=>window.CTPdfCMaps?resolve(window.CTPdfCMaps):reject(Error("Thiếu thư viện CMap"));
+        script.onerror=()=>{script.remove();reject(Error("Không tải được thư viện CMap"));};
+        document.head.append(script);
+      }).catch(e=>{cmapLibrary=null;throw e;});
+      const maps=await cmapLibrary;
+      if(!Object.hasOwn(maps,filename))throw Error("Không đọc được CMap");
+      return Uint8Array.from(atob(maps[filename]),c=>c.charCodeAt(0));
+    }
+    const dir=kind==="standardFontDataUrl"?"standard_fonts/":kind==="wasmUrl"?"wasm/":null;
+    if(!dir)throw Error("Tài nguyên PDF không hỗ trợ");
+    const response=await fetch(PDF_HOME+dir+filename);
+    if(!response.ok)throw Error("Không tải được tài nguyên PDF");
+    return new Uint8Array(await response.arrayBuffer());
+  }
+}
+function pdfLib(){
+  return pdfLibPromise ||= import(PDF_HOME+'pdf.min.mjs').then(lib=>{
+    lib.GlobalWorkerOptions.workerSrc=PDF_HOME+'pdf.worker.min.mjs';
+    return lib;
+  }).catch(()=>{pdfLibPromise=null;throw Error('Không tải được thư viện PDF. Kiểm tra thư mục pdf-assets ở cùng cấp và mở trang qua GitHub Pages.');});
+}
+function ocrLib(){
+  if(window.Tesseract?.createWorker)return Promise.resolve(window.Tesseract);
+  return ocrLibPromise ||= new Promise((ok,fail)=>{
+    const s=document.createElement('script');
+    s.src=OCR_HOME+'tesseract.min.js';
+    s.onload=()=>window.Tesseract?.createWorker?ok(window.Tesseract):fail(Error('Thiếu thư viện OCR.'));
+    s.onerror=()=>{s.remove();fail(Error('Không tải được thư viện OCR. Kiểm tra kết nối mạng.'));};
+    document.head.append(s);
+  }).catch(e=>{ocrLibPromise=null;throw e;});
+}
+function abortable(p,signal){
+  return new Promise((ok,fail)=>{
+    const stop=()=>fail(new DOMException('Đã dừng','AbortError'));
+    if(signal.aborted)stop();else signal.addEventListener('abort',stop,{once:true});
+    Promise.resolve(p).then(ok,fail).finally(()=>signal.removeEventListener('abort',stop));
+  });
+}
+function status(text,tone=''){$('status').textContent=text;$('status').dataset.tone=tone;}
+function progress(n){const bar=$('progress');bar.hidden=n==null||n<0;if(!bar.hidden)bar.value=Math.max(0,Math.min(1,n));}
+function canRead(){const s=browserState;return s.current!=='text'&&s.files[s.current].length>0;}
+function refreshControls(){
+  const s=browserState, mode=s.current,busy=!!s.control;
+  for(const btn of document.querySelectorAll('[data-mode]')){
+    btn.disabled=busy||s.exporting;btn.setAttribute('aria-pressed',String(btn.dataset.mode===mode));
+  }
+  $('drop').hidden=mode==='text';
+  $('files').hidden=mode==='text';
+  $('lang-wrap').hidden=mode==='text';$('scan-wrap').hidden=mode!=='pdf';
+  $('file').accept=mode==='pdf'?'.pdf,application/pdf':'.jpg,.jpeg,.png,.webp,.gif,.bmp';
+  $('file').multiple=mode==='image';
+  $('pick').textContent=mode==='pdf'?'Chọn PDF':'Thêm ảnh';
+  $('drop-hint').textContent=mode==='pdf'?'Hoặc kéo thả PDF vào đây':'Kéo thả hoặc dán ảnh bằng Ctrl+V';
+  for(const id of ['pick','lang','force-ocr','file'])$(id).disabled=busy;
+  $('cancel').hidden=!busy;
+  $('convert').hidden=mode==='text';$('convert').disabled=busy||!canRead();
+  $('export').hidden=!s.pages[mode].length;
+  for(const id of ['save-word','save-text'])$(id).disabled=busy||s.exporting||!s.pages[mode].some(p=>p.text.trim());
+}
+function selectMode(mode){
+  const s=browserState;if(s.control||s.exporting||!Object.hasOwn(s.pages,mode))return;
+  s.current=mode;$('output-name').value=s.stem[mode]+'.docx';
+  status(mode==='text'?'Dán văn bản hoặc LaTeX vào khung rồi tải Word.':'Chọn file hoặc kéo thả. Có thể soát và sửa kết quả trước khi tải Word.');
+  showFiles();showPages();refreshControls();
+}
+function controlButton(text,label,fn){
+  const b=textEl('button',text,'button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;return b;
+}
+function showFiles(){
+  const s=browserState, list=s.files[s.current]||[], ul=$('files');
+  ul.replaceChildren();
+  list.forEach(({file},i)=>{
+    const row=textEl('li',null,'file'), title=textEl('span',file.name,'file-title'), ops=textEl('span');
+    title.title=file.name;
+    function move(j){if(s.control||j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];showFiles();}
+    if(s.current==='image'){
+      const up=controlButton('↑','Chuyển ảnh lên',()=>move(i-1)),down=controlButton('↓','Chuyển ảnh xuống',()=>move(i+1));
+      up.disabled=!!s.control||i===0;down.disabled=!!s.control||i===list.length-1;ops.append(up,down);
+    }
+    const remove=controlButton('×','Bỏ '+file.name,()=>{if(s.control)return;list.splice(i,1);showFiles();refreshControls();});
+    remove.disabled=!!s.control;ops.append(remove);row.append(title,ops);ul.append(row);
+  });
+}
+function acceptFiles(inputs,mode){
+  const s=browserState;if(s.control||s.exporting)return;
+  let rejected=0, loaded=0, list=s.files[mode];
+  for(const f of inputs){
+    const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+    if(!f.size||f.size>(mode==='pdf'?80:20)*1024*1024|| (mode==='pdf'?!isPdf:(!/^image\/(?:jpeg|png|webp|gif|bmp|tiff)$/i.test(f.type)&&!PLAIN_EXT.test(f.name)) ) || (mode==='image'&&list.length>=24)){
+      rejected++;continue;
+    }
+    if(mode==='pdf')list.length=0;
+    list.push({file:f});loaded++;
+    if(mode==='pdf')break;
+  }
+  if(loaded&&mode!==s.current)selectMode(mode);
+  if(rejected)status('Bỏ qua '+rejected+' file không hỗ trợ hoặc quá giới hạn. Tối đa 80 MB/PDF, 20 MB/ảnh, 24 ảnh.','error');
+  else if(loaded)status('Đã chọn '+loaded+' '+(mode==='pdf'?'PDF':'ảnh')+'. Bấm Chuyển đổi.');
+  showFiles();refreshControls();
+}
+function showPages(){
+  const s=browserState,root=$('results'),pages=s.pages[s.current];
+  root.replaceChildren();
+  for(const page of pages){
+    const box=textEl('article',null,'item'), header=textEl('div',null,'item-title'), body=textEl('div',null,'item-body'+(page.preview?' with-image':''));
+    const heading=textEl('h3',s.current==='text'?'Văn bản':(s.current==='pdf'?'Trang ':'Ảnh ')+page.num+(page.label?' · '+page.label:''));
+    if(page.source)header.append(heading,textEl('span',page.source,'note'));else header.append(heading);
+    if(page.preview){const img=textEl('img');img.loading='lazy';img.alt='Ảnh gốc '+page.num;img.src=page.preview;body.append(img);}
+    const editor=textEl('div');
+    const field=textEl('textarea',null,'edit');
+    field.value=page.text;field.setAttribute('aria-label','Nội dung '+heading.textContent);field.spellcheck=false;
+    field.placeholder='Dán hoặc nhập nội dung, ví dụ $x_1^2$…';
+    field.oninput=()=>{page.text=field.value;page.edited=true;refreshControls();};
+    const math=controlButton('Đánh dấu công thức','Thêm dấu $ quanh đoạn chọn',()=>{
+      const a=field.selectionStart,b=field.selectionEnd;
+      if(b===a){status('Bôi đen biểu thức cần đổi thành công thức Word.');field.focus();return;}
+      const chosen=field.value.slice(a,b);
+      if(chosen.includes('$')){status('Biểu thức đã chứa ký hiệu $; hãy chỉnh dấu bằng tay.','error');return;}
+      const multiline=chosen.includes('\n');
+      const add=multiline?'$$'+chosen+'$$':'$'+chosen+'$';
+      field.setRangeText(add,a,b,'select');field.focus();field.oninput();
+    });
+    editor.append(field,math);
+    if(page.warning)editor.append(textEl('p',page.warning,'warning'));
+    body.append(editor);box.append(header,body);root.append(box);
+  }
+}
+async function imageCanvas(file,signal){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await abortable(img.decode(),signal);
+    if(!img.naturalWidth||!img.naturalHeight)throw Error('Không đọc được ảnh.');
+    const long=Math.max(img.naturalWidth,img.naturalHeight);
+    const scale=Math.min(Math.max(1,Math.min(2,1450/long)),3100/long,Math.sqrt(8_000_000/(img.naturalWidth*img.naturalHeight)));
+    const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+    const c=canvas.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(img,0,0,canvas.width,canvas.height);
+    return canvas;
+  }finally{URL.revokeObjectURL(url);}
+}
+function previewImage(canvas){
+  const thumb=document.createElement('canvas');const z=Math.min(1,900/Math.max(canvas.width,canvas.height));
+  thumb.width=Math.max(1,Math.round(canvas.width*z));thumb.height=Math.max(1,Math.round(canvas.height*z));
+  thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height);
+  return thumb.toDataURL('image/jpeg',.8);
+}
+async function rasterPdf(page,signal){
+  const v=page.getViewport({scale:1}),scale=Math.min(3,3100/Math.max(v.width,v.height),Math.sqrt(8_000_000/(v.width*v.height)));
+  const vp=page.getViewport({scale}), canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.ceil(vp.width));canvas.height=Math.max(1,Math.ceil(vp.height));
+  const job=page.render({canvas,viewport:vp,background:'#fff'});
+  const stop=()=>job.cancel();
+  signal.addEventListener('abort',stop,{once:true});
+  try{await abortable(job.promise,signal);return canvas;}finally{signal.removeEventListener('abort',stop);}
+}
+async function convert(){
+  const s=browserState;if(s.control||!canRead())return;
+  const mode=s.current,files=[...s.files[mode]],old=s.pages[mode];
+  if(old.some(p=>p.edited) && !confirm('Chuyển lại sẽ thay phần bạn đã sửa. Tiếp tục?'))return;
+  const ctrl=new AbortController(),signal=ctrl.signal;
+  s.control=ctrl;refreshControls();showFiles();progress(0);
+  let pdfTask=null,worker=null,workerPending=null,idx=0,total=files.length,completed=[];
+  const lang=$('lang').value.split('+'),force=$('force-ocr').checked;
+  const stop=()=>{if(worker){void worker.terminate().catch(()=>{});worker=null;}};
+  signal.addEventListener('abort',stop,{once:true});
+  async function recognize(canvas){
+    if(!workerPending){
+      workerPending=ocrLib().then(lib=>new Promise((ok,fail)=>{
+        const timer=setTimeout(()=>reject(Error('Quá thời gian tải bộ chữ OCR')),85000);
+        let failed=false;
+        const reject=e=>{failed=true;clearTimeout(timer);fail(e instanceof Error?e:Error(String(e)));};
+        lib.createWorker(lang,1,{
+          workerPath:OCR_HOME+'worker.min.js',
+          logger:m=>{if(!signal.aborted&&m.status==='recognizing text')progress((idx-1+Math.max(0,Math.min(1,m.progress||0)))/total);},
+          errorHandler:reject
+        }).then(w=>{clearTimeout(timer);if(failed||signal.aborted){void w.terminate().catch(()=>{});reject(new DOMException('Đã dừng','AbortError'));}else ok(w);},reject);
+      })).then(async w=>{
+        if(signal.aborted){await w.terminate();throw new DOMException('Đã dừng','AbortError');}
+        worker=w;return w;
+      });
+    }
+    const w=await abortable(workerPending,signal);
+    const result=await abortable(w.recognize(canvas),signal);
+    return {text:result.data.text.trim(),confidence:result.data.confidence};
+  }
+  const update=()=>{s.pages[mode]=completed;showPages();refreshControls();progress(idx/total);};
+  const setPage=page=>{if(!signal.aborted){completed.push(page);update();}};
+  const ocrPage=async (canvas,page)=>{
+    try{
+      page.preview=previewImage(canvas);
+      const data=await recognize(canvas);
+      page.text=tagRecognizableMath(data.text);
+      page.source='OCR tại máy';
+      page.warning=!page.text?'Không nhận dạng được chữ. Bạn có thể gõ lại từ ảnh gốc.':
+        (data.confidence<75?'OCR chưa chắc chắn. So lại chữ và công thức với ảnh gốc.':'Nên so lại ký hiệu toán với ảnh gốc.');
+    }finally{canvas.width=canvas.height=0;}
+  };
+  try{
+    if(mode==='pdf'){
+      status('Đang mở PDF…');
+      const lib=await abortable(pdfLib(),signal);
+      const bytes=new Uint8Array(await abortable(files[0].file.arrayBuffer(),signal));
+      pdfTask=lib.getDocument({
+        data:bytes,isEvalSupported:false,enableXfa:false,
+        cMapPacked:true,useWorkerFetch:false,BinaryDataFactory:ConvertPdfAssets,standardFontDataUrl:PDF_HOME+'standard_fonts/',
+        wasmUrl:PDF_HOME+'wasm/',iccUrl:PDF_HOME+'iccs/'
+      });
+      const pdf=await abortable(pdfTask.promise,signal);
+      total=pdf.numPages;
+      for(idx=1;idx<=total;idx++){
+        status('Đang đọc trang '+idx+'/'+total+'…');
+        const page={num:idx,text:'',source:''};
+        let pdfPage;
+        try{
+          pdfPage=await abortable(pdf.getPage(idx),signal);
+          if(!force){
+            const content=await abortable(pdfPage.getTextContent(),signal);
+            const extracted=pdfText(content.items);
+            if(hasUsablePdfText(extracted)){page.text=tagRecognizableMath(extracted);page.source='Chữ có sẵn trong PDF';}
+          }
+          if(!page.source){status('Đang OCR trang '+idx+'/'+total+'…');await ocrPage(await rasterPdf(pdfPage,signal),page);}
+        }catch(e){
+          if(signal.aborted)throw e;
+          page.warning='Không đọc được trang này: '+localError(e)+'. Bạn có thể bổ sung văn bản.';
+        }finally{pdfPage?.cleanup();}
+        setPage(page);
+      }
+    }else{
+      for(idx=1;idx<=total;idx++){
+        const file=files[idx-1].file,page={num:idx,label:file.name,text:'',source:''};
+        status('Đang OCR ảnh '+idx+'/'+total+'…');
+        try{await ocrPage(await imageCanvas(file,signal),page);}
+        catch(e){if(signal.aborted)throw e;page.warning='Không đọc được ảnh: '+localError(e)+'. Bạn có thể bổ sung văn bản.';}
+        setPage(page);
+      }
+    }
+    const good=completed.filter(p=>p.text.trim()).length;
+    status(good?'Đã đọc '+good+'/'+total+'. Kiểm tra nội dung trước khi tải Word.':'Chưa nhận dạng được chữ. Kiểm tra ảnh/PDF hoặc nhập văn bản trong ô sửa.',good?'ok':'error');
+  }catch(e){
+    status(signal.aborted?'Đã dừng. Các trang đã đọc vẫn được giữ.':'Không mở được tài liệu: '+localError(e),signal.aborted?'':'error');
+  }finally{
+    signal.removeEventListener('abort',stop);stop();
+    if(pdfTask)void pdfTask.destroy().catch(()=>{});
+    if(completed.length){
+      s.stem[mode]=(files.length===1?files[0].file.name.replace(/\.[^.]+$/,''):'tai-lieu-anh')||'tai-lieu';
+      $('output-name').value=s.stem[mode]+'.docx';
+    }
+    s.control=null;showFiles();refreshControls();progress(null);
+  }
+}
+function localError(e){
+  if(e?.name==='PasswordException')return 'PDF có mật khẩu';
+  const msg=String(e?.message||e||'lỗi không xác định');
+  if(/worker|network|load|fetch|traineddata/i.test(msg))return 'không tải được thư viện hoặc bộ chữ OCR, hãy kiểm tra mạng';
+  return msg.slice(0,220);
+}
+function download(blob,name){
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+function filename(){return ($('output-name').value.trim().replace(/\.docx$/i,'').replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').replace(/[. ]+$/g,'')||'tai-lieu');}
+function bindUI(){
+  const s=browserState,$file=$('file'), drop=$('drop');
+  for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>selectMode(b.dataset.mode);
+  $('pick').onclick=()=>$file.click();
+  $file.onchange=()=>{const files=[...$file.files];$file.value='';acceptFiles(files,s.current);};
+  drop.addEventListener('dragover',e=>{e.preventDefault();if(!s.control)drop.classList.add('over');});
+  drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+  drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const files=[...e.dataTransfer.files];if(files.length)acceptFiles(files,/\.pdf$/i.test(files[0].name)||files[0].type==='application/pdf'?'pdf':'image');});
+  document.addEventListener('paste',e=>{
+    if(s.control||s.exporting||e.target.closest?.('textarea,input,[contenteditable]'))return;
+    const files=[...(e.clipboardData?.items||[])].filter(x=>x.kind==='file'&&x.type.startsWith('image/')).map(x=>x.getAsFile()).filter(Boolean);
+    if(!files.length)return;
+    e.preventDefault();acceptFiles(files,'image');
+  });
+  window.addEventListener('message',event=>{
+    if(window.parent===window || event.source!==window.parent || event.origin!==location.origin ||
+       event.data?.type!=='ct-convert-paste-images' || !Array.isArray(event.data.images) ||
+       s.control || s.exporting)return;
+    const files=event.data.images.filter(f=>f instanceof File && f.type.startsWith('image/'));
+    if(files.length)acceptFiles(files,'image');
+  });
+  $('convert').onclick=convert;
+  $('cancel').onclick=()=>s.control?.abort();
+  $('save-text').onclick=()=>{const text=s.pages[s.current].map(p=>p.text).join('\n\n');download(new Blob([text],{type:'text/plain;charset=utf-8'}),filename()+'.txt');};
+  $('save-word').onclick=async()=>{
+    if(s.exporting||s.control)return;
+    s.exporting=true;refreshControls();
+    try{
+      const mode=s.current,name=filename()+'.docx';
+      const content=s.pages[mode].map(p=>({...p}));
+      download(await buildDocx(content,mode==='image'?'Ảnh':mode==='text'?'Văn bản':'Trang'),name);
+      status('Đã tạo file Word: '+name,'ok');
+    }catch(e){status('Không tạo được Word: '+localError(e),'error');}
+    finally{s.exporting=false;refreshControls();}
+  };
+  refreshControls();
+}
+
+if (typeof document!=="undefined") bindUI();
+
+</script>
+</body>
+</html>
