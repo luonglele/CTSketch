@@ -147,7 +147,7 @@
 #ct-api-video::backdrop{background:#14243a99}
 .ct-api-video-head,.ct-api-video-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px}
 .ct-api-video-head h2{margin:0;font-size:clamp(14px,2.5vw,19px)}
-#ct-api-video-frame{display:block;border:0;width:100%;aspect-ratio:16 / 9;background:#111}
+#ct-api-video-player{display:block;width:100%;max-height:65dvh;aspect-ratio:3 / 2;background:#111;object-fit:contain}.ct-api-video-foot [role="status"]{color:#a52626;font-size:13px;margin:0}
 @media(max-width:1270px){#ct-draw>header{min-height:62px;height:auto;flex-wrap:wrap}}
 </style>
 </head>
@@ -279,7 +279,7 @@
         <h1 id="ct-api-guide-title" tabindex="-1">Hướng dẫn mua API</h1>
         <p>Xem cách mua và nhập API key để sử dụng Dựng hình và Convert Word.</p>
         <button id="ct-api-play" class="btn primary" type="button" aria-haspopup="dialog">▶ Xem video hướng dẫn</button>
-        <a class="ct-tutorial-link" href="https://www.youtube.com/watch?v=V_1DiqzJmKs" target="_blank" rel="noopener noreferrer">Mở trên YouTube</a>
+        <a class="ct-tutorial-link" href="./huong-dan-mua-api.mp4" target="_blank" rel="noopener">Mở video ở tab mới</a>
       </section>
     </main>
     <main id="ct-white" aria-labelledby="ct-white-title" hidden>
@@ -293,8 +293,11 @@
     <h2 id="ct-api-video-title">Mua API sử dụng CT Workspace</h2>
     <form method="dialog"><button class="btn" type="submit" autofocus>Đóng</button></form>
   </div>
-  <iframe id="ct-api-video-frame" title="Video hướng dẫn mua API" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-  <div class="ct-api-video-foot"><a class="ct-tutorial-link" href="https://www.youtube.com/watch?v=V_1DiqzJmKs" target="_blank" rel="noopener noreferrer">Không phát được? Mở trên YouTube</a></div>
+  <video id="ct-api-video-player" aria-label="Video hướng dẫn mua API" controls playsinline preload="none" data-src="./huong-dan-mua-api.mp4"></video>
+  <div class="ct-api-video-foot">
+    <p id="ct-api-video-status" role="status"></p>
+    <a class="ct-tutorial-link" href="./huong-dan-mua-api.mp4" target="_blank" rel="noopener">Mở video ở tab mới</a>
+  </div>
 </dialog>
 <dialog id="transform-dialog" class="ai-dialog" aria-labelledby="transform-title">
   <form id="transform-form" class="ct-transform-form" novalidate>
@@ -5334,14 +5337,23 @@ new ResizeObserver(()=>{
       (target === "pdf" ? id("pdf-title") : target === "home" ? id("ct-home-title") : target === "api-guide" ? id("ct-api-guide-title") : links.find(link => link.dataset.ctView === target))?.focus({preventScroll:true});
     }
   }
-  const apiVideo=id("ct-api-video"), apiFrame=id("ct-api-video-frame"), apiPlay=id("ct-api-play");
+  const apiDialog=id("ct-api-video"), apiPlayer=id("ct-api-video-player"), apiPlay=id("ct-api-play");
+  const apiStatus=id("ct-api-video-status");
   apiPlay.addEventListener("click",()=>{
-    if (apiVideo.open) return;
-    apiVideo.showModal();
-    apiFrame.src="https://www.youtube-nocookie.com/embed/V_1DiqzJmKs?autoplay=1";
+    if (apiDialog.open) return;
+    apiStatus.textContent="";
+    apiDialog.showModal();
+    apiPlayer.src=apiPlayer.dataset.src;
+    apiPlayer.play().catch(()=>{}); // Browser may require pressing Play on its controls.
   });
-  apiVideo.addEventListener("close",()=>{
-    apiFrame.removeAttribute("src");
+  apiPlayer.addEventListener("error",()=>{
+    if (apiDialog.open) apiStatus.textContent="Không tải được video. Thử mở video ở tab mới.";
+  });
+  apiDialog.addEventListener("close",()=>{
+    apiPlayer.pause();
+    apiPlayer.removeAttribute("src");
+    apiPlayer.load();
+    apiStatus.textContent="";
     if (location.hash==="#huong-dan-mua-api") apiPlay.focus({preventScroll:true});
   });
   window.addEventListener("hashchange", () => route(true));
