@@ -127,6 +127,13 @@
 @media(max-width:380px){.ct-app-nav{padding-inline:7px}.ct-app-links a{gap:4px;padding-inline:5px;font-size:13px}.ct-app-links .ct-app-icon{width:19px}}
 .ai-form .ai-fallback-line{display:flex;align-items:start;gap:7px}.ai-form .ai-fallback-line input{width:auto;margin:3px 0 0;padding:0}
 
+.ct-transform-form{display:grid;gap:9px;padding:18px}
+.ct-transform-form h2,.ct-transform-form p{margin:0}
+.ct-transform-form label{font-weight:650}
+.ct-transform-form input{box-sizing:border-box;width:100%;border:1px solid var(--line);border-radius:8px;padding:9px}
+#transform-note{color:var(--muted);font-size:13px}
+#transform-error{color:#a52626;font-size:13px}
+#transform-error:empty{display:none}
 .ct-drawing-heading{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
 .ct-tutorial-link{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:5px 9px;border:1px solid #f2b5b5;border-radius:7px;background:#fff;color:#a52626;font-size:13px;font-weight:650;text-decoration:none;line-height:1.35}
 .ct-tutorial-link:hover{background:#fff2f2}
@@ -289,6 +296,19 @@
   <iframe id="ct-api-video-frame" title="Video hướng dẫn mua API" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
   <div class="ct-api-video-foot"><a class="ct-tutorial-link" href="https://www.youtube.com/watch?v=V_1DiqzJmKs" target="_blank" rel="noopener noreferrer">Không phát được? Mở trên YouTube</a></div>
 </dialog>
+<dialog id="transform-dialog" class="ai-dialog" aria-labelledby="transform-title">
+  <form id="transform-form" class="ct-transform-form" novalidate>
+    <h2 id="transform-title">Phép biến hình</h2>
+    <label for="transform-value" id="transform-label">Giá trị</label>
+    <input id="transform-value" type="text" maxlength="40" autocomplete="off" aria-describedby="transform-note" autofocus>
+    <p id="transform-note"></p>
+    <p id="transform-error" role="alert"></p>
+    <div class="ai-actions">
+      <button id="transform-cancel" class="btn" type="button">Hủy</button>
+      <button class="btn primary" type="submit">Tạo ảnh</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="settings-dialog" class="color-dialog" aria-labelledby="settings-title">
   <form method="dialog" class="color-form">
     <h2 id="settings-title">Cài đặt</h2>
@@ -380,12 +400,20 @@ const groups = [
     ["bisector","∠","Tia phân giác","",["điểm trên cạnh thứ nhất","đỉnh góc","điểm trên cạnh thứ hai"]],
     ["angleMark","⌝","Ký hiệu","",["điểm trên cạnh thứ nhất","đỉnh góc","điểm trên cạnh thứ hai"]]
   ]],
+  ["Phép biến hình", [
+    ["centralImage","⊙","Đối xứng tâm","",["điểm hoặc hình gốc","tâm đối xứng"]],
+    ["axisImage","⇄","Đối xứng trục","",["điểm hoặc hình gốc","trục đối xứng (đoạn, tia hoặc đường thẳng)"]],
+    ["scaleImage","⤢","Phép vị tự","",["điểm hoặc hình gốc","tâm vị tự"]],
+    ["rotationImage","↻","Phép quay","",["điểm hoặc hình gốc","tâm quay"]]
+  ]],
   ["Đo đạc", [
     ["distance","↔","Độ dài","",["điểm thứ nhất hoặc một đoạn thẳng","điểm thứ hai"]],
     ["angle","∠","Góc","",["điểm đầu của góc","đỉnh góc","điểm cuối của góc"]]
   ]]
 ];
 const tools = Object.fromEntries(groups.flatMap(([, items]) => items.map(item => [item[0], item])));
+const transformTools=new Set(["centralImage","axisImage","scaleImage","rotationImage"]);
+const transformKinds={point:"imagePoint",straight:"imageStraight",circle:"imageCircle"};
 const toolBundles=[
   ["segment","annotationArrow","ray","line"],
   ["circle","arc"],
@@ -409,14 +437,15 @@ const types = {
   circumcenter:"Tâm ngoại tiếp", reflectPoint:"Điểm đối xứng tâm", foot:"Chân đường vuông góc",
   pointAlong:"Điểm theo tỉ lệ", pointAtDistance:"Điểm cách một độ dài", rotatePoint:"Điểm quay quanh tâm",
   reflectAcrossLine:"Điểm đối xứng trục", radiusPoint:"Điểm xác định bán kính",
+  imagePoint:"Điểm ảnh",imageStraight:"Ảnh của đường",imageCircle:"Ảnh của đường tròn hoặc cung",
   angleMark:"Ký hiệu góc", segmentMark:"Ký hiệu đoạn thẳng", distance:"Độ dài", angle:"Góc"
 };
-const lines = new Set(["segment","ray","line","parallel","perpendicular","tangent","bisector","perpendicularBisector","secant","secantInAngle"]);
+const lines = new Set(["segment","ray","line","parallel","perpendicular","tangent","bisector","perpendicularBisector","secant","secantInAngle","imageStraight"]);
 const pointTypes = new Set(["point","on","midpoint","intersection","secantPoint","secondCircleIntersection","otherIntersection","oppositeSideIntersection",
   "tangentPoint","tangentPointOffLine","tangentPointMinorArc","circumcenter","reflectPoint","foot","footOnLine",
-  "pointAlong","pointAtDistance","rotatePoint","reflectAcrossLine","radiusPoint"]);
+  "pointAlong","pointAtDistance","rotatePoint","reflectAcrossLine","radiusPoint","imagePoint"]);
 const measurements = new Set(["distance","angle"]);
-const circleTypes = new Set(["circle","arc","chordArc"]);
+const circleTypes = new Set(["circle","arc","chordArc","imageCircle"]);
 const drawable = new Set([...lines,...circleTypes]);
 const segmentTypes = new Set(["segment"]);
 const tau = 2*Math.PI;
@@ -619,12 +648,46 @@ function tangentContacts(circle,p) {
   const offset=mul(point(-u.y,u.x),circle.r*side);
   return [add(base,offset),sub(base,offset)].filter(contact=>pointOnCircleArc(contact,circle));
 }
+function transformGeometry(mode,g,reference,value) {
+  if (!transformTools.has(mode) || !g ||
+      (mode==="axisImage" ? reference?.kind!=="straight" : reference?.kind!=="point")) return null;
+  const anchor=mode==="axisImage"?reference.a:reference.p;
+  const factor=mode==="centralImage"?-1:mode==="scaleImage"?value:1;
+  const scale=Math.abs(factor);
+  if (!Number.isFinite(scale) || scale<eps) return null;
+  if (mode==="rotationImage" && !Number.isFinite(value)) return null;
+  const theta=mode==="rotationImage"?-value*Math.PI/180:0, cosine=Math.cos(theta), sine=Math.sin(theta);
+  const vector=v=>{
+    if (mode==="axisImage") return sub(mul(reference.v,2*dot(v,reference.v)),v);
+    if (mode==="rotationImage") return point(cosine*v.x-sine*v.y,sine*v.x+cosine*v.y);
+    return mul(v,factor);
+  };
+  const mapped=q=>add(anchor,vector(sub(q,anchor)));
+  if (g.kind==="point") {
+    const p=mapped(g.p);
+    return coordinate(p)?{kind:"point",p}:null;
+  }
+  if (g.kind==="straight") {
+    const a=mapped(g.a), v=mul(vector(g.v),1/scale);
+    return coordinate(a)&&coordinate(v)?{...g,a,v,min:g.min*scale,max:g.max*scale}:null;
+  }
+  if (g.kind==="circle") {
+    const c=mapped(g.c), r=g.r*scale;
+    if (!coordinate(c)||!Number.isFinite(r)||r<eps) return null;
+    if (g.arcSweep===undefined) return {...g,c,r};
+    const start=vector(point(Math.cos(g.arcStart),Math.sin(g.arcStart)));
+    return {...g,c,r,arcStart:Math.atan2(start.y,start.x),arcSweep:mode==="axisImage"?-g.arcSweep:g.arcSweep};
+  }
+  return null;
+}
 function evaluate(o, lookup) {
   const refs = (o.refs || []).map(id => lookup.get(id));
   if (refs.some(g => !g)) return null;
   const [a,b,c,d] = refs;
   let p;
   switch(o.type) {
+    case "imagePoint": case "imageStraight": case "imageCircle":
+      return o.type===transformKinds[a?.kind] ? transformGeometry(o.transformMode,a,b,o.value):null;
     case "annotation": return {kind:"annotation",p:point(o.x,o.y)};
     case "annotationArrow": return {kind:"annotationArrow",p:point(o.x,o.y),end:point(o.endX,o.endY)};
     case "point": p = point(o.x,o.y); break;
@@ -830,7 +893,13 @@ function calculate(objects=scene.objects) {
   for (const o of objects) {
     const g=geometry.get(o.id);
     if (o.hidden || g?.kind!=="straight") continue;
-    if (["tangent","secant","secantInAngle"].includes(o.type)) {
+    if (o.type==="imageStraight") {
+      const source=displayStrokes.get(o.refs[0]);
+      if(source) {
+        const image=transformGeometry(o.transformMode,source,geometry.get(o.refs[1]),o.value);
+        if(image)displayStrokes.set(o.id,image);
+      }
+    } else if (["tangent","secant","secantInAngle"].includes(o.type)) {
       const ring=geometry.get(o.refs[0]), source=geometry.get(o.refs[1]).p;
       // The toolbar tangent at a contact needs room on both sides for further construction.
       const toolbarContact=o.type==="tangent" && !o.atContact && pointOnGeometry(source,ring);
@@ -1554,6 +1623,10 @@ function pointToolTarget(p) {
   return {kind:"free",ids:[]};
 }
 function accepts(o) {
+  if (transformTools.has(active)) {
+    if (!picks.length) return pointTypes.has(o.type)||drawable.has(o.type);
+    return active==="axisImage"?lines.has(o.type):pointTypes.has(o.type);
+  }
   if (active==="intersection" || active==="point") return drawable.has(o.type);
   if (active==="parallel" || active==="perpendicular") return picks.length ? pointTypes.has(o.type) : lines.has(o.type);
   if (active==="tangent") {
@@ -1795,6 +1868,11 @@ function construct(p) {
     constructTangents(refs);
     return;
   }
+  if (transformTools.has(active)) {
+    if (active==="rotationImage" || active==="scaleImage") openTransformValue(active,refs);
+    else finishTransform(active,refs);
+    return;
+  }
   const candidate = {type:active,refs};
   if (!evaluate(candidate,geometry)) {
     setStatus("Hình dựng chưa xác định tại các vị trí đã chọn. Hãy chọn đối tượng khác hoặc nhấn Esc.");
@@ -1807,6 +1885,73 @@ function construct(p) {
   const name = pointTypes.has(active) ? undefined : ["parallel","perpendicular"].includes(active) ? "" : refsName(refs);
   insert(active,{refs},name);
 }
+function imagePointName(o) {
+  const used=new Set(scene.objects.filter(item=>pointTypes.has(item.type)).map(item=>item.name));
+  if (!o.name) return undefined;
+  let name=o.name;
+  while (name.length<48) {
+    name+="′";
+    if (!used.has(name)) return name;
+  }
+  return undefined;
+}
+function finishTransform(mode,refs,value) {
+  const source=get(refs[0]), type=transformKinds[geometry.get(refs[0])?.kind];
+  if (!source || !type) {setStatus("Không tìm thấy hình gốc.");return;}
+  const attributes={refs,transformMode:mode,...(value===undefined?{}:{value})};
+  if (!evaluate({type,...attributes},geometry)) {
+    setStatus("Không dựng được ảnh tại vị trí đã chọn. Hãy chọn một tâm hoặc trục khác.");
+    return;
+  }
+  if (drawable.has(type)) {
+    if (source.color) attributes.color=source.color;
+    if (source.lineWidth!==undefined) attributes.lineWidth=source.lineWidth;
+  }
+  insert(type,attributes,type==="imagePoint"&&autoNames?imagePointName(source):undefined);
+}
+function parseTransformValue(mode,input) {
+  const decimal=/^[+-]?(?:[0-9]+(?:[.,][0-9]+)?|[.,][0-9]+)$/;
+  const parts=input.trim().split("/").map(s=>s.replace(/−/g,"-").trim());
+  if (parts.length>(mode==="scaleImage"?2:1)||!parts.every(s=>decimal.test(s))) return null;
+  const numbers=parts.map(s=>Number(s.replace(",",".")));
+  const value=numbers.length===2?numbers[0]/numbers[1]:numbers[0];
+  return validTransformValue(mode,value)?value:null;
+}
+function validTransformValue(mode,value) {
+  if (mode==="rotationImage") return Number.isFinite(value)&&Math.abs(value)<=360;
+  if (mode==="scaleImage") return Number.isFinite(value)&&Math.abs(value)>=eps&&Math.abs(value)<=1e5;
+  return false;
+}
+let transformDraft=null;
+function openTransformValue(mode,refs) {
+  const d=$("transform-dialog"), rotate=mode==="rotationImage";
+  transformDraft={mode,refs};
+  $("transform-title").textContent=tools[mode][2];
+  $("transform-label").textContent=rotate?"Góc quay (độ)":"Tỉ số vị tự k";
+  $("transform-note").textContent=rotate?"Góc dương quay ngược chiều kim đồng hồ; góc âm quay theo chiều kim đồng hồ.":"Nhập số khác 0, có thể âm. Ví dụ: 2, −0,5 hoặc 3/2.";
+  const field=$("transform-value");
+  field.value=rotate?"90":"2";
+  field.setAttribute("inputmode",rotate?"decimal":"text");
+  $("transform-error").textContent="";
+  d.showModal();
+  field.focus();
+  field.select();
+}
+$("transform-form").addEventListener("submit",event=>{
+  event.preventDefault();
+  if (!transformDraft) return;
+  const {mode,refs}=transformDraft;
+  const value=parseTransformValue(mode,$("transform-value").value);
+  if (value===null) {
+    $("transform-error").textContent=mode==="rotationImage"?"Nhập góc từ −360° đến 360°.":"Nhập tỉ số hợp lệ và khác 0.";
+    $("transform-value").focus();
+    return;
+  }
+  $("transform-dialog").close();
+  finishTransform(mode,refs,value);
+});
+$("transform-cancel").addEventListener("click",()=>$("transform-dialog").close());
+$("transform-dialog").addEventListener("close",()=>{transformDraft=null;});
 function kindIcon(o) {
   if (o.type==="segmentMark") return "╪";
   if (o.type==="tangentPoint") return "•";
@@ -2582,8 +2727,10 @@ const referenceRules = {
   angleMark:[pointTypes,pointTypes,pointTypes],bisector:[pointTypes,pointTypes,pointTypes],
   perpendicularBisector:[pointTypes,pointTypes],
   pointAlong:[pointTypes,pointTypes],pointAtDistance:[pointTypes,pointTypes],
-  rotatePoint:[pointTypes,pointTypes],reflectAcrossLine:[pointTypes,lines],radiusPoint:[pointTypes]
+  rotatePoint:[pointTypes,pointTypes],reflectAcrossLine:[pointTypes,lines],radiusPoint:[pointTypes],
+  imagePoint:[pointTypes,pointTypes],imageStraight:[lines,pointTypes],imageCircle:[circleTypes,pointTypes]
 };
+const imageTypes=new Set(Object.values(transformKinds));
 const geometryValueLimits={
   pointAlong:[-1e5,1e5],pointAtDistance:[eps,1e7],rotatePoint:[-360,360],
   radiusPoint:[eps,1e7],circleRadius:[eps,1e7]
@@ -2604,13 +2751,23 @@ function validate(data) {
     const hasDirections=o.type==="angleMark" && o.directions!==undefined;
     const isChord=o.type==="segment" && o.chord===true;
     const explicitSemicircle=o.type==="circle" && o.semicircle===true && o.refs?.length===3;
-    const rules=isChord?[pointTypes,pointTypes,circleTypes]:explicitSemicircle?[pointTypes,pointTypes,pointTypes]:
+    const isImage=imageTypes.has(o.type);
+    if (isImage && !transformTools.has(o.transformMode)) throw Error("Phép biến hình không hợp lệ.");
+    const rules=isImage?[referenceRules[o.type][0],o.transformMode==="axisImage"?lines:pointTypes]:
+      isChord?[pointTypes,pointTypes,circleTypes]:explicitSemicircle?[pointTypes,pointTypes,pointTypes]:
       hasDirections?[pointTypes,lines,lines]:referenceRules[o.type];
     const refs=o.refs??[];
     if (!Array.isArray(refs) || rules.length!==refs.length || new Set(refs).size!==refs.length ||
         !refs.every((id,index)=>rules[index].has(seen.get(id)))) throw Error("Tệp chứa liên kết hình dựng không hợp lệ.");
     const clean={id:o.id,type:o.type,name:o.name};
     if (refs.length) clean.refs=refs;
+    if (isImage) {
+      clean.transformMode=o.transformMode;
+      if (o.transformMode==="rotationImage" || o.transformMode==="scaleImage") {
+        if (!validTransformValue(o.transformMode,o.value)) throw Error("Thông số phép biến hình không hợp lệ.");
+        clean.value=o.value;
+      }
+    }
     if (isChord) clean.chord=true;
     if (o.hidden) clean.hidden=true;
     if ((angleTools.has(o.type) || o.type==="segmentMark") && o.markCount!==undefined) {
@@ -3113,7 +3270,7 @@ const constructionOperations = {
   angleMark:"A,V,B — ký hiệu góc tại đỉnh V"
 };
 const threeVertices=[pointTypes,pointTypes,pointTypes];
-const constructionInputRules={...referenceRules,circleThrough3:threeVertices,circleRadius:[pointTypes],
+const constructionInputRules={...Object.fromEntries(Object.entries(referenceRules).filter(([type])=>!imageTypes.has(type))),circleThrough3:threeVertices,circleRadius:[pointTypes],
   circleAtCenter:[pointTypes],externalPoint:[circleTypes],fullCircle:[pointTypes,pointTypes],
   semicircle:threeVertices,chord:[circleTypes,pointTypes,pointTypes],
   onMajorArc:referenceRules.chordArc,onMinorArc:referenceRules.chordArc,
@@ -4389,7 +4546,7 @@ $("plus").addEventListener("click",()=>zoom(1.2));
 $("minus").addEventListener("click",()=>zoom(1/1.2));
 $("fit").addEventListener("click",fit);
 document.addEventListener("keydown",event=>{
-  if ($("ct-draw").hidden || aiDialog.open || settingsDialog.open || event.target.closest("input,select,textarea,[contenteditable]")) return;
+  if ($("ct-draw").hidden || aiDialog.open || settingsDialog.open || $("transform-dialog").open || event.target.closest("input,select,textarea,[contenteditable]")) return;
   const key=event.key.toLowerCase();
   if (key==="c" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey) {
     if (hasCopyableSelection() && !window.getSelection?.()?.toString()) {
@@ -5160,7 +5317,10 @@ new ResizeObserver(()=>{
     for (const [name,page] of Object.entries(pages)) page.hidden = name !== target;
     const frame = target === "white" ? id("ct-white-frame") : target === "convert" ? id("ct-convert-frame") : null;
     if (frame && !frame.hasAttribute("src")) frame.setAttribute("src",frame.dataset.src);
-    if (target !== "draw") closeToolPopup();
+    if (target !== "draw") {
+      closeToolPopup();
+      if (id("transform-dialog").open) id("transform-dialog").close();
+    }
     if (target !== "api-guide" && id("ct-api-video").open) id("ct-api-video").close();
     links.forEach(link => {
       if (link.dataset.ctView === target) link.setAttribute("aria-current", "page");
