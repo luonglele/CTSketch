@@ -418,7 +418,8 @@ const toolBundles=[
   ["segment","annotationArrow","ray","line"],
   ["circle","arc"],
   ["perpendicularBisector","tangent","bisector"],
-  ["parallel","perpendicular"]
+  ["parallel","perpendicular"],
+  ["centralImage","axisImage","scaleImage","rotationImage"]
 ];
 const bundleByTool=new Map(toolBundles.flatMap(keys=>keys.map(key=>[key,keys])));
 const bundleButtons=new Map();
