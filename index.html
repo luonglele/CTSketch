@@ -4665,6 +4665,10 @@ function isMathHat(node) {
   return /^[\^\u02C6\u0302]$/u.test(node?.textContent.trim()??"");
 }
 
+function isMathArc(node) {
+  return /^[\u2312\u2322\u23DC\u0361\uFE35]$/u.test(node?.textContent.trim()??"");
+}
+
 function mathBox(node,size) {
   if (!node) return placedMath([]);
   const kind=node.localName;
@@ -4717,6 +4721,25 @@ function mathBox(node,size) {
         const middle=x+base.w/2;
         pathStroke([point(middle-spread/2,y-edge),point(middle,y-peak),point(middle+spread/2,y-edge)],
           context.fillStyle,thickness);
+      }};
+    }
+    if (kind==="mover" && base.w>0 && isMathArc(children[1])) {
+      const spread=base.w*.96;
+      const thickness=Math.max(.7,size*.05);
+      const edge=base.a+thickness/2+size*.025;
+      const rise=Math.min(size*.19,spread*.22);
+      return {...base,a:edge+rise+thickness/2,draw(x,y){
+        base.draw(x,y);
+        const middle=x+base.w/2, outside=y-edge;
+        context.save();
+        context.strokeStyle=context.fillStyle;
+        context.lineWidth=thickness;
+        context.lineCap="round";
+        context.beginPath();
+        context.moveTo(middle-spread/2,outside);
+        context.quadraticCurveTo(middle,outside-2*rise,middle+spread/2,outside);
+        context.stroke();
+        context.restore();
       }};
     }
     const lower=["msub","msubsup","munder","munderover"].includes(kind)?mathBox(children[1],reduced):null;
@@ -4915,10 +4938,13 @@ function pastedMath(clipboard,accept=()=>true) {
 function clipboardFormula(clipboard) {
   const source=clipboardFormulaImage(clipboard);
   if (!source) return {source,mathml:pastedMath(clipboard)};
-  // Use editable markup to draw a wide hat when MathType supplies both formats.
+  // Use editable markup for wide geometric accents when MathType supplies both formats.
   try {
     const mathml=pastedMath(clipboard,root=>Array.from(root.getElementsByTagName("mover"))
-      .some(node=>isMathHat(mathChildren(node)[1])));
+      .some(node=>{
+        const accent=mathChildren(node)[1];
+        return isMathHat(accent)||isMathArc(accent);
+      }));
     if (mathml) return {source:null,mathml};
   } catch {
     // The image is still usable when clipboard markup cannot be rendered.
