@@ -491,42 +491,97 @@ wbPDFInput.addEventListener('change',async e=>{
     if(task)void task.destroy().catch(()=>{});
   }
 });
+function wbBuildPdf(pages,ptW,ptH){
+  const encoder=new TextEncoder(), parts=[], offsets=[0];
+  let length=0;
+  const append=part=>{
+    if(typeof part==='string')part=encoder.encode(part);
+    parts.push(part);length+=part.byteLength;
+  };
+  const object=(n,...chunks)=>{
+    offsets[n]=length;append(n+' 0 obj\n');
+    for(const chunk of chunks)append(chunk);
+    append('\nendobj\n');
+  };
+  append('%PDF-1.4\n');
+  object(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  object(2,`<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] >>`);
+  const commands=`q\n${ptW} 0 0 ${ptH} 0 0 cm\n/Board Do\nQ\n`;
+  pages.forEach(({jpeg,w,h},i)=>{
+    const n=3+i*3;
+    object(n,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Board ${n+1} 0 R >> >> /Contents ${n+2} 0 R >>`);
+    object(n+1,`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.byteLength} >>\nstream\n`,jpeg,'\nendstream');
+    object(n+2,`<< /Length ${commands.length} >>\nstream\n`,commands,'endstream');
+  });
+  const xref=length;
+  append(`xref\n0 ${offsets.length}\n0000000000 65535 f \n`);
+  for(const offset of offsets.slice(1))append(String(offset).padStart(10,'0')+' 00000 n \n');
+  append(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+async function wbCanvasJpeg(canvas){
+  const blob=await new Promise((resolve,reject)=>{
+    try{canvas.toBlob(resolve,'image/jpeg',.92)}catch(e){reject(e)}
+  });
+  if(!blob||blob.type!=='image/jpeg'||!blob.size)throw Error('Không tạo được ảnh trang.');
+  const bytes=new Uint8Array(await blob.arrayBuffer());
+  if(bytes[0]!==255||bytes[1]!==216)throw Error('Ảnh trang không hợp lệ.');
+  return bytes;
+}
 async function exportTabToPDF(t){
-  const PDF=await wbWritePDF(),pdf=await PDF.create();
-  const pxW=NB.pageW,pxH=NB.pageH-NB.pageGap,scale=2;
-  const ptW=pxW*.75,ptH=pxH*.75;
-  let maxPageIdx=0;
-  t.objects.forEach(o=>{const b=getBounds(o),bottomPage=Math.floor((b.y+b.h)/NB.pageH);if(bottomPage>maxPageIdx)maxPageIdx=bottomPage;});
-  for(let pi=0;pi<=maxPageIdx;pi++){
-    const canvas=document.createElement('canvas');
-    canvas.width=pxW*scale;canvas.height=pxH*scale;
-    try{
-      const c=canvas.getContext('2d');
-      c.setTransform(scale,0,0,scale,0,0);
-      const pageTop=pi*NB.pageH;
-      _renderBg(c,{zoom:1,pan:{x:0,y:-pageTop}},pxW,pxH);
-      c.save();c.translate(0,-pageTop);
-      for(const o of t.objects){
-        const b=getBounds(o);
-        if(b.y+b.h<pageTop-5||b.y>pageTop+pxH+5)continue;
-        drawObject(c,o);
-      }
-      c.restore();
-      const jpg=await pdf.embedJpg(canvas.toDataURL('image/jpeg',.92));
-      pdf.addPage([ptW,ptH]).drawImage(jpg,{x:0,y:0,width:ptW,height:ptH});
-    }finally{canvas.width=canvas.height=0;}
+  const pxW=NB.pageW, pxH=NB.pageH-NB.pageGap, pages=[];
+  const objects=t.objects.slice().map(o=>({o,b:getBounds(o)}));
+  let count=1;
+  for(const {b} of objects){
+    const bottom=b.y+b.h;
+    if(Number.isFinite(bottom))count=Math.max(count,Math.ceil(bottom/NB.pageH));
   }
-  const url=URL.createObjectURL(new Blob([await pdf.save()],{type:'application/pdf'}));
-  const link=document.createElement('a');
-  link.href=url;link.download=(t.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim()||'White Board')+'.pdf';
-  document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  if(count>250)throw Error('Bảng vượt 250 trang. Hãy tách thành các bảng nhỏ hơn.');
+  for(let pi=0;pi<count;pi++){
+    const pageTop=pi*NB.pageH;
+    let page,lastError;
+    for(const scale of [2,1.5,1]){
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.round(pxW*scale);canvas.height=Math.round(pxH*scale);
+      try{
+        const c=canvas.getContext('2d',{alpha:false});
+        if(!c)throw Error('Không mở được bộ vẽ.');
+        c.setTransform(canvas.width/pxW,0,0,canvas.height/pxH,0,0);
+        _renderBg(c,{zoom:1,pan:{x:0,y:-pageTop}},pxW,pxH);
+        c.save();c.translate(0,-pageTop);
+        for(const {o,b} of objects){
+          if(b.y+b.h<pageTop-5||b.y>pageTop+pxH+5)continue;
+          drawObject(c,o);
+        }
+        c.restore();
+        page={jpeg:await wbCanvasJpeg(canvas),w:canvas.width,h:canvas.height};
+        break;
+      }catch(e){lastError=e;if(e?.name==='SecurityError')break;}
+      finally{canvas.width=canvas.height=0;}
+    }
+    if(!page)throw Error(lastError?.name==='SecurityError'
+      ?'Trang '+(pi+1)+' có ảnh không được phép xuất. Thử lưu ảnh về máy rồi chèn lại.'
+      :'Không kết xuất được trang '+(pi+1)+'.');
+    pages.push(page);
+  }
+  const url=URL.createObjectURL(wbBuildPdf(pages,pxW*.75,pxH*.75));
+  let link=document.getElementById('wb-pdf-download');
+  if(!link){
+    link=document.createElement('a');
+    link.id='wb-pdf-download';
+    link.textContent='Tải PDF';
+    link.style.cssText='display:inline-block;padding:6px 10px;font-size:13px;font-weight:600;color:#1548ab;background:#eef3ff;border-radius:5px';
+    document.getElementById('save-btn').after(link);
+  }else URL.revokeObjectURL(link.href);
+  link.href=url;link.download=(t.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').trim().replace(/\.pdf$/i,'')||'White Board')+'.pdf';
+  link.click();
 }
 document.getElementById('save-btn').onclick=async()=>{
   const t=activeTab();
   if(!t||wbExportBusy)return;
   wbExportBusy=true;showToast('Đang xuất PDF…');
-  try{await exportTabToPDF(t);showToast('Đã lưu PDF');}
-  catch{showToast('Không xuất được PDF. Kiểm tra thư mục pdf-assets.');}
+  try{await exportTabToPDF(t);showToast('Đã tạo PDF. Nếu chưa tải xuống, bấm Tải PDF.');}
+  catch(e){console.warn('White Board PDF:',e);showToast(e?.message||'Không xuất được PDF.');}
   finally{wbExportBusy=false;}
 };
 document.getElementById('load-btn').onclick=()=>document.getElementById('file-load').click();
