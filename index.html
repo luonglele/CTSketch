@@ -1322,11 +1322,11 @@ function paintObjects(objects,exporting,wholeSegments=false) {
     const hot = !exporting && (selection.has(o.id) || picks.includes(o.id) || hovered===o.id);
     const color = hot ? colors.select : o.type==="point" ? drawingColors.point : drawingColors.derived;
     context.beginPath();
-    context.arc(p.x,p.y,hot?7:5,0,Math.PI*2);
+    context.arc(p.x,p.y,hot?3.5:2.5,0,Math.PI*2);
     context.fillStyle = color;
     context.fill();
     context.strokeStyle = "white";
-    context.lineWidth = 1.5;
+    context.lineWidth = .75;
     context.stroke();
     if (!o.name) continue;
     const label=labelPosition(o,g);
@@ -1358,11 +1358,11 @@ function paintObjects(objects,exporting,wholeSegments=false) {
     const p=toScreen(pointPreview.q);
     context.save();
     context.beginPath();
-    context.arc(p.x,p.y,4.2,0,tau);
+    context.arc(p.x,p.y,2.1,0,tau);
     context.fillStyle="#fff";
     context.fill();
     context.strokeStyle=pointSnapColor;
-    context.lineWidth=1.7;
+    context.lineWidth=.85;
     context.stroke();
     context.restore();
   }
@@ -1698,7 +1698,7 @@ function drawAnchorPreview(start,end) {
   context.fillStyle=drawingColors.point;
   for (const p of end ? [start,end] : [start]) {
     context.beginPath();
-    context.arc(p.x,p.y,4,0,Math.PI*2);
+    context.arc(p.x,p.y,2,0,Math.PI*2);
     context.fill();
   }
   context.restore();
