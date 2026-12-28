@@ -103,11 +103,11 @@ let bgOffscreen=null,bgOffscreenKey='';
 function bgCacheKey(t){return `${bgMode}|${Math.round(t.zoom*1000)}|${Math.round(t.pan.x)}|${Math.round(t.pan.y)}|${bgCanvas.width}|${bgCanvas.height}`;}
 
 // FIX 1+3: Committed canvas cache + viewport culling
-let committedCanvas=null,committedValid=false;
+let committedCanvas=null,committedValid=false,textEditingObject=null;
 function invalidateCommitted(){committedValid=false;markDirty('main');}
 function worldToScreen_t(x,y,t){return{x:x*t.zoom+t.pan.x,y:y*t.zoom+t.pan.y};}
 function isInViewport(o,t,w,h){try{const b=getBounds(o),tl=worldToScreen_t(b.x,b.y,t),br=worldToScreen_t(b.x+b.w,b.y+b.h,t);return br.x>=-40&&tl.x<=w+40&&br.y>=-40&&tl.y<=h+40;}catch(e){return true;}}
-function ensureCommitted(t,w,h){if(!committedCanvas||committedCanvas.width!==mainCanvas.width||committedCanvas.height!==mainCanvas.height){committedCanvas=document.createElement('canvas');committedCanvas.width=mainCanvas.width;committedCanvas.height=mainCanvas.height;committedValid=false;}if(committedValid)return;const cc=committedCanvas.getContext('2d'),dpr=window.devicePixelRatio||1;cc.setTransform(dpr,0,0,dpr,0,0);cc.clearRect(0,0,w,h);cc.save();cc.translate(t.pan.x,t.pan.y);cc.scale(t.zoom,t.zoom);for(const o of t.objects){if(isInViewport(o,t,w,h))drawObject(cc,o);}cc.restore();committedValid=true;}
+function ensureCommitted(t,w,h){if(!committedCanvas||committedCanvas.width!==mainCanvas.width||committedCanvas.height!==mainCanvas.height){committedCanvas=document.createElement('canvas');committedCanvas.width=mainCanvas.width;committedCanvas.height=mainCanvas.height;committedValid=false;}if(committedValid)return;const cc=committedCanvas.getContext('2d'),dpr=window.devicePixelRatio||1;cc.setTransform(dpr,0,0,dpr,0,0);cc.clearRect(0,0,w,h);cc.save();cc.translate(t.pan.x,t.pan.y);cc.scale(t.zoom,t.zoom);for(const o of t.objects){if(o!==textEditingObject&&isInViewport(o,t,w,h))drawObject(cc,o);}cc.restore();committedValid=true;}
 
 // === STATE ===
 const state={tabs:[],activeTabId:null,tool:'select',color:'#000000',strokeWidth:5,textSize:20,fill:false,isDrawing:false,isPanning:false,spaceDown:false,currentObject:null,startPt:null,_startScreen:null,selectedId:null,dragOffset:null,draggingSelection:false,resizingSelection:false,resizeHandle:null,resizeStart:null,undoStack:[],redoStack:[],clipboard:null,activePointerId:null,pinchStartDist:null,pinchStartZoom:null,pinchMidStart:null,activeTouches:new Map(),pressureEnabled:true,eraserSize:30,eraserPos:null,eraserDragRect:null,eraserDragging:false};
@@ -202,7 +202,7 @@ if(state.currentObject){
 }
 if(state.tool==='eraser'&&state.eraserPos){const r=state.eraserSize*t.zoom/2;ovCtx.save();ovCtx.beginPath();ovCtx.arc(state.eraserPos.x,state.eraserPos.y,r,0,Math.PI*2);ovCtx.strokeStyle=state.eraserDragging?'#ff4a4a':'rgba(80,80,80,.7)';ovCtx.lineWidth=1.5;if(state.eraserDragging)ovCtx.setLineDash([5,4]);ovCtx.stroke();ovCtx.restore()}
 if(state.eraserDragging&&state.eraserDragRect){const r=state.eraserDragRect,tl=worldToScreen(r.x1,r.y1),br=worldToScreen(r.x2,r.y2),rx=Math.min(tl.x,br.x),ry=Math.min(tl.y,br.y),rw=Math.abs(br.x-tl.x),rh=Math.abs(br.y-tl.y);ovCtx.save();ovCtx.fillStyle='rgba(255,80,80,.10)';ovCtx.fillRect(rx,ry,rw,rh);ovCtx.strokeStyle='#ff4a4a';ovCtx.setLineDash([6,4]);ovCtx.strokeRect(rx,ry,rw,rh);ovCtx.restore()}
-if(state.selectedId){const o=activeTab().objects.find(x=>x.id===state.selectedId);if(o){const b=getBounds(o),tl=worldToScreen(b.x,b.y),br=worldToScreen(b.x+b.w,b.y+b.h);ovCtx.save();ovCtx.strokeStyle='#4a7cff';ovCtx.setLineDash([4,4]);ovCtx.lineWidth=1.5;ovCtx.strokeRect(tl.x-4,tl.y-4,br.x-tl.x+8,br.y-tl.y+8);ovCtx.setLineDash([]);if(isResizable(o)){const handles=getResizeHandlesScreen(b);ovCtx.fillStyle='#fff';ovCtx.strokeStyle='#4a7cff';ovCtx.lineWidth=2;Object.values(handles).forEach(r=>{ovCtx.fillRect(r.x,r.y,r.w,r.h);ovCtx.strokeRect(r.x,r.y,r.w,r.h)})}ovCtx.restore()}}
+if(state.selectedId){const o=activeTab().objects.find(x=>x.id===state.selectedId);if(o&&o!==textEditingObject){const b=getBounds(o),tl=worldToScreen(b.x,b.y),br=worldToScreen(b.x+b.w,b.y+b.h);ovCtx.save();ovCtx.strokeStyle='#4a7cff';ovCtx.setLineDash([4,4]);ovCtx.lineWidth=1.5;ovCtx.strokeRect(tl.x-4,tl.y-4,br.x-tl.x+8,br.y-tl.y+8);ovCtx.setLineDash([]);if(isResizable(o)){const handles=getResizeHandlesScreen(b);ovCtx.fillStyle='#fff';ovCtx.strokeStyle='#4a7cff';ovCtx.lineWidth=2;Object.values(handles).forEach(r=>{ovCtx.fillRect(r.x,r.y,r.w,r.h);ovCtx.strokeRect(r.x,r.y,r.w,r.h)})}ovCtx.restore()}}
 }
 function drawOverlay(){markDirty('overlay')}
 
@@ -227,6 +227,7 @@ wrap.addEventListener('contextmenu',e=>e.preventDefault());
 
 // Pointer events
 wrap.addEventListener('pointerdown',e=>{
+document.getElementById('text-editor')?.blur();
 e.preventDefault();
 const pos=getPointerPos(e),sx=pos.x,sy=pos.y;
 state.activeTouches.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -237,7 +238,7 @@ if(e.button===2||e.button===1||state.spaceDown){state.isPanning=true;lastMouse={
 const p=screenToWorld(sx,sy);state.startPt=p;
 if(state.tool==='eraser'){state.activePointerId=e.pointerId;wrap.setPointerCapture(e.pointerId);state.eraserPos=pos;state.eraserDragRect={x1:p.x,y1:p.y,x2:p.x,y2:p.y};state.eraserDragging=false;pushUndo();if(eraseAtPoint(p.x,p.y)){markDirty('main');markDirty('overlay');scheduleAutosave();}else markDirty('overlay');return;}
 if(state.tool==='select'){const handle=hitResizeHandle(sx,sy);if(handle&&beginResizeSelection(handle,p)){state.activePointerId=e.pointerId;wrap.setPointerCapture(e.pointerId);return;}const obj=hitTest(p.x,p.y);if(obj){state.selectedId=obj.id;state.draggingSelection=true;state.dragOffset=p;syncPropsPanel();markDirty('overlay')}else{state.selectedId=null;syncPropsPanel();markDirty('overlay')}state.activePointerId=e.pointerId;wrap.setPointerCapture(e.pointerId);return;}
-if(state.tool==='text'){openTextEditor(sx,sy,p);return;}
+if(state.tool==='text'){if(hitTest(p.x,p.y)?.type!=='text')openTextEditor(sx,sy,p);return;}
 state.isDrawing=true;state.activePointerId=e.pointerId;wrap.setPointerCapture(e.pointerId);
 if(state.tool==='pen'||state.tool==='highlighter'){if(state.tool==='pen'&&RULER.visible&&isOnRuler(sx,sy)){const s=projectOntoRuler(sx,sy);state._startScreen={x:sx,y:sy};state.currentObject={id:uid(),type:'line',x1:s.x,y1:s.y,x2:s.x,y2:s.y,color:state.color,width:state.strokeWidth}}else{state._startScreen=null;const baseWidth=state.tool==='highlighter'?state.strokeWidth*4:Math.max(1,state.strokeWidth*.62);state.currentObject={id:uid(),type:'stroke',points:[{...p}],width:baseWidth,color:state.color,alpha:state.tool==='highlighter'?.3:1}}}else if(state.tool==='square')state.currentObject={id:uid(),type:'square',x:p.x,y:p.y,w:0,h:0,color:state.color,width:state.strokeWidth,filled:state.fill};else if(state.tool==='circle')state.currentObject={id:uid(),type:'circle',cx:p.x,cy:p.y,r:0,color:state.color,width:state.strokeWidth,filled:state.fill};else if(state.tool==='rect'||state.tool==='ellipse'||state.tool==='geo-cylinder'||state.tool==='geo-cone'||state.tool==='geo-sphere')state.currentObject={id:uid(),type:state.tool,x:p.x,y:p.y,w:0,h:0,color:state.color,width:state.strokeWidth,filled:state.fill};else if(state.tool==='line'||state.tool==='arrow')state.currentObject={id:uid(),type:state.tool,x1:p.x,y1:p.y,x2:p.x,y2:p.y,color:state.color,width:state.strokeWidth};
 markDirty('overlay');
@@ -288,6 +289,15 @@ document.getElementById('pressure-fill').style.height='0%';
 markDirty('overlay');
 },{passive:false});
 
+wrap.addEventListener('dblclick',e=>{
+  if(e.button!==0||!['select','text'].includes(state.tool)||state.spaceDown||
+     state.isPanning||state.isDrawing||state.activeTouches.size)return;
+  const pos=getPointerPos(e),p=screenToWorld(pos.x,pos.y),o=hitTest(p.x,p.y);
+  if(o?.type!=='text')return;
+  e.preventDefault();
+  const anchor=worldToScreen(o.x,o.y);
+  openTextEditor(anchor.x,anchor.y,{x:o.x,y:o.y},o);
+});
 wrap.addEventListener('pointerleave',()=>{if(state.tool==='eraser'){state.eraserPos=null;markDirty('overlay');}});
 function cancelBoardPointer(e){
   state.activeTouches.delete(e.pointerId);
@@ -337,8 +347,57 @@ setupToolGroup('group-geo-menu','group-geo-btn','group-geo-zone');
 document.addEventListener('click',e=>{if(!e.target.closest('.tool-group'))document.querySelectorAll('.tool-group-menu').forEach(m=>m.classList.remove('open'));});
 
 function updateCursorClass(){if(state.tool==='eraser')wrap.classList.add('eraser-mode');else{wrap.classList.remove('eraser-mode');state.eraserPos=null;}}
-function prepareTextEditor(ta){['mousedown','mouseup','click','dblclick','pointerdown','pointerup'].forEach(evt=>ta.addEventListener(evt,e=>e.stopPropagation()));ta.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});}
-function openTextEditor(sx,sy,worldPt){const t=activeTab();if(!t)return;const ta=document.createElement('textarea');ta.id='text-editor';ta.style.left=sx+'px';ta.style.top=sy+'px';ta.style.width='260px';ta.style.height='56px';ta.style.fontSize=((state.textSize||20)*t.zoom)+'px';ta.style.color=state.color;ta.placeholder='Type here...';prepareTextEditor(ta);wrap.appendChild(ta);requestAnimationFrame(()=>ta.focus());let done=false;const finish=()=>{if(done)return;done=true;const text=ta.value.trim();if(text){pushUndo();const obj={id:uid(),type:'text',x:worldPt.x,y:worldPt.y,text,color:state.color,fontSize:state.textSize||20};t.objects.push(obj);invalidateCommitted();state.selectedId=obj.id;syncPropsPanel();scheduleAutosave();}ta.remove();redraw();};ta.addEventListener('blur',finish);ta.addEventListener('keydown',e=>{if(e.key==='Escape'){ta.value='';ta.blur();}if(e.key==='Enter'&&(e.metaKey||e.ctrlKey))ta.blur();});}
+function prepareTextEditor(ta){['mousedown','mouseup','click','dblclick','pointerdown','pointermove','pointerup'].forEach(evt=>ta.addEventListener(evt,e=>e.stopPropagation()));ta.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});}
+function openTextEditor(sx,sy,worldPt,existing=null){
+  const t=activeTab();
+  if(!t||document.getElementById('text-editor'))return;
+  const ta=document.createElement('textarea');
+  ta.id='text-editor';ta.setAttribute('aria-label','Nhập hoặc sửa chữ');
+  ta.style.left=sx+'px';ta.style.top=sy+'px';ta.style.width='260px';ta.style.height='56px';
+  const fontSize=existing?.fontSize||state.textSize||20,color=existing?.color||state.color;
+  ta.style.fontSize=(fontSize*t.zoom)+'px';ta.style.color=color;
+  ta.placeholder='Nhập chữ…';
+  if(existing){
+    const b=getBounds(existing),w=wrap.clientWidth,h=wrap.clientHeight;
+    ta.value=existing.text||'';
+    ta.wrap='off';ta.style.fontFamily='-apple-system,sans-serif';ta.style.lineHeight='1.2';
+    const editorW=Math.min(Math.max(120,w),Math.max(180,b.w*t.zoom+36));
+    const editorH=Math.min(Math.max(40,h),Math.max(42,b.h*t.zoom+17));
+    ta.style.left=Math.max(0,Math.min(sx-6,w-editorW))+'px';
+    ta.style.top=Math.max(0,Math.min(sy-6,h-editorH))+'px';
+    ta.style.width=editorW+'px';ta.style.height=editorH+'px';
+    state.selectedId=existing.id;syncPropsPanel();
+  }
+  prepareTextEditor(ta);
+  let done=false;
+  const finish=(cancel=false)=>{
+    if(done)return;
+    done=true;
+    const text=ta.value.trim();
+    if(!cancel&&text&&activeTab()===t){
+      if(existing&&t.objects.includes(existing)&&text!==existing.text){
+        pushUndo();existing.text=text;scheduleAutosave();
+      }else if(!existing){
+        pushUndo();
+        const obj={id:uid(),type:'text',x:worldPt.x,y:worldPt.y,text,color,fontSize};
+        t.objects.push(obj);state.selectedId=obj.id;syncPropsPanel();scheduleAutosave();
+      }
+    }
+    if(textEditingObject===existing)textEditingObject=null;
+    ta.remove();invalidateCommitted();markDirty('overlay');
+  };
+  ta.addEventListener('blur',()=>finish());
+  ta.addEventListener('keydown',e=>{
+    if(e.isComposing)return;
+    if(e.key==='Escape'){e.preventDefault();finish(true);}
+    if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();finish();}
+  });
+  textEditingObject=existing;
+  wrap.appendChild(ta);
+  invalidateCommitted();markDirty('overlay');
+  ta.focus({preventScroll:true});
+  ta.setSelectionRange(ta.value.length,ta.value.length);
+}
 
 // =====================================================================
 // FIX: Keyboard shortcuts — hỗ trợ cả .tool và .tool-group-btn
