@@ -13,7 +13,7 @@ main{max-width:1370px;margin:auto;padding:18px;display:grid;grid-template-column
 .button,button.action{border:1px solid var(--border);background:#fff;color:#294363;border-radius:8px;padding:7px 11px;font-weight:650;font-size:13px}.primary,button.primary{background:var(--blue);color:white;border-color:var(--blue)}.button:hover:not(:disabled){filter:brightness(.95)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.drop{padding:16px 8px;border:2px dashed #bfcfe5;border-radius:10px;text-align:center;display:grid;justify-items:center;gap:5px;background:#f9fbff}.drop.over{background:#e9f2ff;border-color:var(--blue)}
 #files{padding:0;margin:0;list-style:none;display:grid;gap:6px}.file{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;border:1px solid var(--border);border-radius:8px;padding:6px;min-width:0}.file-title{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file button{padding:3px 5px}
 .settings{display:grid;gap:7px}.settings label{display:grid;gap:3px;font-size:13px}.settings input,.settings select,#output-name{padding:7px 8px;width:100%;min-width:0;border:1px solid var(--border);border-radius:7px;background:white}.settings .check{display:flex;align-items:start;gap:6px}.settings .check input{width:auto;margin:3px 0 0;padding:0}.status{padding:10px 12px;background:#eef4fe;border-radius:8px;color:#294363;overflow-wrap:anywhere}.status[data-tone=error]{color:#992a2d;background:#fff2f1}.status[data-tone=ok]{color:#16613f;background:#e8f8ef}progress{width:100%;height:8px;accent-color:var(--blue)}
-#results{display:grid;gap:10px}.topline,.item-title,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.topline{justify-content:space-between}.item-title{justify-content:space-between;overflow-wrap:anywhere}.topline h2{font-size:19px}.item-title h3{margin:0;font-size:15px}.item-body{display:grid;gap:8px;margin-top:9px}.item-body.with-image{grid-template-columns:minmax(110px,1fr) minmax(0,2fr)}.edit{min-width:0;padding:9px 10px;resize:vertical;width:100%;min-height:166px;border:1px solid var(--border);border-radius:8px;line-height:1.5;color:inherit}.item img{display:block;width:100%;max-height:370px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#fafbfe}.warning{font-size:12px;color:#8a4d0d}.result-panel{display:grid;gap:10px}.export{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}code{overflow-wrap:anywhere}
+#results{display:grid;gap:10px}.topline,.item-title,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.topline{justify-content:space-between}.item-title{justify-content:space-between;overflow-wrap:anywhere}.topline h2{font-size:19px}.item-title h3{margin:0;font-size:15px}.item-body{display:grid;gap:8px;margin-top:9px}.item-body.with-image{grid-template-columns:minmax(110px,1fr) minmax(0,2fr)}.edit{min-width:0;padding:9px 10px;resize:vertical;width:100%;min-height:166px;border:1px solid var(--border);border-radius:8px;line-height:1.5;color:inherit}.item img{display:block;width:100%;max-height:370px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#fafbfe}.figure-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.figure-list figure{width:96px;margin:0;font-size:11px;text-align:center}.figure-list img{height:64px}.figure-tip{font-size:12px;margin:6px 0}.warning{font-size:12px;color:#8a4d0d}.result-panel{display:grid;gap:10px}.export{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}code{overflow-wrap:anywhere}
 @media(max-width:770px){main{grid-template-columns:1fr;padding:9px}aside.panel{position:static}.item-body.with-image{grid-template-columns:1fr}.item img{max-height:220px}.export{grid-template-columns:1fr 1fr}.export input{grid-column:1/-1}}
 .ct-word-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-bottom:3px}
 .ct-tutorial-link{display:inline-flex;align-items:center;min-height:32px;padding:4px 9px;border:1px solid #f2b5b5;border-radius:7px;background:#fff;color:#a52626;font-size:13px;font-weight:650;text-decoration:none;line-height:1.35}
@@ -65,7 +65,7 @@ const zipEncoder=new TextEncoder();
 const zipCRC=Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=i&1?0xedb88320^(i>>>1):i>>>1;return i>>>0;});
 class JSZip {
   constructor(){this.files=[];}
-  file(name,value){this.files.push([zipEncoder.encode(name),zipEncoder.encode(value)]);}
+  file(name,value){this.files.push([zipEncoder.encode(name),value instanceof Uint8Array?value:zipEncoder.encode(value)]);}
   async generateAsync(options){
     const body=[],directory=[];
     let offset=0, centralSize=0;
@@ -345,31 +345,50 @@ function lineToWordXml(line) {
   }
   return `<w:p><w:pPr><w:spacing w:after="120"/></w:pPr>${content}</w:p>`;
 }
+const FIGURE_MARKER=/^\s*\[\[HINH:(\d{1,2})\]\]\s*$/;
+function figureWordXml(figure,id) {
+  const width=Math.min(5550000*figure.pageFraction,5800000*figure.width/figure.height);
+  const cx=Math.max(1,Math.round(width)),cy=Math.max(1,Math.round(width*figure.height/figure.width));
+  return `<w:p><w:pPr><w:jc w:val="center"/><w:spacing w:before="80" w:after="120"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Hình ${id}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="figure-${id}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdFigure${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+}
 async function buildDocx(pages, modeLabel='Trang') {
   let body = '';
+  const images=[];
   for (let i = 0; i < pages.length; i++) {
     const pg = pages[i];
     if(pages.length>1) body += `<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:spacing w:before="${i?320:0}" w:after="120"/></w:pPr><w:r><w:t>${xmlEsc(modeLabel)} ${pg.num}${pg.label?': '+xmlEsc(pg.label):''}</w:t></w:r></w:p>`;
     const prepared=pg.text.replace(/\$\$([\s\S]*?)\$\$/g,(all,inside)=>inside.includes('\n')?'$$'+inside.replace(/[\r\n]+/g,' ')+'$$':all);
+    const figures=new Map((pg.figures||[]).map(fig=>[fig.id,fig]));
     for (const line of prepared.split('\n')) {
+      const marker=line.match(FIGURE_MARKER);
+      if(marker){
+        const fig=figures.get(Number(marker[1]));
+        if(fig){
+          figures.delete(fig.id);
+          images.push(fig);
+          body+=figureWordXml(fig,images.length);
+        }
+        continue;
+      }
       try { body += lineToWordXml(line); }
       catch(e) { body += `<w:p><w:pPr><w:spacing w:after="120"/></w:pPr><w:r><w:t xml:space="preserve">${xmlEsc(line)}</w:t></w:r></w:p>`; }
     }
   }
   body += '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1134" w:bottom="1440" w:left="1701" w:header="720" w:footer="720"/></w:sectPr>';
   const docXml = sanitizeXml(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing">
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
 <w:body>${body}</w:body></w:document>`);
   const stylesXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="24"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:pPr><w:spacing w:before="200" w:after="100"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:color w:val="E8854A"/><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/></w:rPr></w:style></w:styles>`;
-  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${images.length?'<Default Extension="png" ContentType="image/png"/>':''}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
   const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
-  const wrels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const wrels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${images.map((fig,index)=>`<Relationship Id="rIdFigure${index+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/figure-${index+1}.png"/>`).join('')}</Relationships>`;
   const zip=new JSZip();
   zip.file('[Content_Types].xml',ct);
   zip.file('_rels/.rels',rels);
   zip.file('word/document.xml',docXml);
   zip.file('word/styles.xml',stylesXml);
   zip.file('word/_rels/document.xml.rels',wrels);
+  images.forEach((fig,index)=>zip.file('word/media/figure-'+(index+1)+'.png',Uint8Array.from(atob(fig.png.split(',')[1]),c=>c.charCodeAt(0))));
   return await zip.generateAsync({type:'blob',mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',compression:'DEFLATE',compressionOptions:{level:6}});
 }
 
@@ -508,6 +527,16 @@ function showPages(){
       field.setRangeText(add,a,b,'select');field.focus();field.oninput();
     });
     editor.append(field,math);
+    if(page.figures?.length){
+      editor.append(textEl('p','Di chuyển dòng [[HINH:số]] để đổi vị trí hình trong Word, hoặc xóa dòng để bỏ hình.','figure-tip'));
+      const gallery=textEl('div',null,'figure-list');
+      for(const fig of page.figures){
+        const item=textEl('figure'), image=textEl('img');
+        image.alt='Hình '+fig.id;image.src=fig.png;image.loading='lazy';
+        item.append(image,textEl('figcaption','Hình '+fig.id));gallery.append(item);
+      }
+      editor.append(gallery);
+    }
     if(page.warning)editor.append(textEl('p',page.warning,'warning'));
     body.append(editor);box.append(header,body);root.append(box);
   }
@@ -724,7 +753,7 @@ const EXTRA_OCR_RULES=String.raw`
 - Đọc từng cột theo đúng thứ tự câu; không ghép hai câu đặt cạnh nhau. Giữ tiêu đề và đoạn văn, không dùng Markdown (#, **, hàng gạch, hoặc khối code).
 - Với phân số lồng căn, dùng \frac{...}{...} và \sqrt{...}. Chép đúng phạm vi gạch căn, dấu trừ, điều kiện và ngoặc. VD: $\frac{2}{2+\sqrt{3}}$; không đổi ký hiệu và không đơn giản hóa toán học.
 - Với hệ phương trình dùng \begin{cases} ... \\ ... \end{cases}; mỗi phương trình một hàng. Với số mũ và chỉ số giữ ngoặc nhọn đầy đủ. Giữ dấu độ, dấu góc, song song, vuông góc.
-- Giữ bảng dưới dạng các dòng văn bản nếu đủ rõ. Với hình hoặc biểu đồ không thể giữ nguyên, ghi [Hình/biểu đồ trong đề gốc] tại vị trí tương ứng, và chép các nhãn hoặc dữ liệu nhìn thấy nếu có. Không suy ra giá trị còn thiếu. Word không chứa lại ảnh sơ đồ.
+- Giữ bảng dưới dạng các dòng văn bản nếu đủ rõ. Với sơ đồ, hình hình học, biểu đồ, đồ thị hoặc ảnh minh họa, đặt [[HINH:1]], [[HINH:2]], v.v. trên dòng riêng ngay tại vị trí của từng hình. Không chép lần hai các nhãn nằm trong hình. Không đánh dấu công thức, bảng chữ hoặc logo/trang trí là hình. Tọa độ phải bao hết nét và nhãn của hình, nhưng không bao phần văn bản đề xung quanh.
 - Trả về đúng đối tượng JSON theo schema; transcription là toàn bộ văn bản đã chép. Để chuỗi JSON biểu diễn các gạch ngược LaTeX chính xác.
 `;
 class ClaudeReadError extends Error{
@@ -734,18 +763,60 @@ async function requestGzWord(image,key,model,signal,send=fetch){
   const p=image.match(/^data:(image\/(?:png|jpeg|webp));base64,([a-zA-Z0-9+/]+=*)$/);
   if(!p)throw new ClaudeReadError('image','Không đọc được ảnh trang này.');
   const system=OCR_PROMPT+EXTRA_OCR_RULES+
-    '\nTrả JSON thuần với đúng trường transcription, ví dụ {"transcription":"nội dung đã chép"}. Không trả lời ngoài đối tượng JSON.';
-  const raw=await gzMessages({key,model,system,maxTokens:4096,content:[gzImage(p[1],p[2])]},signal,send);
+    '\nTrả JSON thuần với hai trường transcription và figures. figures là [] nếu không có hình; nếu có, mỗi hình có id (số nguyên 1–20 khớp dòng [[HINH:id]]) và box [trái,trên,phải,dưới], bốn số nguyên theo thang 0–1000 tính từ góc trên trái của toàn ảnh. Ví dụ {"transcription":"Đề bài\\n[[HINH:1]]","figures":[{"id":1,"box":[200,400,650,630]}]}. Không trả nội dung ngoài JSON.';
+  const raw=await gzMessages({key,model,system,maxTokens:4608,content:[gzImage(p[1],p[2])]},signal,send);
   try{
     const obj=JSON.parse(raw);
     if(typeof obj?.transcription!=='string'||!obj.transcription.trim()||obj.transcription.length>120000)throw Error();
-    return obj.transcription.trim().replace(/\r\n?/g,'\n');
+    return {transcription:obj.transcription.trim().replace(/\r\n?/g,'\n'),figures:obj.figures};
   }catch{throw new ClaudeReadError('format','Gateway không trả đúng JSON chứa đề. Thử model khác hoặc ảnh rõ hơn.');}
 }
 
 function claudeImage(canvas){
   const png=canvas.toDataURL('image/png');
   return png.length<=10_500_000?png:canvas.toDataURL('image/jpeg',.93);
+}
+function cropWordFigures(canvas, entries) {
+  const figures=[], seen=new Set();
+  if(!Array.isArray(entries))return figures;
+  for(const entry of entries.slice(0,20)){
+    const id=entry?.id,b=entry?.box;
+    if(!Number.isInteger(id)||id<1||id>20||seen.has(id)||
+       !Array.isArray(b)||b.length!==4||!b.every(n=>Number.isInteger(n)&&n>=0&&n<=1000)||
+       b[2]-b[0]<8||b[3]-b[1]<8)continue;
+    const left=Math.max(0,Math.floor(b[0]*canvas.width/1000)-4),
+      top=Math.max(0,Math.floor(b[1]*canvas.height/1000)-4),
+      right=Math.min(canvas.width,Math.ceil(b[2]*canvas.width/1000)+4),
+      bottom=Math.min(canvas.height,Math.ceil(b[3]*canvas.height/1000)+4);
+    try{
+      const crop=document.createElement('canvas'), w=right-left,h=bottom-top;
+      const scale=Math.min(1,1800/Math.max(w,h));
+      crop.width=Math.max(1,Math.round(w*scale));crop.height=Math.max(1,Math.round(h*scale));
+      crop.getContext('2d').drawImage(canvas,left,top,w,h,0,0,crop.width,crop.height);
+      const png=crop.toDataURL('image/png');
+      if(png.startsWith('data:image/png;base64,')){
+        figures.push({id,png,width:crop.width,height:crop.height,pageFraction:w/canvas.width});
+        seen.add(id);
+      }
+      crop.width=crop.height=0;
+    }catch{}
+  }
+  return figures;
+}
+function placeWordFigures(transcription,figures) {
+  const available=new Set(figures.map(fig=>fig.id));
+  const seen=new Set();
+  let missing=false;
+  const text=transcription.split('\n').map(line=>{
+    const marker=line.match(FIGURE_MARKER);
+    if(!marker)return line;
+    const id=Number(marker[1]);
+    if(!available.has(id)){missing=true;return '[Hình trong bản gốc chưa được giữ lại]';}
+    if(seen.has(id))return '';
+    seen.add(id);return '[[HINH:'+id+']]';
+  }).join('\n');
+  const unmatched=figures.filter(fig=>!seen.has(fig.id));
+  return {text:[text,...unmatched.map(fig=>'[[HINH:'+fig.id+']]')].join('\n'),check:missing||unmatched.length>0};
 }
 async function convert(){
   const s=browserState;if(s.control||!canRead())return;
@@ -762,11 +833,15 @@ async function convert(){
       const answer=await readPage(claudeImage(canvas),(from,to,code)=>{
         status(from+(code==='quota'?' hết hạn mức':code==='model'||code==='modelUnavailable'?' không khả dụng':' đang bận')+', đang thử '+to+'…');
       });
-      page.text=answer.text;
+      const result=answer.text;
+      page.figures=cropWordFigures(canvas,result.figures);
+      const placed=placeWordFigures(result.transcription,page.figures);
+      page.text=placed.text;
       const count=countMath(page.text);
-      page.source=answer.model+(count?' · '+count+' công thức':'');
+      page.source=answer.model+(count?' · '+count+' công thức':'')+(page.figures.length?' · '+page.figures.length+' hình':'');
       page.warning=count?'So lại công thức với bản gốc trước khi tải Word.':
         'Chưa có công thức được đánh dấu trong kết quả. Hãy so lại với tài liệu gốc.';
+      if(placed.check)page.warning+=' Kiểm tra lại hình hoặc vị trí chèn hình.';
     }finally{canvas.width=canvas.height=0;}
   }
   const setPage=page=>{completed.push(page);s.pages[mode]=completed;showPages();refreshControls();progress(completed.length/total);};
