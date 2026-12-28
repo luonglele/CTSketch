@@ -206,13 +206,32 @@ if(state.selectedId){const o=activeTab().objects.find(x=>x.id===state.selectedId
 }
 function drawOverlay(){markDirty('overlay')}
 
-function getBounds(o){if(o.type==='stroke'){let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const p of o.points){minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y)}return{x:minX,y:minY,w:maxX-minX||1,h:maxY-minY||1}}if(o.type==='circle')return{x:o.cx-o.r,y:o.cy-o.r,w:o.r*2||1,h:o.r*2||1};if(['line','arrow'].includes(o.type)){const x=Math.min(o.x1,o.x2),y=Math.min(o.y1,o.y2);return{x,y,w:Math.abs(o.x2-o.x1)||1,h:Math.abs(o.y2-o.y1)||1}}if(o.type==='text'){const lines=(o.text||'').split('\n'),fs=o.fontSize||20;ctx.font=`${fs}px -apple-system`;let maxW=0;for(const l of lines)maxW=Math.max(maxW,ctx.measureText(l).width);return{x:o.x,y:o.y,w:maxW||fs,h:lines.length*fs*1.2}}return{x:o.x,y:o.y,w:o.w||1,h:o.h||1}}
+function getBounds(o){if(o.type==='stroke'){let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;for(const p of o.points){minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y)}return{x:minX,y:minY,w:maxX-minX||1,h:maxY-minY||1}}if(o.type==='circle')return{x:o.cx-o.r,y:o.cy-o.r,w:o.r*2||1,h:o.r*2||1};if(['line','arrow'].includes(o.type)){const x=Math.min(o.x1,o.x2),y=Math.min(o.y1,o.y2);return{x,y,w:Math.abs(o.x2-o.x1)||1,h:Math.abs(o.y2-o.y1)||1}}if(o.type==='text'){const lines=(o.text||'').split('\n'),fs=o.fontSize||20;ctx.font=`${fs}px -apple-system,sans-serif`;let maxW=0;for(const l of lines)maxW=Math.max(maxW,ctx.measureText(l).width);return{x:o.x,y:o.y,w:maxW||fs,h:lines.length*fs*1.2}}return{x:o.x,y:o.y,w:o.w||1,h:o.h||1}}
 function isResizable(o){return!!o&&['text','rect','ellipse','square','circle','image','geo-cylinder','geo-cone','geo-sphere'].includes(o.type)}
 function getResizeHandlesScreen(b){const tl=worldToScreen(b.x,b.y),br=worldToScreen(b.x+b.w,b.y+b.h),s=10,mk=(x,y)=>({x:x-s/2,y:y-s/2,w:s,h:s});return{nw:mk(tl.x,tl.y),ne:mk(br.x,tl.y),sw:mk(tl.x,br.y),se:mk(br.x,br.y)}}
 function hitResizeHandle(sx,sy){const t=activeTab();if(!t||!state.selectedId)return null;const o=t.objects.find(x=>x.id===state.selectedId);if(!o||!isResizable(o))return null;const handles=getResizeHandlesScreen(getBounds(o));for(const[name,r]of Object.entries(handles))if(sx>=r.x-4&&sx<=r.x+r.w+4&&sy>=r.y-4&&sy<=r.y+r.h+4)return name;return null}
 function hitTest(px,py){const t=activeTab();for(let i=t.objects.length-1;i>=0;i--){const o=t.objects[i],b=getBounds(o),pad=6/t.zoom;if(px>=b.x-pad&&px<=b.x+b.w+pad&&py>=b.y-pad&&py<=b.y+b.h+pad)return o}return null}
 function beginResizeSelection(handle,worldPoint){const t=activeTab(),o=t&&state.selectedId?t.objects.find(x=>x.id===state.selectedId):null;if(!o||!isResizable(o))return false;pushUndo();state.resizingSelection=true;state.resizeHandle=handle;state.resizeStart={startPoint:{...worldPoint},bounds:getBounds(o),object:JSON.parse(JSON.stringify({...o,img:undefined}))};return true}
-function resizeSelectedObject(worldPoint){const t=activeTab(),o=t&&state.selectedId?t.objects.find(x=>x.id===state.selectedId):null;if(!o||!state.resizeStart)return;const h=state.resizeHandle,b={...state.resizeStart.bounds};let x1=b.x,y1=b.y,x2=b.x+b.w,y2=b.y+b.h;if(h.includes('w'))x1=worldPoint.x;if(h.includes('e'))x2=worldPoint.x;if(h.includes('n'))y1=worldPoint.y;if(h.includes('s'))y2=worldPoint.y;if(x2<x1)[x1,x2]=[x2,x1];if(y2<y1)[y1,y2]=[y2,y1];const nb={x:x1,y:y1,w:Math.max(12/(activeTab().zoom||1),x2-x1),h:Math.max(12/(activeTab().zoom||1),y2-y1)};if(o.type==='text'){const orig=state.resizeStart.object,origB=state.resizeStart.bounds,scale=Math.max(.25,Math.min(6,Math.max(origB.w?nb.w/origB.w:1,origB.h?nb.h/origB.h:1)));o.x=nb.x;o.y=nb.y;o.fontSize=Math.round(Math.max(8,Math.min(160,(orig.fontSize||20)*scale)));state.textSize=o.fontSize;syncPropsPanel()}else if(o.type==='circle'){o.cx=nb.x+nb.w/2;o.cy=nb.y+nb.h/2;o.r=Math.min(nb.w,nb.h)/2}else if(o.type==='image'){const origB=state.resizeStart.bounds;const ar=origB.w&&origB.h?origB.w/origB.h:1;let nw=nb.w,nh=nb.h;if(h==='se'||h==='nw'){const sc=Math.max(nb.w/origB.w,nb.h/origB.h);nw=origB.w*sc;nh=origB.h*sc}else if(h==='ne'||h==='sw'){const sc=Math.max(nb.w/origB.w,nb.h/origB.h);nw=origB.w*sc;nh=origB.h*sc}else if(h.includes('e')||h.includes('w')){nh=nw/ar}else{nw=nh*ar}nw=Math.max(20,nw);nh=Math.max(20,nh);if(h.includes('s'))o.y=nb.y;else o.y=nb.y+nb.h-nh;if(h.includes('e'))o.x=nb.x;else o.x=nb.x+nb.w-nw;o.w=nw;o.h=nh}else{o.x=nb.x;o.y=nb.y;o.w=nb.w;o.h=nb.h}}
+function resizeTextAtCorner(o,h,start,p){
+  const {bounds:b,object:original}=start;
+  const west=h.includes('w'),north=h.includes('n');
+  const oppositeX=west?b.x+b.w:b.x,oppositeY=north?b.y+b.h:b.y;
+  const vx=west?-b.w:b.w,vy=north?-b.h:b.h;
+  // A font scales uniformly. Use the diagonal projection to choose its size,
+  // then pin the grabbed corner to the pointer even for off-diagonal drags.
+  const scale=((p.x-oppositeX)*vx+(p.y-oppositeY)*vy)/(vx*vx+vy*vy||1);
+  o.fontSize=Math.round(Math.max(8,Math.min(160,(original.fontSize||20)*scale)));
+  const measured=getBounds(o);
+  o.x=west?p.x:p.x-measured.w;
+  o.y=north?p.y:p.y-measured.h;
+  state.textSize=o.fontSize;syncPropsPanel();
+}
+function resizeSelectedObject(worldPoint){const t=activeTab(),o=t&&state.selectedId?t.objects.find(x=>x.id===state.selectedId):null;if(!o||!state.resizeStart)return;const h=state.resizeHandle,start=state.resizeStart;
+if(o.type==='text'){
+  if(!start.moved&&worldPoint.x===start.startPoint.x&&worldPoint.y===start.startPoint.y)return;
+  start.moved=true;resizeTextAtCorner(o,h,start,worldPoint);return;
+}
+const b={...start.bounds};let x1=b.x,y1=b.y,x2=b.x+b.w,y2=b.y+b.h;if(h.includes('w'))x1=worldPoint.x;if(h.includes('e'))x2=worldPoint.x;if(h.includes('n'))y1=worldPoint.y;if(h.includes('s'))y2=worldPoint.y;if(x2<x1)[x1,x2]=[x2,x1];if(y2<y1)[y1,y2]=[y2,y1];const nb={x:x1,y:y1,w:Math.max(12/(activeTab().zoom||1),x2-x1),h:Math.max(12/(activeTab().zoom||1),y2-y1)};if(o.type==='circle'){o.cx=nb.x+nb.w/2;o.cy=nb.y+nb.h/2;o.r=Math.min(nb.w,nb.h)/2}else if(o.type==='image'){const origB=state.resizeStart.bounds;const ar=origB.w&&origB.h?origB.w/origB.h:1;let nw=nb.w,nh=nb.h;if(h==='se'||h==='nw'){const sc=Math.max(nb.w/origB.w,nb.h/origB.h);nw=origB.w*sc;nh=origB.h*sc}else if(h==='ne'||h==='sw'){const sc=Math.max(nb.w/origB.w,nb.h/origB.h);nw=origB.w*sc;nh=origB.h*sc}else if(h.includes('e')||h.includes('w')){nh=nw/ar}else{nw=nh*ar}nw=Math.max(20,nw);nh=Math.max(20,nh);if(h.includes('s'))o.y=nb.y;else o.y=nb.y+nb.h-nh;if(h.includes('e'))o.x=nb.x;else o.x=nb.x+nb.w-nw;o.w=nw;o.h=nh}else{o.x=nb.x;o.y=nb.y;o.w=nb.w;o.h=nb.h}}
 
 const ERASABLE_TYPES=new Set(['stroke','rect','ellipse','square','circle','line','arrow','text','geo-cylinder','geo-cone','geo-sphere']);
 function isErasable(o){return ERASABLE_TYPES.has(o.type)}
@@ -280,7 +299,13 @@ if(state.activeTouches.size<2){state.pinchStartDist=null;state.pinchStartZoom=nu
 if(e.pointerId!==state.activePointerId&&state.activePointerId!==null)return;
 state.activePointerId=null;
 if(state.isPanning){state.isPanning=false;wrap.classList.remove('panning');scheduleAutosave();return;}
-if(state.resizingSelection){state.resizingSelection=false;state.resizeHandle=null;state.resizeStart=null;scheduleAutosave();return;}
+if(state.resizingSelection){
+  if(state.resizeStart?.object.type==='text'&&state.resizeStart.moved){
+    const {x,y}=getPointerPos(e);resizeSelectedObject(screenToWorld(x,y));
+    invalidateCommitted();markDirty('overlay');
+  }
+  state.resizingSelection=false;state.resizeHandle=null;state.resizeStart=null;scheduleAutosave();return;
+}
 if(state.draggingSelection){state.draggingSelection=false;pushUndoSilent();scheduleAutosave();return;}
 if(state.tool==='eraser'){if(state.eraserDragging&&state.eraserDragRect){const r=state.eraserDragRect;if(eraseInRect(r.x1,r.y1,r.x2,r.y2))scheduleAutosave();}state.eraserDragging=false;state.eraserDragRect=null;redraw();return;}
 if(state.isDrawing&&state.currentObject){if(state.currentObject.type==='stroke'){appendPointerSamples(state.currentObject,e,false);pushUndo();activeTab().objects.push(state.currentObject);invalidateCommitted();state.currentObject=null;scheduleAutosave();}else{const o=state.currentObject;if(!(o.type==='line'&&Math.hypot(o.x2-o.x1,o.y2-o.y1)<=2)){pushUndo();activeTab().objects.push(o);invalidateCommitted();scheduleAutosave();}state.currentObject=null;}}
