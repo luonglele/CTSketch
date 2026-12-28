@@ -13,7 +13,7 @@ main{max-width:1370px;margin:auto;padding:18px;display:grid;grid-template-column
 .button,button.action{border:1px solid var(--border);background:#fff;color:#294363;border-radius:8px;padding:7px 11px;font-weight:650;font-size:13px}.primary,button.primary{background:var(--blue);color:white;border-color:var(--blue)}.button:hover:not(:disabled){filter:brightness(.95)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}.drop{padding:16px 8px;border:2px dashed #bfcfe5;border-radius:10px;text-align:center;display:grid;justify-items:center;gap:5px;background:#f9fbff}.drop.over{background:#e9f2ff;border-color:var(--blue)}
 #files{padding:0;margin:0;list-style:none;display:grid;gap:6px}.file{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;border:1px solid var(--border);border-radius:8px;padding:6px;min-width:0}.file-title{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file button{padding:3px 5px}
 .settings{display:grid;gap:7px}.settings label{display:grid;gap:3px;font-size:13px}.settings input,.settings select,#output-name{padding:7px 8px;width:100%;min-width:0;border:1px solid var(--border);border-radius:7px;background:white}.settings .check{display:flex;align-items:start;gap:6px}.settings .check input{width:auto;margin:3px 0 0;padding:0}.status{padding:10px 12px;background:#eef4fe;border-radius:8px;color:#294363;overflow-wrap:anywhere}.status[data-tone=error]{color:#992a2d;background:#fff2f1}.status[data-tone=ok]{color:#16613f;background:#e8f8ef}progress{width:100%;height:8px;accent-color:var(--blue)}
-#results{display:grid;gap:10px}.topline,.item-title,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.topline{justify-content:space-between}.item-title{justify-content:space-between;overflow-wrap:anywhere}.topline h2{font-size:19px}.item-title h3{margin:0;font-size:15px}.item-body{display:grid;gap:8px;margin-top:9px}.item-body.with-image{grid-template-columns:minmax(110px,1fr) minmax(0,2fr)}.edit{min-width:0;padding:9px 10px;resize:vertical;width:100%;min-height:166px;border:1px solid var(--border);border-radius:8px;line-height:1.5;color:inherit}.item img{display:block;width:100%;max-height:370px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#fafbfe}.figure-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.figure-list figure{width:96px;margin:0;font-size:11px;text-align:center}.figure-list img{height:64px}.figure-tip{font-size:12px;margin:6px 0}.warning{font-size:12px;color:#8a4d0d}.result-panel{display:grid;gap:10px}.export{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}code{overflow-wrap:anywhere}
+#results{display:grid;gap:10px}.topline,.item-title,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.topline{justify-content:space-between}.item-title{justify-content:space-between;overflow-wrap:anywhere}.topline h2{font-size:19px}.item-title h3{margin:0;font-size:15px}.item-body{display:grid;gap:8px;margin-top:9px}.item-body.with-image{grid-template-columns:minmax(110px,1fr) minmax(0,2fr)}.edit{min-width:0;padding:9px 10px;resize:vertical;width:100%;min-height:166px;border:1px solid var(--border);border-radius:8px;line-height:1.5;color:inherit}.item img{display:block;width:100%;max-height:370px;object-fit:contain;border:1px solid var(--border);border-radius:8px;background:#fafbfe}.figure-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.figure-list figure{width:96px;margin:0;font-size:11px;text-align:center}.figure-list img{height:64px}.figure-crop-button{margin-top:3px;font-size:11px;padding:4px 6px}.figure-crop-dialog{max-width:min(94vw,800px);max-height:92vh;padding:14px;border:1px solid var(--border);border-radius:10px;background:#fff;color:#17233a}.figure-crop-dialog::backdrop{background:#14223899}.figure-crop-view{text-align:center;background:#eef2f8}.figure-crop-stage{position:relative;display:inline-block;vertical-align:middle;cursor:crosshair;touch-action:none;user-select:none}.figure-crop-stage img{display:block;width:auto;height:auto;max-width:min(84vw,740px);max-height:62vh;pointer-events:none}.figure-crop-box{position:absolute;pointer-events:none;outline:2px solid #0955cb;box-shadow:0 0 0 9999px #17233a55}.figure-crop-stage{overflow:hidden}.figure-crop-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:9px}.figure-tip{font-size:12px;margin:6px 0}.warning{font-size:12px;color:#8a4d0d}.result-panel{display:grid;gap:10px}.export{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px}code{overflow-wrap:anywhere}
 @media(max-width:770px){main{grid-template-columns:1fr;padding:9px}aside.panel{position:static}.item-body.with-image{grid-template-columns:1fr}.item img{max-height:220px}.export{grid-template-columns:1fr 1fr}.export input{grid-column:1/-1}}
 .ct-word-heading{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-bottom:3px}
 .ct-tutorial-link{display:inline-flex;align-items:center;min-height:32px;padding:4px 9px;border:1px solid #f2b5b5;border-radius:7px;background:#fff;color:#a52626;font-size:13px;font-weight:650;text-decoration:none;line-height:1.35}
@@ -533,7 +533,9 @@ function showPages(){
       for(const fig of page.figures){
         const item=textEl('figure'), image=textEl('img');
         image.alt='Hình '+fig.id;image.src=fig.png;image.loading='lazy';
-        item.append(image,textEl('figcaption','Hình '+fig.id));gallery.append(item);
+        const crop=controlButton('Cắt lại','Cắt lại hình '+fig.id,()=>editWordFigure(page,fig,image,crop));
+        crop.classList.add('figure-crop-button');
+        item.append(image,textEl('figcaption','Hình '+fig.id),crop);gallery.append(item);
       }
       editor.append(gallery);
     }
@@ -553,8 +555,8 @@ async function imageCanvas(file,signal){
     return canvas;
   }finally{URL.revokeObjectURL(url);}
 }
-function previewImage(canvas){
-  const thumb=document.createElement('canvas');const z=Math.min(1,900/Math.max(canvas.width,canvas.height));
+function previewImage(canvas,maxSide=900){
+  const thumb=document.createElement('canvas');const z=Math.min(1,maxSide/Math.max(canvas.width,canvas.height));
   thumb.width=Math.max(1,Math.round(canvas.width*z));thumb.height=Math.max(1,Math.round(canvas.height*z));
   thumb.getContext('2d').drawImage(canvas,0,0,thumb.width,thumb.height);
   return thumb.toDataURL('image/jpeg',.8);
@@ -752,7 +754,7 @@ const EXTRA_OCR_RULES=String.raw`
 - Đọc từng cột theo đúng thứ tự câu; không ghép hai câu đặt cạnh nhau. Giữ tiêu đề và đoạn văn, không dùng Markdown (#, **, hàng gạch, hoặc khối code).
 - Với phân số lồng căn, dùng \frac{...}{...} và \sqrt{...}. Chép đúng phạm vi gạch căn, dấu trừ, điều kiện và ngoặc. VD: $\frac{2}{2+\sqrt{3}}$; không đổi ký hiệu và không đơn giản hóa toán học.
 - Với hệ phương trình dùng \begin{cases} ... \\ ... \end{cases}; mỗi phương trình một hàng. Với số mũ và chỉ số giữ ngoặc nhọn đầy đủ. Giữ dấu độ, dấu góc, song song, vuông góc.
-- Giữ bảng dưới dạng các dòng văn bản nếu đủ rõ. Với sơ đồ, hình hình học, biểu đồ, đồ thị hoặc ảnh minh họa, đặt [[HINH:1]], [[HINH:2]], v.v. trên dòng riêng ngay tại vị trí của từng hình. Không chép lần hai các nhãn nằm trong hình. Không đánh dấu công thức, bảng chữ hoặc logo/trang trí là hình. Tọa độ phải bao hết nét và nhãn của hình, nhưng không bao phần văn bản đề xung quanh.
+- Giữ bảng dưới dạng các dòng văn bản nếu đủ rõ. Với sơ đồ, hình hình học, biểu đồ, đồ thị hoặc ảnh minh họa, đặt [[HINH:1]], [[HINH:2]], v.v. trên dòng riêng ngay tại vị trí của từng hình. Không chép lần hai các nhãn nằm trong hình. Không đánh dấu công thức, bảng chữ hoặc logo/trang trí là hình. Tọa độ phải ôm sát nét và nhãn thực sự thuộc hình. Đặt cạnh khung ngay ngoài nhãn xa nhất, không chừa lề rộng. Kiểm tra đủ bốn cạnh; đặc biệt không đưa dòng đề ngay dưới hình hoặc ở bên trái/phải vào vùng cắt. Nếu cần, đặt cạnh khung vào khe trắng giữa nhãn của hình và dòng chữ sát bên.
 - Trả về đúng đối tượng JSON theo schema; transcription là toàn bộ văn bản đã chép. Để chuỗi JSON biểu diễn các gạch ngược LaTeX chính xác.
 `;
 class ClaudeReadError extends Error{
@@ -792,32 +794,83 @@ function claudeImage(canvas){
   const png=canvas.toDataURL('image/png');
   return png.length<=10_500_000?png:canvas.toDataURL('image/jpeg',.93);
 }
-function cropWordFigures(canvas, entries) {
-  const figures=[], seen=new Set();
+function wordFigureFromBox(source,id,b) {
+  const width=source.naturalWidth||source.width,height=source.naturalHeight||source.height;
+  if(!width||!height||!Array.isArray(b)||b.length!==4||
+     !b.every(n=>Number.isFinite(n)&&n>=0&&n<=1000)||b[2]-b[0]<8||b[3]-b[1]<8)return null;
+  const left=Math.floor(b[0]*width/1000),top=Math.floor(b[1]*height/1000),
+    right=Math.ceil(b[2]*width/1000),bottom=Math.ceil(b[3]*height/1000);
+  const crop=document.createElement('canvas'),w=right-left,h=bottom-top;
+  try{
+    const scale=Math.min(1,1800/Math.max(w,h));
+    crop.width=Math.max(1,Math.round(w*scale));crop.height=Math.max(1,Math.round(h*scale));
+    crop.getContext('2d').drawImage(source,left,top,w,h,0,0,crop.width,crop.height);
+    const png=crop.toDataURL('image/png');
+    return png.startsWith('data:image/png;base64,')?
+      {id,png,width:crop.width,height:crop.height,pageFraction:w/width,box:b.slice()}:null;
+  }catch{return null;}
+  finally{crop.width=crop.height=0;}
+}
+function cropWordFigures(canvas,entries) {
+  const figures=[],seen=new Set();
   if(!Array.isArray(entries))return figures;
   for(const entry of entries.slice(0,20)){
-    const id=entry?.id,b=entry?.box;
+    const id=entry?.id;
     if(!Number.isInteger(id)||id<1||id>20||seen.has(id)||
-       !Array.isArray(b)||b.length!==4||!b.every(n=>Number.isInteger(n)&&n>=0&&n<=1000)||
-       b[2]-b[0]<8||b[3]-b[1]<8)continue;
-    const left=Math.max(0,Math.floor(b[0]*canvas.width/1000)-4),
-      top=Math.max(0,Math.floor(b[1]*canvas.height/1000)-4),
-      right=Math.min(canvas.width,Math.ceil(b[2]*canvas.width/1000)+4),
-      bottom=Math.min(canvas.height,Math.ceil(b[3]*canvas.height/1000)+4);
-    try{
-      const crop=document.createElement('canvas'), w=right-left,h=bottom-top;
-      const scale=Math.min(1,1800/Math.max(w,h));
-      crop.width=Math.max(1,Math.round(w*scale));crop.height=Math.max(1,Math.round(h*scale));
-      crop.getContext('2d').drawImage(canvas,left,top,w,h,0,0,crop.width,crop.height);
-      const png=crop.toDataURL('image/png');
-      if(png.startsWith('data:image/png;base64,')){
-        figures.push({id,png,width:crop.width,height:crop.height,pageFraction:w/canvas.width});
-        seen.add(id);
-      }
-      crop.width=crop.height=0;
-    }catch{}
+       !Array.isArray(entry.box)||!entry.box.every(Number.isInteger))continue;
+    const result=wordFigureFromBox(canvas,id,entry.box);
+    if(result){figures.push(result);seen.add(id);}
   }
   return figures;
+}
+function editWordFigure(page,figure,thumbnail,trigger) {
+  if(browserState.control||browserState.exporting||!page.preview)return;
+  const dialog=textEl('dialog',null,'figure-crop-dialog'), title=textEl('h3','Cắt lại hình '+figure.id),
+    help=textEl('p','Kéo một khung mới quanh hình. Giữ nhãn trong hình, bỏ các dòng chữ đề bên ngoài.','figure-tip'),
+    view=textEl('div',null,'figure-crop-view'),stage=textEl('div',null,'figure-crop-stage'),
+    source=textEl('img'), outline=textEl('div',null,'figure-crop-box'),actions=textEl('div',null,'figure-crop-actions');
+  dialog.setAttribute('aria-label',title.textContent);
+  source.alt='Trang gốc để chọn vùng cắt';source.draggable=false;
+  let box=figure.box.slice(),pointer=null,anchor=null,before=null;
+  function draw() {
+    const [l,t,r,b]=box;
+    outline.style.left=l/10+'%';outline.style.top=t/10+'%';
+    outline.style.width=(r-l)/10+'%';outline.style.height=(b-t)/10+'%';
+    save.disabled=!source.naturalWidth||!!anchor||r-l<8||b-t<8;
+  }
+  function point(e){
+    const rect=source.getBoundingClientRect();
+    return [Math.max(0,Math.min(1000,(e.clientX-rect.left)*1000/rect.width)),
+            Math.max(0,Math.min(1000,(e.clientY-rect.top)*1000/rect.height))];
+  }
+  function change(e){
+    const [x,y]=point(e),[a,b]=anchor;
+    box=[Math.min(x,a),Math.min(y,b),Math.max(x,a),Math.max(y,b)];
+  }
+  const cancel=controlButton('Hủy','Hủy cắt lại',()=>dialog.close());
+  const save=controlButton('Lưu vùng cắt','Lưu vùng cắt mới',()=>{
+    const updated=wordFigureFromBox(source,figure.id,box);
+    if(!updated){help.textContent='Không cắt được ảnh. Bạn thử chọn lại khung.';return;}
+    Object.assign(figure,updated);thumbnail.src=updated.png;page.edited=true;
+    dialog.close();
+  });
+  stage.addEventListener('pointerdown',e=>{
+    if(pointer!==null||e.button!==0||!source.naturalWidth)return;
+    e.preventDefault();pointer=e.pointerId;before=box.slice();
+    anchor=point(e);change(e);stage.setPointerCapture(pointer);draw();
+  });
+  stage.addEventListener('pointermove',e=>{if(pointer===e.pointerId){change(e);draw();}});
+  stage.addEventListener('pointerup',e=>{
+    if(pointer!==e.pointerId)return;
+    change(e);if(box[2]-box[0]<8||box[3]-box[1]<8)box=before;
+    pointer=null;anchor=null;draw();
+  });
+  const reset=e=>{if(pointer===e.pointerId){box=before;pointer=null;anchor=null;draw();}};
+  stage.addEventListener('pointercancel',reset);stage.addEventListener('lostpointercapture',reset);
+  source.addEventListener('load',draw,{once:true});
+  dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+  stage.append(source,outline);view.append(stage);actions.append(cancel,save);dialog.append(title,help,view,actions);
+  document.body.append(dialog);source.src=page.preview;draw();dialog.showModal();
 }
 function placeWordFigures(transcription,figures) {
   const available=new Set(figures.map(fig=>fig.id));
@@ -851,6 +904,7 @@ async function convert(){
       });
       const result=answer.text;
       page.figures=cropWordFigures(canvas,result.figures);
+      if(page.figures.length)page.preview=previewImage(canvas,1800);
       const placed=placeWordFigures(result.transcription,page.figures);
       page.text=placed.text;
       const count=countMath(page.text);
