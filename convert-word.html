@@ -577,7 +577,8 @@ QUY TẮC BẮT BUỘC:
 VĂN BẢN THƯỜNG: Giữ nguyên, không thêm LaTeX.
 
 BẮT BUỘC đặt trong $...$ (LaTeX inline) — MỌI số và biến toán học xuất hiện trong đề bài:
-- Mọi chữ cái là biến toán học: $x$, $y$, $A$, $B$, $P$, $Q$, $M$, $K$, $m$, $n$
+- Mọi chữ cái là biến toán học: $x$, $y$, $A$, $B$, $P$, $Q$, $M$, $K$, $m$, $n$.
+- Tên điểm, tam giác, đoạn thẳng, đường cao và tia trong câu văn cũng phải có dấu $: “Cho tam giác $ABC$ vuông tại $A$. Kẻ đường cao $AH$. $AM$ là tia phân giác của góc $A$. Từ $M$ kẻ $ME$ vuông góc với $AB$ tại $E$.” và “Chứng minh $HE$ là tia phân giác của …”. Giữ nguyên số câu, nhãn A./B./C./D. và a)/b)/c) dưới dạng văn bản.
 - MỌI số đứng độc lập trong câu: lớp $10$, khối $9$, $150$ học sinh, $3$ ngày, $5$ ngày, $1500$ bộ, $100$ bộ, $80$ điểm, $8$ điểm, năm $2024$
 - Biểu thức và công thức: $P = \\frac{5}{\\sqrt{x}-2}$
 - Phân số: $\\frac{a}{b}$
@@ -777,6 +778,26 @@ function normalizeOcrGeometry(text) {
     })
   ).join('\n');
 }
+function markOcrGeometryLabels(text) {
+  // Only fill missed delimiters in a geometry context, never rewrite pre-marked math.
+  const math=/(\$\$[\s\S]*?\$\$|\$[^$\r\n]*\$)/g;
+  const geometry=/tam\s+giác|tứ\s+giác|đường\s+cao|đường\s+thẳng|đoạn\s+thẳng|phân\s+giác|vuông\s+góc|song\s+song|đường\s+tròn|trung\s+điểm/i;
+  if(!geometry.test(text))return text;
+  const suffix='(?:[′\u0027])?(?![\\p{L}\\p{N}_′\u0027])';
+  function after(part,phrase,size) {
+    const re=new RegExp('(^|[^\\p{L}])((?:'+phrase+')\\s+)([A-Z]{'+size+'}'+suffix+')','giu');
+    return part.replace(re,(whole,boundary,prefix,label)=>label===label.toUpperCase()?boundary+prefix+'$'+label+'$':whole);
+  }
+  return text.split(math).map((part,index)=>{
+    if(index%2)return part;
+    part=after(part,'tam\\s+giác','3');
+    part=after(part,'tứ\\s+giác','4');
+    part=after(part,'đường\\s+cao|đường\\s+thẳng|đoạn\\s+thẳng|cạnh|tia|kẻ|vẽ|(?:vuông\\s+góc|song\\s+song)\\s+với','2');
+    part=after(part,'điểm|tại|góc|từ|tâm|đỉnh','1');
+    return part.replace(/(^|[^\p{L}\p{N}_′'])([A-Z]{2})(?=\s+là\s+(?:tia|đường\s+cao|đường\s+trung\s+tuyến|đường\s+phân\s+giác|đường\s+trung\s+trực)(?![\p{L}]))/giu,
+      (whole,boundary,label)=>label===label.toUpperCase()?boundary+'$'+label+'$':whole);
+  }).join('');
+}
 async function requestGzWord(image,key,model,signal,send=fetch){
   const p=image.match(/^data:(image\/(?:png|jpeg|webp));base64,([a-zA-Z0-9+/]+=*)$/);
   if(!p)throw new ClaudeReadError('image','Không đọc được ảnh trang này.');
@@ -786,7 +807,7 @@ async function requestGzWord(image,key,model,signal,send=fetch){
   try{
     const obj=JSON.parse(raw);
     if(typeof obj?.transcription!=='string'||!obj.transcription.trim()||obj.transcription.length>120000)throw Error();
-    return {transcription:normalizeOcrGeometry(obj.transcription.trim().replace(/\r\n?/g,'\n')),figures:obj.figures};
+    return {transcription:markOcrGeometryLabels(normalizeOcrGeometry(obj.transcription.trim().replace(/\r\n?/g,'\n'))),figures:obj.figures};
   }catch{throw new ClaudeReadError('format','Gateway không trả đúng JSON chứa đề. Thử model khác hoặc ảnh rõ hơn.');}
 }
 
