@@ -25,7 +25,6 @@ main{max-width:1370px;margin:auto;padding:18px;display:grid;grid-template-column
 .crop-handle:focus-visible{outline:2px solid #0955cb;outline-offset:1px}
 .crop-handle[data-edge=nw],.crop-handle[data-edge=se]{cursor:nwse-resize}.crop-handle[data-edge=ne],.crop-handle[data-edge=sw]{cursor:nesw-resize}
 .crop-handle[data-edge=n],.crop-handle[data-edge=s]{cursor:ns-resize}.crop-handle[data-edge=e],.crop-handle[data-edge=w]{cursor:ew-resize}
-.figure-crop-size{position:absolute;z-index:1;left:0;bottom:100%;margin-bottom:8px;padding:2px 5px;border-radius:4px;background:#17233a;color:white;white-space:nowrap;font:11px system-ui;pointer-events:none}.figure-crop-size.inside{top:9px;bottom:auto;margin:0}
 @media (pointer:coarse){.crop-handle{width:26px;height:26px}}
 </style>
 </head>
@@ -1020,8 +1019,6 @@ function editWordFigure(page,figure,thumbnail,trigger) {
   dialog.setAttribute('aria-label',title.textContent);
   source.alt='Trang gốc để chọn vùng cắt';source.draggable=false;
   let box=figure.box.slice(),pointer=null,anchor=null,before=null,mode='new';
-  const size=textEl('span',null,'figure-crop-size');
-  outline.append(size);
   const edges=[['nw',0,0,'góc trên trái'],['n',50,0,'cạnh trên'],['ne',100,0,'góc trên phải'],
     ['w',0,50,'cạnh trái'],['e',100,50,'cạnh phải'],
     ['sw',0,100,'góc dưới trái'],['s',50,100,'cạnh dưới'],['se',100,100,'góc dưới phải']];
@@ -1046,12 +1043,8 @@ function editWordFigure(page,figure,thumbnail,trigger) {
     const [l,t,r,b]=box;
     outline.style.left=l/10+'%';outline.style.top=t/10+'%';
     outline.style.width=(r-l)/10+'%';outline.style.height=(b-t)/10+'%';
-    const w=source.naturalWidth,h=source.naturalHeight;
-    size.textContent=w&&h?((Math.ceil(r*w/1000)-Math.floor(l*w/1000))+' × '+
-      (Math.ceil(b*h/1000)-Math.floor(t*h/1000))+' px'):'';
-    size.classList.toggle('inside',t*source.clientHeight/1000<30);
     outline.hidden=r-l<8||b-t<8;
-    save.disabled=!w||pointer!==null||r-l<8||b-t<8;
+    save.disabled=!source.naturalWidth||pointer!==null||r-l<8||b-t<8;
   }
   function point(e){
     const rect=source.getBoundingClientRect();
