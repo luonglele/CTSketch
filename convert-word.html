@@ -871,6 +871,96 @@ function trimWordFigureBottom(source,box) {
   }catch{return box;}
   finally{sample.width=sample.height=0;}
 }
+function recoveredFigureGutter(rgba,w,h,lastBodyRow,originalWidth) {
+  const counts=new Uint16Array(h), groups=new Uint16Array(h);
+  for(let y=lastBodyRow+1;y<h;y++){
+    let was=false;
+    for(let x=0;x<w;x++){
+      const p=(y*w+x)*4;
+      const ink=rgba[p+3]>100&&rgba[p]*3+rgba[p+1]*6+rgba[p+2]<1550;
+      if(ink){counts[y]++;if(!was)groups[y]++;}
+      was=ink;
+    }
+  }
+  const gapMin=Math.max(3,Math.round(originalWidth*.043)),
+    near=Math.min(h,lastBodyRow+Math.max(12,Math.round(originalWidth*.19)));
+  for(let y=lastBodyRow+1;y<near;y++){
+    if(counts[y]>1)continue;
+    const start=y;
+    while(y<h&&counts[y]<=1)y++;
+    if(y-start<gapMin||y===h)continue;
+    let evidence=0;
+    for(let i=y;i<Math.min(h,y+Math.max(9,Math.round(originalWidth*.13)));i++)
+      if(counts[i]>=originalWidth*.19&&groups[i]>=5)evidence++;
+    if(evidence>=3)return Math.floor((start+y)/2);
+  }
+  return h;
+}
+function truncatedFigureComponent(rgba,w,h,seedTop,seedLeft,seedRight) {
+  const ink=new Uint8Array(w*h), queue=new Int32Array(w*h);
+  for(let i=0;i<ink.length;i++){
+    const p=i*4;
+    if(rgba[p+3]>100 && rgba[p]*3+rgba[p+1]*6+rgba[p+2]<1630)ink[i]=1;
+  }
+  const originalWidth=seedRight-seedLeft, originalHeight=h-seedTop;
+  let best=null;
+  for(let sx=seedLeft;sx<seedRight;sx++){
+    const root=seedTop*w+sx;
+    if(!ink[root])continue;
+    let head=0,end=1,l=sx,r=sx,t=seedTop,b=seedTop;
+    queue[0]=root;ink[root]=0;
+    while(head<end){
+      const p=queue[head++],x=p%w,y=(p-x)/w;
+      l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);
+      for(let yy=Math.max(0,y-1);yy<=Math.min(h-1,y+1);yy++){
+        for(let xx=Math.max(0,x-1);xx<=Math.min(w-1,x+1);xx++){
+          const n=yy*w+xx;
+          if(ink[n]){ink[n]=0;queue[end++]=n;}
+        }
+      }
+    }
+    if(t===0||b===h-1||seedTop-t<Math.max(6,originalHeight*.16)||
+       b-seedTop<Math.max(3,originalHeight*.026)||r-l<originalWidth*.44||
+       end<Math.max(32,originalWidth*.65))continue;
+    if(!best||end>best.ink)best={l,r,t,b,ink:end};
+  }
+  return best;
+}
+function recoverWordFigureTop(source,box) {
+  const W=source.width,H=source.height;
+  const left=Math.floor(box[0]*W/1000),top=Math.floor(box[1]*H/1000),
+    right=Math.ceil(box[2]*W/1000),bottom=Math.ceil(box[3]*H/1000);
+  const ow=right-left,oh=bottom-top;
+  if(ow<45||oh<25||top<8)return box;
+  const l=Math.max(0,left-Math.ceil(ow*.14)),r=Math.min(W,right+Math.ceil(ow*.14)),
+    t=Math.max(0,top-Math.ceil(oh*1.5)),b=bottom;
+  const sample=document.createElement('canvas');
+  try{
+    const w=r-l,h=b-t,scale=Math.min(1,520/Math.max(w,h));
+    sample.width=Math.max(1,Math.round(w*scale));sample.height=Math.max(1,Math.round(h*scale));
+    const ctx=sample.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(source,l,t,w,h,0,0,sample.width,sample.height);
+    const sx=w/sample.width,sy=h/sample.height;
+    const originalTop=Math.round((top-t)/sy),originalLeft=Math.floor((left-l)/sx),originalRight=Math.ceil((right-l)/sx);
+    const im=ctx.getImageData(0,0,sample.width,sample.height);
+    const part=truncatedFigureComponent(im.data,sample.width,sample.height,originalTop,originalLeft,originalRight);
+    if(!part)return box;
+    const margin=Math.max(2,Math.round(ow*.045));
+    let newBottom=box[3];
+    // In the recovered region the first clear gutter after the connected diagram
+    // separates it from later text. Require nearby text evidence before shortening.
+    const cutY=Math.min(detachedBottomTextStart(im.data,sample.width,sample.height),
+      recoveredFigureGutter(im.data,sample.width,sample.height,part.b,originalRight-originalLeft));
+    if(cutY<sample.height&&cutY>part.b+1)newBottom=Math.floor((t+cutY*sy)*1000/H);
+    return [
+      Math.max(0,Math.min(box[0],Math.floor((l+part.l*sx-margin)*1000/W))),
+      Math.max(0,Math.floor((t+part.t*sy-margin)*1000/H)),
+      Math.min(1000,Math.max(box[2],Math.ceil((l+(part.r+1)*sx+margin)*1000/W))),
+      newBottom
+    ];
+  }catch{return box;}
+  finally{sample.width=sample.height=0;}
+}
 function wordFigureFromBox(source,id,b) {
   const width=source.naturalWidth||source.width,height=source.naturalHeight||source.height;
   if(!width||!height||!Array.isArray(b)||b.length!==4||
@@ -895,7 +985,7 @@ function cropWordFigures(canvas,entries) {
     const id=entry?.id,box=entry?.box;
     if(!Number.isInteger(id)||id<1||id>20||seen.has(id)||!Array.isArray(box)||box.length!==4||
        !box.every(n=>Number.isInteger(n)&&n>=0&&n<=1000)||box[2]-box[0]<8||box[3]-box[1]<8)continue;
-    const result=wordFigureFromBox(canvas,id,trimWordFigureBottom(canvas,box));
+    const result=wordFigureFromBox(canvas,id,trimWordFigureBottom(canvas,recoverWordFigureTop(canvas,box)));
     if(result){figures.push(result);seen.add(id);}
   }
   return figures;
