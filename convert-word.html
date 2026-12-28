@@ -19,6 +19,14 @@ main{max-width:1370px;margin:auto;padding:18px;display:grid;grid-template-column
 .ct-tutorial-link{display:inline-flex;align-items:center;min-height:32px;padding:4px 9px;border:1px solid #f2b5b5;border-radius:7px;background:#fff;color:#a52626;font-size:13px;font-weight:650;text-decoration:none;line-height:1.35}
 .ct-tutorial-link:hover{background:#fff2f2}
 .ct-tutorial-link:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.figure-crop-box{pointer-events:auto;cursor:move;outline:1px dashed #0955cb}
+.crop-handle{position:absolute;z-index:2;width:18px;height:18px;padding:0;border:0;background:transparent;transform:translate(-50%,-50%);touch-action:none}
+.crop-handle::after{content:"";display:block;width:9px;height:9px;margin:auto;background:#0955cb;border:1px solid #fff;border-radius:1px;box-shadow:0 0 0 1px #0955cb}
+.crop-handle:focus-visible{outline:2px solid #0955cb;outline-offset:1px}
+.crop-handle[data-edge=nw],.crop-handle[data-edge=se]{cursor:nwse-resize}.crop-handle[data-edge=ne],.crop-handle[data-edge=sw]{cursor:nesw-resize}
+.crop-handle[data-edge=n],.crop-handle[data-edge=s]{cursor:ns-resize}.crop-handle[data-edge=e],.crop-handle[data-edge=w]{cursor:ew-resize}
+.figure-crop-size{position:absolute;z-index:1;left:0;bottom:100%;margin-bottom:8px;padding:2px 5px;border-radius:4px;background:#17233a;color:white;white-space:nowrap;font:11px system-ui;pointer-events:none}.figure-crop-size.inside{top:9px;bottom:auto;margin:0}
+@media (pointer:coarse){.crop-handle{width:26px;height:26px}}
 </style>
 </head>
 <body>
@@ -990,31 +998,74 @@ function cropWordFigures(canvas,entries) {
   }
   return figures;
 }
+function resizeWordCropBox(box, edge, x, y) {
+  const [l,t,r,b]=box, next=box.slice(), clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
+  if(edge.includes('w'))next[0]=clamp(x,0,r-8);
+  if(edge.includes('n'))next[1]=clamp(y,0,b-8);
+  if(edge.includes('e'))next[2]=clamp(x,l+8,1000);
+  if(edge.includes('s'))next[3]=clamp(y,t+8,1000);
+  return next;
+}
+function moveWordCropBox(box,dx,dy){
+  const [l,t,r,b]=box;
+  dx=Math.max(-l,Math.min(1000-r,dx));dy=Math.max(-t,Math.min(1000-b,dy));
+  return [l+dx,t+dy,r+dx,b+dy];
+}
 function editWordFigure(page,figure,thumbnail,trigger) {
   if(browserState.control||browserState.exporting||!page.preview)return;
   const dialog=textEl('dialog',null,'figure-crop-dialog'), title=textEl('h3','Cắt lại hình '+figure.id),
-    help=textEl('p','Kéo một khung mới quanh hình. Giữ nhãn trong hình, bỏ các dòng chữ đề bên ngoài.','figure-tip'),
+    help=textEl('p','Kéo nút vuông ở cạnh hoặc góc để chỉnh. Kéo bên trong để dời khung, hoặc kéo bên ngoài để vẽ khung mới.','figure-tip'),
     view=textEl('div',null,'figure-crop-view'),stage=textEl('div',null,'figure-crop-stage'),
     source=textEl('img'), outline=textEl('div',null,'figure-crop-box'),actions=textEl('div',null,'figure-crop-actions');
   dialog.setAttribute('aria-label',title.textContent);
   source.alt='Trang gốc để chọn vùng cắt';source.draggable=false;
-  let box=figure.box.slice(),pointer=null,anchor=null,before=null;
+  let box=figure.box.slice(),pointer=null,anchor=null,before=null,mode='new';
+  const size=textEl('span',null,'figure-crop-size');
+  outline.append(size);
+  const edges=[['nw',0,0,'góc trên trái'],['n',50,0,'cạnh trên'],['ne',100,0,'góc trên phải'],
+    ['w',0,50,'cạnh trái'],['e',100,50,'cạnh phải'],
+    ['sw',0,100,'góc dưới trái'],['s',50,100,'cạnh dưới'],['se',100,100,'góc dưới phải']];
+  for(const [edge,x,y,label] of edges){
+    const handle=textEl('button',null,'crop-handle');
+    handle.type='button';handle.dataset.edge=edge;handle.title='Kéo '+label;
+    handle.setAttribute('aria-label','Chỉnh '+label+' bằng phím mũi tên');
+    handle.style.left=x+'%';handle.style.top=y+'%';
+    handle.addEventListener('keydown',e=>{
+      if(pointer!==null||!source.naturalWidth)return;
+      const axes={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+      if(!Object.hasOwn(axes,e.key))return;
+      e.preventDefault();
+      const [dx,dy]=axes[e.key],step=e.shiftKey?10:1;
+      box=resizeWordCropBox(box,edge,(edge.includes('w')?box[0]:box[2])+dx*step*1000/source.naturalWidth,
+        (edge.includes('n')?box[1]:box[3])+dy*step*1000/source.naturalHeight);
+      draw();
+    });
+    outline.append(handle);
+  }
   function draw() {
     const [l,t,r,b]=box;
     outline.style.left=l/10+'%';outline.style.top=t/10+'%';
     outline.style.width=(r-l)/10+'%';outline.style.height=(b-t)/10+'%';
-    save.disabled=!source.naturalWidth||!!anchor||r-l<8||b-t<8;
+    const w=source.naturalWidth,h=source.naturalHeight;
+    size.textContent=w&&h?((Math.ceil(r*w/1000)-Math.floor(l*w/1000))+' × '+
+      (Math.ceil(b*h/1000)-Math.floor(t*h/1000))+' px'):'';
+    size.classList.toggle('inside',t*source.clientHeight/1000<30);
+    outline.hidden=r-l<8||b-t<8;
+    save.disabled=!w||pointer!==null||r-l<8||b-t<8;
   }
   function point(e){
     const rect=source.getBoundingClientRect();
-    return [Math.max(0,Math.min(1000,(e.clientX-rect.left)*1000/rect.width)),
-            Math.max(0,Math.min(1000,(e.clientY-rect.top)*1000/rect.height))];
+    const xy=[(e.clientX-rect.left)*1000/rect.width,(e.clientY-rect.top)*1000/rect.height];
+    return mode==='new'?xy.map(n=>Math.max(0,Math.min(1000,n))):xy;
   }
   function change(e){
     const [x,y]=point(e),[a,b]=anchor;
-    box=[Math.min(x,a),Math.min(y,b),Math.max(x,a),Math.max(y,b)];
+    if(mode==='new')box=[Math.min(x,a),Math.min(y,b),Math.max(x,a),Math.max(y,b)];
+    else if(mode==='move')box=moveWordCropBox(before,x-a,y-b);
+    else box=resizeWordCropBox(before,mode,(mode.includes('w')?before[0]:before[2])+x-a,
+      (mode.includes('n')?before[1]:before[3])+y-b);
   }
-  const cancel=controlButton('Hủy','Hủy cắt lại',()=>dialog.close());
+  const cancel=controlButton('Hủy','Hủy cắt lại',()=>dialog.close());cancel.autofocus=true;
   const save=controlButton('Lưu vùng cắt','Lưu vùng cắt mới',()=>{
     const updated=wordFigureFromBox(source,figure.id,box);
     if(!updated){help.textContent='Không cắt được ảnh. Bạn thử chọn lại khung.';return;}
@@ -1024,6 +1075,9 @@ function editWordFigure(page,figure,thumbnail,trigger) {
   stage.addEventListener('pointerdown',e=>{
     if(pointer!==null||e.button!==0||!source.naturalWidth)return;
     e.preventDefault();pointer=e.pointerId;before=box.slice();
+    const handle=e.target.closest('.crop-handle');
+    mode=handle?handle.dataset.edge:e.target===outline?'move':'new';
+    if(handle)handle.focus({preventScroll:true});
     anchor=point(e);change(e);stage.setPointerCapture(pointer);draw();
   });
   stage.addEventListener('pointermove',e=>{if(pointer===e.pointerId){change(e);draw();}});
