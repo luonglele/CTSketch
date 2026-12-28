@@ -794,6 +794,62 @@ function claudeImage(canvas){
   const png=canvas.toDataURL('image/png');
   return png.length<=10_500_000?png:canvas.toDataURL('image/jpeg',.93);
 }
+function detachedBottomTextStart(rgba,w,h) {
+  // Only trim a printed line separated from the diagram by a clear horizontal gutter.
+  if(w<60||h<36)return h;
+  const pad=Math.max(1,Math.floor(w*0.012)), left=pad,right=w-pad, span=right-left;
+  const rowCount=new Uint16Array(h), rowRuns=new Uint16Array(h), rowSpan=new Uint16Array(h);
+  for(let y=0;y<h;y++){
+    let first=-1,last=-1,runs=0,dark=0,previous=false;
+    for(let x=left;x<right;x++){
+      const i=(y*w+x)*4;
+      const ink=rgba[i+3]>100 && (rgba[i]*3+rgba[i+1]*6+rgba[i+2])<1550;
+      if(ink){dark++;if(first<0)first=x;last=x;if(!previous)runs++;}
+      previous=ink;
+    }
+    rowCount[y]=dark;rowRuns[y]=runs;rowSpan[y]=first<0?0:last-first+1;
+  }
+  const quiet=Math.max(1,Math.floor(span*0.009));
+  const gapMin=Math.max(2,Math.round(w*0.009));
+  let priorInk=0,y=0;
+  while(y<h){
+    if(rowCount[y]>quiet){priorInk+=rowCount[y++];continue;}
+    const gapStart=y;
+    while(y<h&&rowCount[y]<=quiet)y++;
+    if(y===h)break;
+    if(gapStart<h*0.42||y-gapStart<gapMin||priorInk<w*2.1)continue;
+    // If the diagram touches the next line, there is no safe cut and we keep it.
+    const heightMax=Math.max(9,Math.round(w*0.135));
+    let end=y+1;
+    while(end<h&&end-y<heightMax&&rowCount[end]>quiet)end++;
+    if(end-y<3||end-y>=heightMax)continue;
+    let printed=0, fragmented=0,longBar=false;
+    for(let r=y;r<end;r++){
+      if(rowCount[r]>=span*0.15&&rowSpan[r]>=span*0.52&&rowRuns[r]>=7)printed++;
+      if(rowCount[r]>=span*0.22&&rowSpan[r]>=span*0.60&&rowRuns[r]>=9)fragmented++;
+      if(rowCount[r]>=span*0.54&&rowRuns[r]<=3)longBar=true;
+    }
+    if(!longBar&&printed>=3&&fragmented>=2)return Math.floor((gapStart+y)/2);
+  }
+  return h;
+}
+function trimWordFigureBottom(source,box) {
+  const x0=Math.floor(box[0]*source.width/1000),y0=Math.floor(box[1]*source.height/1000),
+    x1=Math.ceil(box[2]*source.width/1000),y1=Math.ceil(box[3]*source.height/1000);
+  const w=x1-x0,h=y1-y0;
+  if(w<60||h<36)return box;
+  const sample=document.createElement('canvas');
+  try{
+    const scale=Math.min(1,760/Math.max(w,h));
+    sample.width=Math.max(1,Math.round(w*scale));sample.height=Math.max(1,Math.round(h*scale));
+    const ctx=sample.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(source,x0,y0,w,h,0,0,sample.width,sample.height);
+    const end=detachedBottomTextStart(ctx.getImageData(0,0,sample.width,sample.height).data,sample.width,sample.height);
+    if(end===sample.height)return box;
+    return [box[0],box[1],box[2],Math.min(box[3],Math.floor((y0+end*h/sample.height)*1000/source.height))];
+  }catch{return box;}
+  finally{sample.width=sample.height=0;}
+}
 function wordFigureFromBox(source,id,b) {
   const width=source.naturalWidth||source.width,height=source.naturalHeight||source.height;
   if(!width||!height||!Array.isArray(b)||b.length!==4||
@@ -815,10 +871,10 @@ function cropWordFigures(canvas,entries) {
   const figures=[],seen=new Set();
   if(!Array.isArray(entries))return figures;
   for(const entry of entries.slice(0,20)){
-    const id=entry?.id;
-    if(!Number.isInteger(id)||id<1||id>20||seen.has(id)||
-       !Array.isArray(entry.box)||!entry.box.every(Number.isInteger))continue;
-    const result=wordFigureFromBox(canvas,id,entry.box);
+    const id=entry?.id,box=entry?.box;
+    if(!Number.isInteger(id)||id<1||id>20||seen.has(id)||!Array.isArray(box)||box.length!==4||
+       !box.every(n=>Number.isInteger(n)&&n>=0&&n<=1000)||box[2]-box[0]<8||box[3]-box[1]<8)continue;
+    const result=wordFigureFromBox(canvas,id,trimWordFigureBottom(canvas,box));
     if(result){figures.push(result);seen.add(id);}
   }
   return figures;
