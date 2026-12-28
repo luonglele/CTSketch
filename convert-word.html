@@ -115,7 +115,7 @@ const SYM_MAP = {
   '\\gcd':'gcd','\\lcm':'lcm','\\mod':'mod',
   '\\perp':'⊥','\\parallel':'∥','\\angle':'∠','\\triangle':'△','\\circ':'°',
   '\\hat':null,'\\bar':null,'\\vec':null,'\\tilde':null,'\\dot':null,'\\ddot':null,
-  '\\widehat':null,'\\widetilde':null,'\\overrightarrow':null,
+  '\\widehat':null,'\\widetilde':null,'\\overarc':null,'\\overrightarrow':null,
 };
 function tokenize(s) {
   const tokens = [];
@@ -213,7 +213,7 @@ class OmmlParser {
       if (sym === null) {
         const inner = this.parseGroupOmml();
         const accMap = {
-          '\\hat':'&#x302;','\\widehat':'&#x302;','\\bar':'&#x304;','\\overline':'&#x305;',
+          '\\hat':'&#x302;','\\widehat':'&#x302;','\\overarc':'&#x23DC;','\\bar':'&#x304;','\\overline':'&#x305;',
           '\\vec':'&#x20D7;','\\overrightarrow':'&#x20D7;','\\tilde':'&#x303;',
           '\\widetilde':'&#x303;','\\dot':'&#x307;','\\ddot':'&#x308;'
         };
@@ -586,11 +586,10 @@ BẮT BUỘC đặt trong $...$ (LaTeX inline) — MỌI số và biến toán h
 - Phương trình: $x^2 - mx - 1 = 0$
 - VUÔNG GÓC: dùng $SE \\perp FO$
 
-KÝ HIỆU CÓ DẤU PHÍA TRÊN CHỮ CÁI — QUY TẮC DUY NHẤT:
-- GÓC (2 hoặc 3 chữ cái, dấu mũ/cung phía trên): LUÔN dùng \\widehat{}: $\\widehat{AB}$, $\\widehat{BAD}$, $\\widehat{APE}$, $\\widehat{AMK}$
-- ĐOẠN THẲNG / ĐỘ DÀI (2 chữ cái, gạch ngang thẳng phía trên): LUÔN dùng \\widehat{}: $\\widehat{AB}$, $\\widehat{PE}$, $\\widehat{MN}$
-- VEC-TƠ (mũi tên phía trên): dùng \\overrightarrow{}: $\\overrightarrow{AB}$, $\\overrightarrow{u}$
-- TUYỆT ĐỐI CẤM dùng \\overline{} trong bất kỳ trường hợp nào.
+KÝ HIỆU HÌNH HỌC: Chỉ viết dấu thực sự nhìn thấy trong đề gốc.
+- Đoạn thẳng, cạnh, đường cao, tên tam giác và độ dài không có dấu: giữ $AB$, $AH$, $ABC$. Không thêm dấu mũ góc chỉ vì có hai hoặc ba chữ in hoa. Ví dụ $AB^2+AC^2=BC^2$, $AC^2=HC\\cdot BC$; không đặt \\widehat lên đoạn thẳng trong các biểu thức độ dài đó.
+- Chỉ dùng dấu mũ góc khi bản gốc thật sự in dấu mũ: $\\widehat{BAC}$. Nếu đề in ký hiệu ∠ đứng trước tên, dùng $\\angle BAC$. Không biến △ hoặc Δ trước tên tam giác thành dấu mũ; dùng $\\triangle ABC$ hoặc $\\Delta ABC$ tương ứng.
+- Gạch ngang trên chữ chỉ khi bản gốc có gạch ngang: $\\overline{AB}$. Véc-tơ có mũi tên: $\\overrightarrow{AB}$. Cung tròn có dấu cong: $\\overarc{AB}$. Không thay dấu gạch ngang, cung hoặc véc-tơ bằng dấu góc.
 
 SỐ KÈM ĐƠN VỊ ĐO LƯỜNG (độ dài, diện tích, thể tích, góc): số VÀ đơn vị đặt trong cùng một $...$
   Ví dụ: $5 \\text{ cm}$, $3 \\text{ m}$, $12 \\text{ cm}^2$, $8 \\text{ dm}^3$, $90^\\circ$
@@ -610,9 +609,9 @@ Ví dụ đúng:
 - "mỗi ngày, tổ thứ nhất in được nhiều hơn tổ thứ hai là $100$ bộ hồ sơ" ✓
 - "giá $80$ triệu đồng/tấn với số lượng $20$ tấn" ✓
 - "Hình chữ nhật $ABCD$ có $AB = 3 \\text{ cm}$, $BC = 4 \\text{ cm}$" ✓
-- "Tính độ dài đoạn $\\widehat{AB}$ và $\\widehat{PE}$" ✓  ← đoạn thẳng dùng widehat
-- "Chứng minh $\\widehat{APE} = \\widehat{AMK}$ và $PM \\cdot PN = PE \\cdot PF$" ✓  ← góc dùng widehat
-- "Chứng minh $\\widehat{BAD} = \\widehat{MAC}$" ✓  ← luôn widehat, không bao giờ overline
+- "Tính độ dài đoạn $AB$ và $PE$" ✓
+- "Chứng minh $AC^2 = HC \\cdot BC$" ✓  ← đây là độ dài, không có dấu góc
+- "Chứng minh $\\widehat{BAD} = \\widehat{MAC}$" ✓  ← chỉ nếu đề gốc có dấu góc
 - "Cho $\\overrightarrow{AB} + \\overrightarrow{CD} = \\overrightarrow{0}$" ✓  ← vec-tơ dùng overrightarrow
 
 Giữ nguyên cấu trúc đoạn văn. Không thêm lời giải thích.
@@ -759,6 +758,23 @@ const EXTRA_OCR_RULES=String.raw`
 class ClaudeReadError extends Error{
   constructor(code,message){super(message);this.name='ClaudeReadError';this.code=code;}
 }
+function normalizeOcrGeometry(text) {
+  // Repair only unmistakable length notation; do not strip legitimate angles.
+  const edge='(?:\\\\(?:widehat|hat)\\s*\\{\\s*([A-Z]{2})\\s*\\}|([A-Z]{2}))\\s*\\^\\s*(?:\\{\\s*2\\s*\\}|2)';
+  const relation=new RegExp('^\\s*'+edge+'\\s*[+−-]\\s*'+edge+'\\s*=\\s*'+edge+'\\s*[.,;]?\\s*$');
+  const hat=/\\(?:widehat|hat)\s*\{\s*([A-Z]{2})\s*\}/g;
+  return text.split('\n').map(line=>line
+    .replace(/(đường\s+cao\s+\$?)\\(?:widehat|hat)\s*\{\s*([A-Z]{2})\s*\}/gi,'$1$2')
+    .replace(/(đường\s+cao\s+\$?[A-Z]{2}\$?\s*[,;]?\s*\(\s*\$?[A-Z]\s*(?:\\in(?![A-Za-z])|∈)\s*)\\(?:widehat|hat)\s*\{\s*([A-Z]{2})\s*\}/gi,'$1$2')
+    .replace(/\$(?!\$)([^$\n]+)\$/g,(all,math)=>{
+      const m=relation.exec(math);
+      if(!m)return all;
+      const sides=[m[1]||m[2],m[3]||m[4],m[5]||m[6]];
+      if(new Set(sides.join('')).size!==3||new Set(sides.map(side=>[...side].sort().join(''))).size!==3||sides.some(side=>side[0]===side[1]))return all;
+      return '$'+math.replace(hat,'$1')+'$';
+    })
+  ).join('\n');
+}
 async function requestGzWord(image,key,model,signal,send=fetch){
   const p=image.match(/^data:(image\/(?:png|jpeg|webp));base64,([a-zA-Z0-9+/]+=*)$/);
   if(!p)throw new ClaudeReadError('image','Không đọc được ảnh trang này.');
@@ -768,7 +784,7 @@ async function requestGzWord(image,key,model,signal,send=fetch){
   try{
     const obj=JSON.parse(raw);
     if(typeof obj?.transcription!=='string'||!obj.transcription.trim()||obj.transcription.length>120000)throw Error();
-    return {transcription:obj.transcription.trim().replace(/\r\n?/g,'\n'),figures:obj.figures};
+    return {transcription:normalizeOcrGeometry(obj.transcription.trim().replace(/\r\n?/g,'\n')),figures:obj.figures};
   }catch{throw new ClaudeReadError('format','Gateway không trả đúng JSON chứa đề. Thử model khác hoặc ảnh rõ hơn.');}
 }
 
